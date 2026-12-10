@@ -481,4 +481,18 @@ CREATE TRIGGER batches_no_delete BEFORE DELETE ON storage_batches BEGIN SELECT R
 
 CREATE TRIGGER requests_no_delete BEFORE DELETE ON storage_requests BEGIN SELECT RAISE(ABORT,'Request history is retained'); END;
 
+-- Phase07 metadata; deployed V005 additionally enforces stricter financial guards.
+CREATE TABLE billing_runs(id TEXT PRIMARY KEY NOT NULL,warehouse_id TEXT NOT NULL REFERENCES warehouses(id),cutoff TEXT NOT NULL,actor_id TEXT NOT NULL REFERENCES users(id),created_at TEXT NOT NULL,UNIQUE(warehouse_id,cutoff)) STRICT;
+ALTER TABLE invoices ADD COLUMN billing_run_id TEXT REFERENCES billing_runs(id);
+ALTER TABLE invoices ADD COLUMN issued_by TEXT REFERENCES users(id);
+ALTER TABLE quality_inspections ADD COLUMN observed_damaged_grams INTEGER NOT NULL DEFAULT 0 CHECK(observed_damaged_grams>=0);
+ALTER TABLE quality_inspections ADD COLUMN review_on TEXT;
+ALTER TABLE quality_inspections ADD COLUMN sequence_number INTEGER NOT NULL;
+CREATE UNIQUE INDEX ux_quality_sequence ON quality_inspections(batch_id,sequence_number);
+ALTER TABLE notifications ADD COLUMN dedupe_key TEXT NOT NULL;
+CREATE UNIQUE INDEX ux_notification_dedupe ON notifications(recipient_id,dedupe_key);
+ALTER TABLE notifications ADD COLUMN entity_id TEXT;
+ALTER TABLE notifications ADD COLUMN event TEXT NOT NULL;
+ALTER TABLE notifications ADD COLUMN resolved_at TEXT;
+
 COMMIT;

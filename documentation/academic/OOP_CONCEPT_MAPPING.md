@@ -941,3 +941,21 @@ public final class InsufficientStockException extends StockPilotException {
 | CLO4 | Capacity/stock invariants, rate-snapshot interval billing, release-linked sales and deterministic profit tests |
 
 No production security, database transaction, live market, baseline statistical forecasting, LLM or Swing capability is claimed. [UML](UML_CLASS_DIAGRAM.md), [class catalog](JAVA_CLASS_EXPLANATION.md), [business explanations](BUSINESS_LOGIC_EXPLANATION.md), [viva](VIVA_QUESTIONS_AND_ANSWERS.md) and [presentation guide](PRESENTATION_GUIDE.md) describe the same implemented core.
+
+## Phase07 concise implementation evidence (full regression pending)
+
+Invoice composition and financial polymorphism are reused by BatchDomainLoader/BillingApplicationService: real StorageBatch.closeCharge and Invoice.addStorageCharge/addHandlingCharge/issue/recordPayment create and validate composed items, pinned-rate segments and balances. Reconstruction maps persisted charge IDs to transient domain objects without changing historical database identities. The repository interface isolates parameterized SQLite; RecordedOperations provides atomic authorization/audit/idempotency. QualityMonitoringService reuses QualityInspection and recordQuality; QualityRiskPolicy is plain Java configured-rule assessment with explicit insufficient-data/unvalidated labels. Observations never deduct stock; physical disposal is not approved.
+
+Business purpose: bill exact storage time once, collect manual receipts without overpayment and alert authorized users without claiming scientific predictions. Viva: “Why not update an invoice total directly?” Answer: Invoice owns its items/payments, Java derives balances, and immutable SQL rows retain history. BillingMonitoringTest (eight passing focused methods) covers rounding/snapshots, duplicate billing, concurrent payments, rollback, ownership and non-deducting observations. Original217 regression methods were preserved but not rerun; complete UML/catalog reconciliation remains Phase13.
+
+Exact new source paths:
+- backend-java/src/main/java/bd/edu/diu/stockpilot/api/controller/StorageOperationsController.java
+- backend-java/src/main/java/bd/edu/diu/stockpilot/api/dto/StorageOperationsRequests.java
+- backend-java/src/main/java/bd/edu/diu/stockpilot/application/operations/BatchDomainLoader.java
+- backend-java/src/main/java/bd/edu/diu/stockpilot/application/operations/BillingApplicationService.java
+- backend-java/src/main/java/bd/edu/diu/stockpilot/application/operations/QualityMonitoringService.java
+- backend-java/src/main/java/bd/edu/diu/stockpilot/application/operations/QualityRiskPolicy.java
+- backend-java/src/main/java/bd/edu/diu/stockpilot/application/operations/RecordedOperations.java
+- backend-java/src/main/java/bd/edu/diu/stockpilot/config/StorageOperationsConfiguration.java
+- backend-java/src/main/java/bd/edu/diu/stockpilot/infrastructure/persistence/JdbcStorageOperationsRepository.java
+- backend-java/src/main/java/bd/edu/diu/stockpilot/repository/StorageOperationsRepository.java

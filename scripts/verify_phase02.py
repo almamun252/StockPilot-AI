@@ -34,6 +34,7 @@ PURPOSES = {
     "withdrawal_requests": "Single-batch quantity requests with approval state; no stock reservation.",
     "stock_releases": "One completed physical release per withdrawal, linked by composite quantity/batch identity.",
     "stock_movements": "Immutable deposit/release ledger; exactly-once source references.",
+    "billing_runs": "Authorized unique warehouse/cutoff generation checkpoints; no scheduler implied.",
     "invoices": "Owner/facility invoice aggregate header; payment state is derived, not duplicated.",
     "storage_charges": "Closed quantity/time billing segments, referenced once by invoice items.",
     "invoice_items": "Exclusively owned invoice lines for storage or explicit handling fees.",

@@ -133,3 +133,21 @@ Complete clean Maven verify:217 methods,0 failures/errors/skips (174 unchanged p
 Phase04/05/06 packaged smokes passed on V004 with synthetic isolated DBs. Phase06 observed requested500.000/received480.125kg, occupied480.125/available519.875kg, duplicate409 and foreign-customer404. Testing fixed new-migration ALTER UNIQUE syntax, nullable numeric JDBC mapping and trader null-origin error handling before final verification. Canonical32-table target SQL passes39 checks; no disposable design DB remains.
 
 Updated academic evidence/catalog/UML/ER and full verifier without weakening old checks. Original74 core files,80 hashes,13 prior test/helper sources,38 records and25 lecture topics preserved. Java21 target/major65 on Java25; actual Java21 runtime, visual UML and GUI/rubric sign-off remain pending. [Complete report/files](PHASE06_COMPLETION_REPORT.md), [PowerShell5.1 commands](PHASE06_MANUAL_VERIFICATION.md). Stop here; Phase07 not started. No commit/tag/push or Windows security change.
+
+## Phase07 implementation — 2026-12-11; full verification PENDING
+
+Implemented V005-backed pinned-rate accrual/estimates, manual owner-grouped billing runs, composed invoices and approved owner-level fees, issuance, manual partial/full/multiple payments, exact outstanding/revenue/cash summaries, ongoing quality observations/history, configured review/expiry/risk checks and persistent own notifications. Domain core and original217 tests remain unchanged. No scheduling policy, physical disposal/stock-loss adjustments, gateway, withdrawals, sales or Phase08 implemented.
+
+Maven compilation/package succeeded; BillingMonitoringTest:8 focused tests passed (0 failures/errors/skips), including real V004 upgrade, daily/monthly rounding and rate pinning, duplicate/overlap protection, concurrent payments, rollback, unauthorized finance/notifications and inspections without stock deduction. Added cursor/issuance SQL guards and reran only those focused tests. Full225-method regression, previous smokes, console demos and full academic verification were deliberately NOT rerun, per the Phase07 request. Static documentation checks are separate from full verification. No new smoke script; the focused test includes a real HTTP financial flow. No Windows policy change or Git commit/tag/push.
+
+Local PowerShell verification from the project root:
+
+~~~powershell
+.\scripts\Test-JavaCore.ps1 -Clean
+python .\scripts\verify_academic_docs.py
+python .\scripts\smoke_phase04.py
+python .\scripts\smoke_phase05.py
+python .\scripts\smoke_phase06.py
+~~~
+
+Focused Phase07-only check: from backend-java run .\mvnw.cmd -B -ntp "-Dtest=BillingMonitoringTest" test with project-local MAVEN_USER_HOME/TEMP as in Test-JavaCore.ps1. Stop after Phase07; Phase08 requires approval. Java21 runtime and visual UML remain unverified.

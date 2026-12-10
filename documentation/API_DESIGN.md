@@ -96,3 +96,18 @@ Request fields: productId,warehouseId,quantityKg,harvestOn/ownProduce or supplie
 Request/approval do not create stock or reserve space. Allocation returns items/suggestedUnitId/reason/reservationCreated=false, with per-unit eligibility explanations. Lists scope the actor before applying ownerId/warehouseId/productId/unitId/status/q/from/to/page/size; from/to are whole-second instants. Inventory summary group is total/product/warehouse/unit/customer, with paginated groups. Empty totals currently return an empty group list.
 
 Batch responses retain original/remaining quantity, actual initial cost, receipt condition and immutable rate components/period, with billingActiveFrom=billedUntil=depositedAt on intake. Active customer required at approval/deposit; an inactive owner is409 for the otherwise authenticated operator. Unauthorized capabilities403, hidden foreign IDs404; input400, state/capacity/domain409, missing key428. No quantity mutation, release, invoice or payment route exists.
+
+## Phase07 implemented endpoints — full manual verification pending
+
+All writes require CSRF and Idempotency-Key. Assigned active managers manage finance; customers read their own invoices/estimates, managers read assigned scope, staff have no financial-document access. Admin financial-summary access is aggregate only. Issued records/items/payments are immutable; paymentState is derived UNPAID/PARTIALLY_PAID/PAID independently of ISSUED status.
+
+- GET /batches/{id}/charge-estimate?asOf=instant; GET /billing-preview?warehouseId=uuid&cutoff=instant: read-only accrued unbilled/pinned-rate previews.
+- POST /billing-runs {warehouseId,cutoff}: atomic owner-grouped issued invoices for contiguous quantity/time segments. No future cutoff, overlaps or automatic schedule.
+- POST /invoices {ownerId,warehouseId}: empty draft; POST /invoices/{id}/items {description,handlingAmountBdt}: explicit approved owner-level fees; POST /invoices/{id}/issue.
+- GET /invoices?warehouseId=&page=0&size=20; GET /invoices/{id}, /preview, /items, /payments, /history: scoped document/item/receipt history.
+- POST /invoices/{id}/payments {amountBdt,receiptReference}: manual partial/full receipts, globally unique reference, atomic balance checks and outstanding-notification resolution.
+- GET /financial-summary?warehouseId=: issued, storage, handling, collected, outstanding amounts; scoped customers/managers also receive accrued unbilled expenses. Product value/sales are excluded.
+- POST /batches/{id}/quality-inspections {condition,temperatureCelsius,remainingShelfDays,observedDamagedKg,reviewOn,notes}; GET same path for immutable history; GET /batches/{id}/risk; POST /batches/{id}/monitoring-check evaluates and persists deduplicated in-app alerts.
+- GET /notifications?unread=false&page=0&size=20; GET /notifications/unread-count; POST /notifications/{id}/read: own-only.
+
+Manual monitoring checks/inspection writes emit inspection-required, deterioration, expiry/review and high-risk notifications; no unapproved scheduler or external provider. Configure stockpilot.quality.warning-days (default0: date reached) and stockpilot.quality.max-age-hours (default0: no assumed cadence). Risk is explainable configured rules, not validated prediction. Latest quality and review date are the first row in ordered inspection history; expiry remains the batch's configured expiresOn. Observed damage does not mean disposal or stock loss. Physical adjustments, batch-linked handling attribution, invoice void/refunds and external payments remain deferred. Money responses are decimal strings; lists/histories use explicit scoped fields.

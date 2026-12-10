@@ -1366,3 +1366,11 @@ CREATE TRIGGER unit_capacity_guard BEFORE UPDATE OF capacity_grams ON storage_un
  THEN RAISE(ABORT,'Capacity below physical occupancy') END;
 END;
 ```
+
+## Phase07 migration V005
+
+Adds invoices, storage_charges, invoice_items, invoice_payments, quality_inspections, notifications and billing_runs (24 deployed business tables plus schema_migrations). V001-V004 are unchanged; production targets5. The full reference schema has33 planned tables, including future workflows.
+
+New metadata: invoice billing_run_id/issued_by; observed damaged grams, review_on and per-batch quality sequence; notification event/entity/dedupe/resolution. Money is INTEGER paisa; quality quantities remain INTEGER grams. Cursor/interval triggers require contiguous nonoverlapping segments, immutable unique charge allocation and legitimate issuance. Payment triggers prevent pre-issue receipts and overpayment; unique receipt references and IMMEDIATE transactions serialize competing payments. Issued invoice/item/payment/charge/inspection rows are retained. Notification recipient+event keys deduplicate alerts; full settlement resolves outstanding notices.
+
+V005 has no stock adjustment table or movement kind; V004 quantity guards remain intact because disposal/loss policy is not approved. Application snapshots reconstruct original Java domain composition; persistent IDs/history are not rewritten. Full regression and schema/document reconciliation are pending the user's verification/Phase13 review.

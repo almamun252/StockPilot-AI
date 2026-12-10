@@ -1,0 +1,30 @@
+package bd.edu.diu.stockpilot.repository;
+import bd.edu.diu.stockpilot.domain.billing.*;
+import java.time.Instant;
+import java.util.*;
+public interface StorageOperationsRepository {
+    void complete(String actor,String operation,String key,String hash,String result,Instant at);
+    Map<String,Object> financialTotals(String actor,String scope,String warehouse);
+    Map<String,Object> invoice(String id);
+    List<Map<String,Object>> invoices(String actor,boolean owner,String warehouse,int page,int size);
+    List<Map<String,Object>> items(String invoice);
+    List<Map<String,Object>> payments(String invoice);
+    List<Map<String,Object>> charges(String batch);
+    List<String> batchIds(String actor,boolean owner,String warehouse);
+    void createRun(String id,String warehouse,Instant cutoff,String actor,Instant at);
+    List<String> runInvoices(String run);
+    void saveInvoice(Invoice invoice,String run,String actor,Instant at);
+    void saveItem(InvoiceItem item);
+    void issue(String invoice,String actor,Instant at);
+    void saveCharge(StorageCharge charge);
+    void advanceCursor(String batch,Instant expected,Instant end);
+    void savePayment(String invoice,InvoicePayment payment,String actor);
+    List<Map<String,Object>> quality(String batch);
+    String saveQuality(bd.edu.diu.stockpilot.domain.storage.QualityInspection inspection,java.math.BigDecimal damaged,java.time.LocalDate review);
+    void notifyOnce(String recipient,String batch,String kind,String event,String entity,String dedupe,String message,Instant at);
+    void resolveOutstanding(String invoice,Instant at);
+    List<String> operators(String warehouse);
+    List<Map<String,Object>> notifications(String recipient,boolean unread,int page,int size);
+    long unreadCount(String recipient);
+    void markRead(String recipient,String id,Instant at);
+}

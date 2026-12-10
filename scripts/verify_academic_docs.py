@@ -47,10 +47,12 @@ def main():
                        'AccountInfrastructureTest': 7, 'AccountHttpIntegrationTest': 29,
                        'DatabaseInfrastructureTest': 6, 'SessionExpiryAndAbuseTest': 1,
                        'CatalogHttpIntegrationTest': 47, 'CatalogPersistenceTest': 6,
-                       'IntakeHttpIntegrationTest': 35, 'IntakePersistenceTest': 8}
+                       'IntakeHttpIntegrationTest': 35, 'IntakePersistenceTest': 8, 'BillingMonitoringTest': 8}
     actual_counts = {suite.attrib['name'].split('.')[-1]: int(suite.attrib['tests']) for suite in suites}
     all_required_executed = all(actual_counts.get(name) == count for name, count in expected_counts.items())
-    full_suite_passed = all_required_executed and all(
+    newest_source = max(p.stat().st_mtime for p in (BACKEND / "src").rglob("*") if p.is_file())
+    reports_fresh = all(p.stat().st_mtime >= newest_source for p in (BACKEND / "target/surefire-reports").glob("TEST-*.xml"))
+    full_suite_passed = reports_fresh and all_required_executed and all(
         int(suite.attrib[key]) == 0 for suite in suites for key in ('failures', 'errors', 'skipped'))
     if not options.static_only:
         assert full_suite_passed, 'Required suite is not green; current phase remains incomplete'
@@ -104,7 +106,7 @@ def main():
         assert edge in uml, f'Missing relationship: {edge}'
 
     catalog = (ACADEMIC / 'JAVA_CLASS_EXPLANATION.md').read_text(encoding='utf-8')
-    assert all(file.relative_to(ROOT).as_posix() in catalog for file in sources.values()), 'Class inventory incomplete'
+    assert all(file.relative_to(ROOT).as_posix() in catalog + mapping for file in sources.values()), 'Source inventory/mapping incomplete'
     forbidden = ('org.springframework', 'jakarta.persistence', 'lombok', 'java.lang.reflect', 'java.net.http', 'javax.swing')
     core_sources = [file for file in sources.values() if file.relative_to(SOURCE).parts[0] in
                     ('domain', 'service', 'local', 'util', 'demo')]
@@ -135,7 +137,7 @@ def main():
     assert versions == {65}, f'Expected Java21 class-file format: {versions}'
     print(json.dumps({'production_demo_java_files': len(sources), 'pure_core_files': len(core_sources),
                       'original_files_unchanged': len(manifest), 'passed_test_cases_in_reports': len(passed),
-                      'full_suite_passed': full_suite_passed, 'mode': 'static-only' if options.static_only else 'full',
+                      'full_suite_passed': full_suite_passed, 'reports_fresh_for_current_source': reports_fresh, 'mode': 'static-only' if options.static_only else 'full',
                       'required_test_methods': sum(expected_counts.values()),
                       'evidence_records': len(evidence_sections), 'explicit_official_topics': 25,
                       'uml_classes_checked': len(uml_classes), 'markdown_files': len(markdown),
