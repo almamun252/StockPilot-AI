@@ -60,3 +60,45 @@ Desktop.ini
 
 # Keep source-controlled lockfiles, Maven wrapper scripts/properties,
 # migration SQL, configuration examples, and .gitkeep placeholders.
+
+# Python generated files
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+venv/
+
+# Private certificates and keystores
+*.p12
+*.pfx
+*.jks
+*.keystore
+
+# Crash and diagnostic dumps
+hs_err_pid*.log
+replay_pid*.log
+*.hprof
+*.dmp
+
+# Local-only configuration
+application-local.properties
+application-local.yml
+application-local.yaml
+
+# Frontend local configuration and debug logs
+.npmrc.local
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# Additional private configuration
+application-secret.properties
+application-secret.yml
+application-secret.yaml
+
+# Maven local settings
+settings-local.xml
+
+# Windows temporary files
+*.tmp
