@@ -66,3 +66,9 @@ Phase04 all121 tests and authentication smoke passed in user-executed verificati
 [Source/method/test/viva mapping](CATALOG_AND_FACILITY_OOP.md) explains persisted domain reconstruction, abstract StorageUnit runtime behavior, immutable overloaded rate constructors, Warehouse aggregation, repository interfaces, explicit dependencies and exception/transaction rollback. Show the core demos first, then the isolated management smoke. Distinguish synthetic compatibility from verified crop safety and from capacity/allocation.
 
 All174 tests pass; original121 regression source/helper files remain unchanged. Phase04 user-executed results are accepted; the new Phase05 run additionally confirms them. No stock workflow, invoice/payment, AI/frontend or Swing was added. Java21 runtime/visual UML and final GUI/rubric sign-off remain pending.
+
+## Phase06 real intake/inventory
+
+[Exact source/method/purpose/test/viva mapping](INVENTORY_OOP_EVIDENCE.md) explains original customer subtype rules, constructor/inspection/approval reconstruction, real StockDeposit/StorageBatch creation, storage polymorphism, Warehouse aggregation, repository realization and transaction/custom-exception behavior. Show the competing-deposit and rollback tests after the five unchanged console demos.
+
+217 tests and all three packaged smokes pass. Customer stock remains separate from warehouse ownership; original versus measured quantity and physical versus suggested capacity are distinct. Historical evidence snapshots do not authorize today's user. No invoices/payments, ongoing quality, withdrawals/sales, AI/frontend/Swing/deployment added. Real Java21 runtime, visual diagrams and final GUI/rubric sign-off remain pending.

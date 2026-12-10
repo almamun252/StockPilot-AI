@@ -1,6 +1,6 @@
 # StockPilot framework-independent Java core
 
-**Phase05 complete and verified (2026-12-11):** persistent catalog/facility/unit/rate management,174 passing tests and both packaged-server smokes PASS. Phase04 is complete from user-executed121-test/authentication evidence on2026-12-10. Phase06 is not started and requires explicit approval. Java21 runtime and visual UML rendering remain unverified.
+**Phase06 complete and verified (2026-12-11):** customer requests, intake/receiving, atomic deposits, scoped batch inventory and movement history;217 passing tests and Phase04/05/06 packaged smokes PASS. Original174 tests and74 pure core files are preserved. Phase07 is not started and requires approval. Java21 runtime and visual UML remain unverified.
 
 Java 21 compilation target; no Spring, JDBC, HTTP, frontend, external AI, live market feed or production forecast is required. Runtime dependency set is empty. The only library dependency is JUnit 5 for tests.
 
@@ -42,3 +42,9 @@ StockPilotApplication, config, api, security, infrastructure, application/accoun
 CatalogConfiguration wires CatalogService through CatalogRepository/JdbcCatalogRepository and StorageUnitFactory. V003 adds only catalog/facility tables and configuration metadata. Server selects migration CURRENT_VERSION3; the original two-argument runner remains target2 for backward-compatible tools/tests. Applied V001/V002 are unchanged.
 
 Full clean verification:174 tests pass, including all121 unchanged regressions. [Management smoke](../scripts/smoke_phase05.py) and [commands](../documentation/PHASE05_MANUAL_VERIFICATION.md) use isolated synthetic data. Core-only javac/demos remain available.
+
+## Phase06 intake boundary
+
+IntakeService coordinates InventoryRepository/JdbcInventoryRepository and unchanged StorageRequest/StockDeposit/StorageBatch/InventoryService.deposit behavior. DatabaseConfiguration always selects migration CURRENT_VERSION4 in production/dev. Test-only target-version3 retains original174 fixture semantics; new intake fixtures explicitly select4. Packaged smokes exercise the integrated V004 schema.
+
+The database itself serializes physical check-plus-write using IMMEDIATE transactions. Occupancy sums persisted remaining grams; no second mutable balance. [Deposit/ownership lifecycle](../documentation/PHASE06_COMPLETION_REPORT.md) and [exact commands](../documentation/PHASE06_MANUAL_VERIFICATION.md).

@@ -1,5 +1,7 @@
 # Verified Java OOP concept mapping - Phase 03
 
+**Phase06:** [actual inventory OOP evidence](INVENTORY_OOP_EVIDENCE.md) supplements the unchanged38 records and25 official lecture topics.217 tests and all three packaged smokes pass; no annotation-only OOP claim.
+
 **Phase05:** [actual catalog/facility OOP evidence](CATALOG_AND_FACILITY_OOP.md) supplements the unchanged38 records below. All25 original lecture mappings remain valid.174 tests and both packaged smokes pass.
 
 **Phase04 supplement:** [actual integration evidence](SPRING_SECURITY_INTEGRATION.md). Original38 records below are preserved; database/HTTP runtime evidence remains pending.

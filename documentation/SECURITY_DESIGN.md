@@ -1,6 +1,6 @@
 # Security design
 
-**Phase05 complete and verified (2026-12-11):** persistent catalog/facility/unit/rate management,174 passing tests and both packaged-server smokes PASS. Phase04 is complete from user-executed121-test/authentication evidence on2026-12-10. Phase06 is not started and requires explicit approval. Java21 runtime and visual UML rendering remain unverified.
+**Phase06 complete and verified (2026-12-11):** customer requests, intake/receiving, atomic deposits, scoped batch inventory and movement history;217 passing tests and Phase04/05/06 packaged smokes PASS. Original174 tests and74 pure core files are preserved. Phase07 is not started and requires approval. Java21 runtime and visual UML remain unverified.
 
 Status: **Phase04 account security and Phase05 configuration authorization verified**. Later business-resource rules remain designs. Security rules are backend responsibilities; Java subtype methods express capabilities, never replace resource authorization. No passwords, API keys, tokens, or real personal information are supplied with this design.
 
@@ -69,3 +69,11 @@ Email duplicate409 can reveal registration existence; generic login errors do no
 The approved matrix is retained: SYSTEM_ADMIN manages product/category/facility/unit definitions and assignments; only active assigned WAREHOUSE_MANAGER users write rates. No automatic admin billing privilege. Staff/Farmer/Trader cannot modify configuration; active readers receive permitted active resources. Non-admin inactive resources are hidden in both paginated queries and direct reads.
 
 CatalogService rechecks role/assignment inside each IMMEDIATE mutation transaction before receipt replay. Revocation immediately removes rate access. Every write has CSRF and a bounded Idempotency-Key; receipts use CATALOG result type and audit rows contain safe summaries. Session/password/status/CSRF/CORS protection remains active. Added PUT/DELETE are exact allowed methods, not wildcard origins. JSON PUT shares the16KiB limit. Tested cross-warehouse rate denial, deactivated session denial, staff/customer write denial, rollback and duplicate/replay behavior. [Tests/evidence](PHASE05_COMPLETION_REPORT.md).
+
+## Phase06 verified private-stock security
+
+Customer IDs are derived from the principal. Farmer/Trader reads and cancellations are own-only; staff/manager private queries and receipts are assignment-scoped. Only assigned managers approve/reject; assigned staff/managers inspect/deposit. SystemAdmin receives no default private-stock authority under the approved matrix. Existing catalog/capacity administration is unchanged.
+
+Fresh actor/status/assignment checks run inside write transactions before idempotency replay. Customer state must be active at approval/deposit. Historical ACTIVE-at-the-time validation snapshots are isolated from current authorization; inspector revocation does not invalidate immutable past evidence. Private row/filter/count/summary/movement queries cannot broaden scope with a supplied owner ID.
+
+CSRF/session/CORS/password and16KiB request boundaries remain intact. Intake DTOs expose no writable identities/status/balances/timestamps. Audits store fixed safe summaries, never notes/passwords. Inspection and transition notes remain private to authorized parties. Immutable receipt/ledger/event triggers, unique sources, capacity/link guards and exact integer conversions supplement Java validation. Tested cross-owner/cross-warehouse/admin/staff/customer restrictions, deactivated accounts, duplicate races and transactional rollback.

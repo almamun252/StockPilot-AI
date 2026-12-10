@@ -4,7 +4,7 @@ Last updated: **2026-12-10 (Asia/Dhaka)**.
 
 ## Current state
 
-**Phase05 complete and verified (2026-12-11):** persistent catalog/facility/unit/rate management,174 passing tests and both packaged-server smokes PASS. Phase04 is complete from user-executed121-test/authentication evidence on2026-12-10. Phase06 is not started and requires explicit approval. Java21 runtime and visual UML rendering remain unverified.
+**Phase06 complete and verified (2026-12-11):** customer requests, intake/receiving, atomic deposits, scoped batch inventory and movement history;217 passing tests and Phase04/05/06 packaged smokes PASS. Original174 tests and74 pure core files are preserved. Phase07 is not started and requires approval. Java21 runtime and visual UML remain unverified.
 
 ## Environment inspection
 
@@ -102,7 +102,7 @@ Historical Phase03 gate: Phase04 required explicit approval, which the subsequen
 
 ## Phase 04 work and blocked verification - 2026-12-10
 
-**Phase05 complete and verified (2026-12-11):** persistent catalog/facility/unit/rate management,174 passing tests and both packaged-server smokes PASS. Phase04 is complete from user-executed121-test/authentication evidence on2026-12-10. Phase06 is not started and requires explicit approval. Java21 runtime and visual UML rendering remain unverified.
+**Phase06 complete and verified (2026-12-11):** customer requests, intake/receiving, atomic deposits, scoped batch inventory and movement history;217 passing tests and Phase04/05/06 packaged smokes PASS. Original174 tests and74 pure core files are preserved. Phase07 is not started and requires approval. Java21 runtime and visual UML remain unverified.
 
 Pinned Boot4.1.3, SQLite JDBC3.55.0.0, Bouncy Castle1.87; retained Java release21, Wrapper/Maven and JUnit5.12.2. Added account-only checksum migrations, parameterized JDBC, real user subtype restoration, safe DTOs, sessions/CSRF/CORS, Argon2id, revision invalidation, transactional audits/receipts and bounded abuse controls. Added Windows run/init/bootstrap/core-demo scripts, isolated synthetic smoke and policy diagnostics. No production database or global/security settings changed; no commits.
 
@@ -123,3 +123,13 @@ Completed database-backed category/product/warehouse/unit/rate/compatibility man
 Clean Maven verify:174 tests, zero failures/errors/skips;121 existing unchanged plus53 new. All five demos passed both the full script and independent javac/core-only execution. Both packaged-server smokes passed in isolated synthetic DBs. V002 upgrade/account preservation, V003 checksum, restart, rollback and future-history guards passed. A valid immutable-set null-check defect was fixed before the final clean run. The canonical design39 checks pass; no temporary design DB remains.
 
 Academic source/catalog/UML/link verification is maintained by the full verifier and requires all174 tests. Actual runtime Java25, target21/major65; Java21 runtime, visual UML and final GUI/rubric sign-off remain outstanding. [Complete report and file inventory](PHASE05_COMPLETION_REPORT.md). Stop here; Phase06 not started. No Git commit/tag/push or global/Windows policy change.
+
+## Phase06 completion - 2026-12-11
+
+Implemented private customer storage requests, intake/receiving inspections, manager decisions, owner cancellation, no-reservation allocation suggestions, atomic domain-based physical deposit, owner-separated persistent batches, movements/history and exact scoped quantities/summaries. Capacity is authoritative from batch remaining grams; rates and billing activation are retained.
+
+Complete clean Maven verify:217 methods,0 failures/errors/skips (174 unchanged plus43 new). Both real competing-capacity and duplicate-intake races admitted exactly one result. Forced audit failure rolled back every deposit effect. V003 upgrades preserved prior users/catalog/facilities/rates/audits/checksums, restart retained inventory, and SQL retention/capacity guards passed. All five demos ran; core-only independent compilation remains framework/JDBC-free.
+
+Phase04/05/06 packaged smokes passed on V004 with synthetic isolated DBs. Phase06 observed requested500.000/received480.125kg, occupied480.125/available519.875kg, duplicate409 and foreign-customer404. Testing fixed new-migration ALTER UNIQUE syntax, nullable numeric JDBC mapping and trader null-origin error handling before final verification. Canonical32-table target SQL passes39 checks; no disposable design DB remains.
+
+Updated academic evidence/catalog/UML/ER and full verifier without weakening old checks. Original74 core files,80 hashes,13 prior test/helper sources,38 records and25 lecture topics preserved. Java21 target/major65 on Java25; actual Java21 runtime, visual UML and GUI/rubric sign-off remain pending. [Complete report/files](PHASE06_COMPLETION_REPORT.md), [PowerShell5.1 commands](PHASE06_MANUAL_VERIFICATION.md). Stop here; Phase07 not started. No commit/tag/push or Windows security change.

@@ -97,6 +97,8 @@ public class WebSecurityConfiguration {
                 .requestMatchers("/api/v1/me","/api/v1/auth/me","/api/v1/auth/password").authenticated()
                 .requestMatchers("/api/v1/products","/api/v1/products/**","/api/v1/product-categories","/api/v1/product-categories/**",
                         "/api/v1/warehouses","/api/v1/warehouses/**","/api/v1/storage-units","/api/v1/storage-units/**").authenticated()
+                .requestMatchers("/api/v1/storage-requests","/api/v1/storage-requests/**","/api/v1/deposits","/api/v1/deposits/**",
+                        "/api/v1/batches","/api/v1/batches/**","/api/v1/stock-movements","/api/v1/stock-movements/**","/api/v1/inventory/summary").authenticated()
                 .anyRequest().denyAll())
             .exceptionHandling(config -> config
                 .authenticationEntryPoint((request,response,error) -> errors.write(request,response,401,"AUTHENTICATION_REQUIRED","Authentication required"))

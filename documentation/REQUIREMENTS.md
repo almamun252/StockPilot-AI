@@ -1,6 +1,6 @@
 # Requirements baseline
 
-**Phase05 complete and verified (2026-12-11):** persistent catalog/facility/unit/rate management,174 passing tests and both packaged-server smokes PASS. Phase04 is complete from user-executed121-test/authentication evidence on2026-12-10. Phase06 is not started and requires explicit approval. Java21 runtime and visual UML rendering remain unverified.
+**Phase06 complete and verified (2026-12-11):** customer requests, intake/receiving, atomic deposits, scoped batch inventory and movement history;217 passing tests and Phase04/05/06 packaged smokes PASS. Original174 tests and74 pure core files are preserved. Phase07 is not started and requires approval. Java21 runtime and visual UML remain unverified.
 
 Status: approved requirements preserved from Phase 01/02. Phase 03 implements and tests the framework-independent inventory/billing/sale core and console demonstrations, not the full production modules below. Official DIU CSE221 Fall2026 topics/CLOs have actual core evidence in the [course record](OFFICIAL_COURSE_SYLLABUS.md) and [academic mapping](academic/OOP_CONCEPT_MAPPING.md). GUI objective/final academic validation remain deferred.
 
@@ -100,3 +100,7 @@ Canonical detailed behavior is in [workflows](BUSINESS_WORKFLOWS.md), [architect
 ## Phase05 accepted implementation
 
 FR03/04 catalog/facility configuration is implemented and tested: flat categories/products, KG measurement/configurable requirements, warehouses/assignments, storage subtype reconstruction, capacities/status, immutable effective rates and compatibility without allocation. Admin owns definitions/infrastructure; assigned managers own rates under the approved matrix. No stock creation or Phase06 workflow. [Actual report](PHASE05_COMPLETION_REPORT.md).
+
+## Phase06 implemented acceptance
+
+FR05/06 receiving/deposit/inventory is verified with217 tests and three smokes. Customer request origin/ownership is validated by real subtypes; preapproval intake, manager decisions, receiving confirmation, no-reservation suggestions and atomic deposits preserve original versus measured quantities. Distinct owner batches retain explicit accepted-lot cost, immutable rate and initial billing cursor. Operator/private reads are scoped before filters, counts, pagination and totals. No direct balance update or stock-decrement workflow is exposed. See [report](PHASE06_COMPLETION_REPORT.md).

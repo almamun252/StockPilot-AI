@@ -1,6 +1,6 @@
 # System architecture — Phase 02 design
 
-**Phase05 complete and verified (2026-12-11):** persistent catalog/facility/unit/rate management,174 passing tests and both packaged-server smokes PASS. Phase04 is complete from user-executed121-test/authentication evidence on2026-12-10. Phase06 is not started and requires explicit approval. Java21 runtime and visual UML rendering remain unverified.
+**Phase06 complete and verified (2026-12-11):** customer requests, intake/receiving, atomic deposits, scoped batch inventory and movement history;217 passing tests and Phase04/05/06 packaged smokes PASS. Original174 tests and74 pure core files are preserved. Phase07 is not started and requires approval. Java21 runtime and visual UML remain unverified.
 
 ## Boundaries and dependency direction
 
@@ -78,3 +78,9 @@ Boot4.1.3 is selected after current support/Java compatibility review. JUnit5.12
 ## Implemented Phase05 dependencies
 
 CatalogController accepts explicit validated CatalogRequests and projects CatalogResponses; CatalogService coordinates authorization/transactions/replay/audit; CatalogRepository abstracts SQL; JdbcCatalogRepository restores actual core objects. StorageUnitFactory only maps constructors. Compatibility/effectiveRate/aggregation reuse existing domain methods. CatalogData keeps status/description/code outside immutable domain models. The original74 pure core files are unchanged. [OOP evidence](academic/CATALOG_AND_FACILITY_OOP.md).
+
+## Implemented Phase06 transaction boundary
+
+InventoryController translates IntakeRequests and InventoryResponses. IntakeService coordinates current account/warehouse authorization, historical domain evidence, compatibility/capacity/rates and one IMMEDIATE write transaction through InventoryRepository/JdbcInventoryRepository. It calls the original StockDeposit constructor and InventoryService.deposit to obtain the real StorageBatch/movement before persisting results.
+
+InventoryData contains immutable typed database facts; API responses are explicit projections. Historical ACTIVE snapshots reconstruct committed inspection/approval facts only and never authorize a current actor. Current actor/customer status and assignment are rechecked independently. The entire deposit/history/audit/receipt rolls back together. No persistence setter/reflection/domain rewrite was introduced.

@@ -26,6 +26,7 @@ PURPOSES = {
     "product_storage_types": "Explicit product-to-storage-mode allowlist.",
     "storage_rates": "Immutable dated BDT per-kg base/energy/ventilation rate snapshots.",
     "storage_requests": "Owner/product/facility request, subtype origin details, and approval lifecycle.",
+    "storage_request_events": "Append-only ordered storage-request status transitions with actor, reason and timestamp.",
     "intake_inspections": "Append-only pre-deposit inspection evidence.",
     "stock_deposits": "One physical intake per request with initial cost and accepted quantity.",
     "storage_batches": "One allocated unit/rate per deposit, remaining-stock projection and billing cursor.",
@@ -74,8 +75,11 @@ def fixtures(conn):
            period="DAILY", base_micros_per_kg=500000, energy_micros_per_kg=0, ventilation_micros_per_kg=0)
     insert(conn, "storage_requests", id="req", owner_id="owner", warehouse_id="w", product_id="p",
            requested_grams=1000000, harvest_on="2026-11-30", own_produce=1, status="DEPOSITED", submitted_at="2026-12-01T00:00:00Z")
+    insert(conn, "intake_inspections", id="receipt", request_id="req", inspector_id="staff", inspected_at="2026-12-01T00:00:00Z",
+           accepted=1, temperature_centi_c=2000, condition="GOOD", notes="Synthetic receipt", received_grams=1000000,
+           inspector_role="WAREHOUSE_STAFF", stage="INTAKE", sequence_number=1)
     insert(conn, "stock_deposits", id="dep", request_id="req", accepted_grams=1000000,
-           initial_cost_paisa=2000000, received_by="staff", deposited_at="2026-12-01T00:00:00Z")
+           initial_cost_paisa=2000000, received_by="staff", deposited_at="2026-12-01T00:00:00Z", inspection_id="receipt")
     insert(conn, "storage_batches", id="batch", deposit_id="dep", storage_unit_id="u", rate_id="rate",
            expires_on="2026-12-31", remaining_grams=1000000, billed_until="2026-12-01T00:00:00Z")
     insert(conn, "stock_movements", id="move", batch_id="batch", kind="DEPOSIT", deposit_id="dep",
@@ -143,7 +147,7 @@ def validate(conn):
     rejects("Audit update rejected", "UPDATE audit_events SET summary='changed' WHERE id='audit'")
     rejects("Audit deletion rejected", "DELETE FROM audit_events WHERE id='audit'")
     rejects("Deposit source cannot be recorded twice", "INSERT INTO stock_movements VALUES ('dup','batch','DEPOSIT','dep',NULL,1,'2026-12-01T00:00:00Z')")
-    rejects("One deposit per request", "INSERT INTO stock_deposits VALUES ('dep2','req',1,0,'staff','2026-12-01T00:00:00Z')")
+    rejects("One deposit per request", "INSERT INTO stock_deposits VALUES ('dep2','req',1000000,0,'staff','2026-12-01T00:00:00Z','receipt')")
     rejects("One release per withdrawal", "INSERT INTO stock_releases VALUES ('r2','wr','batch',400000,'staff','2026-12-04T00:00:00Z')")
     rejects("Release batch/quantity must match withdrawal", "UPDATE stock_releases SET quantity_grams=1 WHERE id='release'")
     rejects("Charge interval must be positive", "UPDATE storage_charges SET ends_at=starts_at WHERE id='charge'")
@@ -159,20 +163,19 @@ def validate(conn):
     rejects("Recommendation fallback cannot claim HOLD", "INSERT INTO ai_recommendations VALUES ('ai','batch',NULL,'none',NULL,'HOLD','PROVIDER_UNAVAILABLE',0,NULL,'test','{}','2026-12-04T00:00:00Z')")
     rejects("Recommendation snapshot must be valid JSON", "INSERT INTO ai_recommendations VALUES ('ai','batch',NULL,'none',NULL,'INSUFFICIENT_DATA','DATA_INSUFFICIENT',0,NULL,'test','bad-json','2026-12-04T00:00:00Z')")
     # Prove atomic rollback of a partial write when a subsequent constraint fails.
-    before = conn.execute("SELECT remaining_grams FROM storage_batches WHERE id='batch'").fetchone()[0]
+    before = conn.execute("SELECT billed_until FROM storage_batches WHERE id='batch'").fetchone()[0]
     conn.execute("BEGIN IMMEDIATE")
     try:
-        conn.execute("UPDATE storage_batches SET remaining_grams=600000 WHERE id='batch'")
+        conn.execute("UPDATE storage_batches SET billed_until='2026-12-02T00:00:00Z' WHERE id='batch'")
         conn.execute("UPDATE stock_deposits SET initial_cost_paisa=-1 WHERE id='dep'")
     except sqlite3.IntegrityError:
         conn.rollback()
     else:
         raise AssertionError("Rollback probe did not fail")
-    check("Failed transaction rolls back earlier stock update", conn.execute("SELECT remaining_grams FROM storage_batches WHERE id='batch'").fetchone()[0] == before)
+    check("Failed transaction rolls back earlier billing cursor write", conn.execute("SELECT billed_until FROM storage_batches WHERE id='batch'").fetchone()[0] == before)
     # Deliberately demonstrate the boundary: local DDL is not a Java use case.
     conn.execute("BEGIN")
-    conn.execute("UPDATE storage_batches SET remaining_grams=1000001 WHERE id='batch'")
-    check("Cross-row capacity/deposit ceiling requires future Java checks (DDL alone accepts probe)", conn.execute("SELECT remaining_grams FROM storage_batches WHERE id='batch'").fetchone()[0] == 1000001)
+    rejects("Phase06 guard rejects direct quantity edit and overcapacity probe", "UPDATE storage_batches SET remaining_grams=1000001 WHERE id='batch'")
     conn.rollback()
     check("Final foreign_key_check", conn.execute("PRAGMA foreign_key_check").fetchall() == [])
     check("Final integrity_check", conn.execute("PRAGMA integrity_check").fetchone()[0] == "ok")
@@ -279,7 +282,7 @@ def main():
                 peer.close()
             conn.close()
     if args.write_docs:
-        doc = doc.replace("\n\n", "\n\nPhase04 is user-verified. Phase05 V003 adds only catalog/facility tables plus activation, descriptions, KG unit and environmental configuration. The full design schema is not run at server startup. See [current report](PHASE04_COMPLETION_REPORT.md).\n\n", 1)
+        doc = doc.replace("\n\n", "\n\nPhases04/05 are verified. Phase06 V004 adds intake/deposit/inventory tables and ordered request history. Deployed movements support DEPOSIT only; the full target design below also describes future RELEASE references. The full design schema is not run at server startup. See [current report](PHASE04_COMPLETION_REPORT.md).\n\n", 1)
         (ROOT / "documentation" / "DATABASE_DESIGN.md").write_text(doc, encoding="utf-8")
         report = "# Phase 02 SQL verification\n\nRechecked " + datetime.now(timezone(timedelta(hours=6))).date().isoformat() + " using Python stdlib sqlite3, SQLite " + sqlite3.sqlite_version + ".\n\n"
         report += "Command: `python scripts/verify_phase02.py --write-docs`. All fixtures are synthetic and existed only in an automatically removed temporary database under `scripts/`. No production records or persisted database were created.\n\n"

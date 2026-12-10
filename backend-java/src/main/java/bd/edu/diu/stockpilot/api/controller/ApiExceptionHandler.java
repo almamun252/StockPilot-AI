@@ -38,6 +38,10 @@ public class ApiExceptionHandler {
     public ResponseEntity<ApiError> invalid(Exception error,HttpServletRequest request) {
         return result(400,"INVALID_REQUEST","Malformed request, unsupported field or invalid value",Map.of(),request);
     }
+    @ExceptionHandler(bd.edu.diu.stockpilot.domain.exception.StockPilotException.class)
+    public ResponseEntity<ApiError> domain(bd.edu.diu.stockpilot.domain.exception.StockPilotException error,HttpServletRequest request) {
+        return result(409,"DOMAIN_CONFLICT","Operation conflicts with the current business state",Map.of(),request);
+    }
     @ExceptionHandler(DataIntegrityViolationException.class)
     public ResponseEntity<ApiError> conflict(DataIntegrityViolationException error,HttpServletRequest request) {
         return result(409,"CONFLICT","Resource data conflicts with a database constraint",Map.of(),request);

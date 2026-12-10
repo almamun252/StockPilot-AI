@@ -144,3 +144,13 @@ User-executed smoke: startup/health200; Farmer registration201/PENDING; administ
 - Keep immutable domain classes unchanged; wrap persistence metadata, reconstruct real objects and delegate polymorphism/aggregation. Responses explicitly project safe fields; decimal persistence uses checked grams/micro-BDT.
 - Rates are append-only, no backdating, unique start; effective intervals end at the next start. No invoice-level handling component added to StorageRate. Definition replacement is conservatively blocked once stock history exists; later versioned-product/transfer policy is deferred.
 - Full174 tests, five pure demos, packaged auth and management smokes pass. The original38 evidence records,25 topics,80 core/source hashes and11 regression/helper files remain preserved. Phase06 requires explicit approval.
+
+## Phase06 decisions - 2026-12-11
+
+- Preserve stack, core and original174 tests. Add only V004 intake/deposit/inventory/history and keep V001-V003 unchanged. Production/dev target CURRENT_VERSION4; test-only legacy V003 fixture target preserves prior schema-specific regressions. All three smokes run V004.
+- Follow existing inspect-before-approval domain policy, with optional receiving confirmation after approval. Pin approval evidence separately; latest receipt controls actual physical quantity. Stable per-request sequence numbers resolve same-second ordering.
+- Historical domain users represent recorded active-at-the-time evidence, never current access. All current authorization is independently checked. No core persistence setter or reflection introduced.
+- No reservation. Occupancy is SUM persisted remaining grams; SQLite IMMEDIATE plus insert/capacity/retention guards coordinates concurrent deposits. All physical writes/audit/receipt commit atomically.
+- Each batch pins immutable rate ID and initial billed_until=deposit instant. Initial accepted-lot cost is explicit; estimate is not automatically prorated. No charging formula/invoice/payment added.
+- Deployed movement schema is DEPOSIT-only; full canonical target design retains future RELEASE references. Future approved migrations must extend guards; do not create withdrawn-stock tables prematurely.
+-217 clean tests, three packaged smokes and five demos pass. No global policy change or Git checkpoint. Phase07 requires explicit approval.

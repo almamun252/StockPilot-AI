@@ -75,3 +75,14 @@ Ownership transfer, batch transfers, spoilage/disposal deductions, paid-invoice 
 3. Authorized readers check compatibility via actual subtype dispatch. Capacity and operational state are separate; compatibility does not allocate/reserve stock.
 4. Definition/status/assignment changes are transactionally authorized and audited with durable idempotency receipts. Referenced product definitions and unit environmental configuration are retained; occupied/history-bearing units cannot move and occupied facilities cannot deactivate.
 5. Phase05 has empty physical storage. Future-reference test fixtures prove guards without implementing stock tables/workflows. See [verified tests and boundaries](PHASE05_COMPLETION_REPORT.md).
+
+## Phase06 actual deposit and ownership lifecycle
+
+1. Active Farmer/Trader submits own request; original quantity/origin data persists. No reservation.
+2. Assigned staff/manager appends intake evidence; accepted received quantity cannot exceed requested quantity, cannot be SPOILED and must match configured temperature envelope. Manager approves only acceptable preceding evidence or rejects with a reason.
+3. Owner may cancel SUBMITTED/APPROVED. Optional postapproval receiving confirmation is append-only and does not reset approval. Pinned approval evidence and latest physical receipt remain distinct.
+4. Assigned operator gets deterministic eligible-unit suggestions; this changes no quantities. Physical deposit rechecks current state, ownership/account status, receipt, active configuration, compatibility, exact DB occupancy and applicable rate inside IMMEDIATE.
+5. Real domain deposit/batch creation feeds atomic SQLite deposit/batch/movement/DEPOSITED event/audit/idempotency writes. Failure rolls back all; network replay does not repeat stock. Occupancy is SUM remaining grams.
+6. Batch ownership derives from the original customer request. Separate receipts stay separate even for one customer/product; later rates affect only new intakes. Rate ID and billing cursor are retained, with no issued charge/invoice. Read scopes apply before grouping.
+
+Request estimated cost is metadata; initialCostBdt at deposit explicitly describes the accepted quantity and is not silently prorated. No overage/split-deposit/transfer workflow is supported. [Tested transaction and limitations](PHASE06_COMPLETION_REPORT.md).

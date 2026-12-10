@@ -2,7 +2,7 @@
 
 **Smart Storage and Market Prediction System** is a university Java OOP project for farmers, traders, and warehouse operators. It will track product storage, inventory movements, charges, market prices, and advisory selling recommendations.
 
-**Phase05 complete and verified (2026-12-11):** persistent catalog/facility/unit/rate management,174 passing tests and both packaged-server smokes PASS. Phase04 is complete from user-executed121-test/authentication evidence on2026-12-10. Phase06 is not started and requires explicit approval. Java21 runtime and visual UML rendering remain unverified.
+**Phase06 complete and verified (2026-12-11):** customer requests, intake/receiving, atomic deposits, scoped batch inventory and movement history;217 passing tests and Phase04/05/06 packaged smokes PASS. Original174 tests and74 pure core files are preserved. Phase07 is not started and requires approval. Java21 runtime and visual UML remain unverified.
 
 ## Proposed stack
 
@@ -17,7 +17,7 @@ Java 21 LTS, Spring Boot, Maven, SQLite, React with TypeScript, Tailwind CSS, sh
 | Maven | Global command absent; Maven 3.9.11 via Wrapper 3.3.4 verified | Project-local wrapper/cache; no global installation required |
 | Node.js | v26.13.0 | Available; frontend dependency engine compatibility remains to be verified |
 | npm | 11.20.0 | Available and executable in PowerShell |
-| Git | 2.55.0.windows.3 | Existing main checkpoint6dba0f3 and v0.4.0 preserved; no new commit/tag/push |
+| Git | Existing main checkpoint a0a0873 | v0.4.0/v0.5.0 preserved; no new commit/tag/push |
 
 `JAVA_HOME` points to `C:\Program Files\Microsoft\jdk-25.0.4.101-hotspot`. See [progress](documentation/DEVELOPMENT_PROGRESS.md) for inspection limits and [architecture decisions](documentation/ARCHITECTURE_DECISIONS.md) for compatibility sources.
 
@@ -121,10 +121,14 @@ The first command runs the pinned Maven Wrapper build/tests and every console sc
 
 Design verification command: `python scripts/verify_phase02.py` (Python stdlib only). It validates the SQL draft using automatically removed synthetic temporary data; `--write-docs` regenerates the database dictionary and SQL verification report. It does not run application tests or initialize a production database.
 
-Phase 04 was explicitly authorized. Phase04 user verification is accepted and Phase05 now verified; request approval before Phase06. Preserve Java25/global settings; Java21 execution and GUI/rubric confirmation remain pending.
+Phase 04 was explicitly authorized. Phase04 user verification is accepted and Phase05 now verified; Phase06 is explicitly authorized and verified; request approval before Phase07. Preserve Java25/global settings; Java21 execution and GUI/rubric confirmation remain pending.
 
 ## Phase05 management
 
 [Completion report and exact changed files](documentation/PHASE05_COMPLETION_REPORT.md), [normal PowerShell commands](documentation/PHASE05_MANUAL_VERIFICATION.md), and [actual OOP evidence](documentation/academic/CATALOG_AND_FACILITY_OOP.md). Keep the official-topic/GUI distinction in academic documents; all25 explicit lecture mappings remain intact. The catalog creates no inventory. Administrator manages definitions/infrastructure; assigned managers create immutable effective-dated rates.
 
 Run the full suite with scripts/Test-JavaCore.ps1 -Clean, academic verification with python scripts/verify_academic_docs.py, and controlled management smoke with python scripts/smoke_phase05.py. Startup scripts continue using only ignored development/test databases.
+
+## Phase06 inventory
+
+[Completion report and changed files](documentation/PHASE06_COMPLETION_REPORT.md), [PowerShell5.1 verification guide](documentation/PHASE06_MANUAL_VERIFICATION.md), and [actual Java OOP evidence](documentation/academic/INVENTORY_OOP_EVIDENCE.md). Run scripts/Test-JavaCore.ps1 -Clean, python scripts/verify_academic_docs.py and python scripts/smoke_phase06.py. Request/approval reserves no capacity; the physical transaction checks latest accepted measurement, active scope, compatibility, rate and occupancy. Stock ownership stays with the customer. Billing/withdrawals/quality monitoring remain later phases.

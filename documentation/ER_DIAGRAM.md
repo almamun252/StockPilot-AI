@@ -79,3 +79,27 @@ erDiagram
 ```
 
 Actual/simulated observations and predicted records are separate. Forecast input provenance and product/date alignment must be checked in Java. Recommendations can exist without forecasts for explicit insufficient-data/provider-unavailable fallback. Audit target and idempotency result IDs are generic server-validated references, not relational FKs; all other FK edges are shown here. The schema dictionary is authoritative for member names and composite keys.
+
+## Phase06 deployed additions and target-design distinction
+
+The current application has17 business tables plus schema_migrations; the full target design has32 tables. V004 is DEPOSIT-only and deliberately has no stock_releases FK/table. The original diagrams above include future billing/release/sales structures that remain unimplemented.
+
+```mermaid
+erDiagram
+    storage_requests ||--o{ storage_request_events : transitions
+    users ||--o{ storage_request_events : acts
+    intake_inspections o|--o{ storage_requests : pins_approval_evidence
+    intake_inspections ||--o| stock_deposits : accepted_receipt
+    storage_request_events {
+        TEXT id PK
+        TEXT request_id FK
+        TEXT from_status
+        TEXT to_status
+        TEXT actor_id FK
+        TEXT occurred_at
+        TEXT reason
+        INTEGER sequence_number
+    }
+```
+
+Requests additionally store bounded notes/preferred type/estimate/duration, decision time and approval_inspection_id. Inspections store exact received grams, inspector role, INTAKE/RECEIPT stage and unique per-request sequence. Deposit inspection_id is unique. Application validation requires the pinned inspection to belong to its request. History actors/owners remain relational references; no duplicated mutable owner or occupancy balance. [Full column dictionary](DATABASE_DESIGN.md).

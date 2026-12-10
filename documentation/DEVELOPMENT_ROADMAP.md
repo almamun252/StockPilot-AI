@@ -9,7 +9,7 @@ Complete one phase at a time. User approval is required before moving beyond Pha
 | 03 | Core Java OOP Implementation | Readable framework-independent core,78 passing tests, runnable console scenarios and actual academic evidence | Completed 2026-12-10 |
 | 04 | Authentication and User Management | Session-based account APIs | Complete; user-executed121 tests and smoke2026-12-10 |
 | 05 | Product and Warehouse Management | Persistent catalogs/facilities/units/rates/compatibility | Complete2026-12-11;174 tests and smokes pass |
-| 06 | Stock Deposit and Inventory Management | Implement batch intake, movements, balances, and transactional allocation | Not started |
+| 06 | Stock Deposit and Inventory Management | Persistent intake/deposit/inventory and capacity | Complete2026-12-11;217 tests and three smokes pass |
 | 07 | Storage Billing and Quality Monitoring | Implement agreed charging rules, condition assessment, and risk monitoring | Not started |
 | 08 | Stock Withdrawal and Sales Management | Implement partial/full releases and sales with billing/history consistency | Not started |
 | 09 | Market Data and Price Forecasting | Implement provenance-aware collection and independently evaluated forecasting | Not started |

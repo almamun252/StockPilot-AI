@@ -100,8 +100,15 @@ CREATE TABLE storage_requests (
     status TEXT NOT NULL CHECK (status IN ('SUBMITTED','APPROVED','REJECTED','DEPOSITED','CANCELLED')),
     submitted_at TEXT NOT NULL,
     decided_by TEXT REFERENCES users(id),
-    decision_reason TEXT,
+    decision_reason TEXT, notes TEXT NOT NULL DEFAULT '', preferred_storage_type TEXT CHECK (preferred_storage_type IN ('GENERAL','COLD','REFRIGERATED','VENTILATED')), estimated_cost_paisa INTEGER CHECK (estimated_cost_paisa BETWEEN 0 AND 100000000000000), intended_storage_days INTEGER CHECK (intended_storage_days BETWEEN 1 AND 3650), decided_at TEXT, approval_inspection_id TEXT REFERENCES intake_inspections(id),
     UNIQUE (id,owner_id,product_id)
+) STRICT;
+
+CREATE TABLE storage_request_events (
+ id TEXT PRIMARY KEY NOT NULL, request_id TEXT NOT NULL REFERENCES storage_requests(id),
+ from_status TEXT, to_status TEXT NOT NULL CHECK (to_status IN ('SUBMITTED','APPROVED','REJECTED','DEPOSITED','CANCELLED')),
+ actor_id TEXT NOT NULL REFERENCES users(id), occurred_at TEXT NOT NULL, reason TEXT NOT NULL,
+ sequence_number INTEGER NOT NULL, UNIQUE(request_id,sequence_number)
 ) STRICT;
 
 CREATE TABLE intake_inspections (
@@ -113,7 +120,7 @@ CREATE TABLE intake_inspections (
     temperature_centi_c INTEGER NOT NULL,
     condition TEXT NOT NULL CHECK (condition IN ('GOOD','AT_RISK','SPOILED')),
     notes TEXT NOT NULL
-) STRICT;
+, received_grams INTEGER NOT NULL CHECK (received_grams BETWEEN 1 AND 1000000000000), inspector_role TEXT NOT NULL CHECK (inspector_role IN ('WAREHOUSE_STAFF','WAREHOUSE_MANAGER')), sequence_number INTEGER NOT NULL, stage TEXT NOT NULL CHECK (stage IN ('INTAKE','RECEIPT'))) STRICT;
 
 CREATE TABLE stock_deposits (
     id TEXT PRIMARY KEY NOT NULL,
@@ -122,7 +129,7 @@ CREATE TABLE stock_deposits (
     initial_cost_paisa INTEGER NOT NULL CHECK (initial_cost_paisa BETWEEN 0 AND 100000000000000),
     received_by TEXT NOT NULL REFERENCES users(id),
     deposited_at TEXT NOT NULL
-) STRICT;
+, inspection_id TEXT NOT NULL REFERENCES intake_inspections(id)) STRICT;
 
 CREATE TABLE storage_batches (
     id TEXT PRIMARY KEY NOT NULL,
@@ -408,5 +415,70 @@ CREATE UNIQUE INDEX ux_product_name_normalized ON products(category_id,lower(tri
 CREATE UNIQUE INDEX ux_unit_code_normalized ON storage_units(lower(trim(code)));
 CREATE INDEX ix_products_category_active ON products(category_id,active);
 CREATE INDEX ix_units_warehouse_type_active ON storage_units(warehouse_id,storage_type,active);
+
+CREATE UNIQUE INDEX ux_inspections_sequence ON intake_inspections(request_id,sequence_number);
+
+CREATE UNIQUE INDEX ux_deposit_inspection ON stock_deposits(inspection_id);
+
+CREATE INDEX ix_requests_owner_time ON storage_requests(owner_id,submitted_at);
+
+CREATE INDEX ix_requests_warehouse_status ON storage_requests(warehouse_id,status);
+
+CREATE INDEX ix_inspections_request_time ON intake_inspections(request_id,inspected_at);
+
+CREATE INDEX ix_events_request_time ON storage_request_events(request_id,occurred_at);
+
+CREATE TRIGGER batch_capacity_guard BEFORE INSERT ON storage_batches BEGIN
+ SELECT CASE WHEN NEW.remaining_grams != (SELECT accepted_grams FROM stock_deposits WHERE id=NEW.deposit_id)
+ THEN RAISE(ABORT,'Initial batch quantity must match deposit') END;
+ SELECT CASE WHEN NEW.remaining_grams+COALESCE((SELECT SUM(remaining_grams) FROM storage_batches WHERE storage_unit_id=NEW.storage_unit_id),0)
+ > (SELECT capacity_grams FROM storage_units WHERE id=NEW.storage_unit_id)
+ THEN RAISE(ABORT,'Storage capacity exceeded') END;
+ SELECT CASE WHEN (SELECT storage_unit_id FROM storage_rates WHERE id=NEW.rate_id) != NEW.storage_unit_id
+ THEN RAISE(ABORT,'Rate unit mismatch') END;
+END;
+
+CREATE TRIGGER unit_capacity_guard BEFORE UPDATE OF capacity_grams ON storage_units BEGIN
+ SELECT CASE WHEN NEW.capacity_grams<COALESCE((SELECT SUM(remaining_grams) FROM storage_batches WHERE storage_unit_id=OLD.id),0)
+ THEN RAISE(ABORT,'Capacity below physical occupancy') END;
+END;
+
+CREATE TRIGGER deposit_link_guard BEFORE INSERT ON stock_deposits BEGIN
+ SELECT CASE WHEN (SELECT request_id FROM intake_inspections WHERE id=NEW.inspection_id)!=NEW.request_id
+ OR (SELECT accepted FROM intake_inspections WHERE id=NEW.inspection_id)!=1
+ OR (SELECT received_grams FROM intake_inspections WHERE id=NEW.inspection_id)!=NEW.accepted_grams
+ OR NEW.accepted_grams>(SELECT requested_grams FROM storage_requests WHERE id=NEW.request_id)
+ THEN RAISE(ABORT,'Deposit receipt mismatch') END;
+END;
+
+CREATE TRIGGER movement_link_guard BEFORE INSERT ON stock_movements BEGIN
+ SELECT CASE WHEN NEW.deposit_id!=(SELECT deposit_id FROM storage_batches WHERE id=NEW.batch_id)
+ OR NEW.quantity_grams!=(SELECT accepted_grams FROM stock_deposits WHERE id=NEW.deposit_id)
+ THEN RAISE(ABORT,'Movement deposit mismatch') END;
+END;
+
+CREATE TRIGGER batch_no_quantity_edit BEFORE UPDATE ON storage_batches WHEN
+ NEW.remaining_grams!=OLD.remaining_grams OR NEW.deposit_id!=OLD.deposit_id OR NEW.storage_unit_id!=OLD.storage_unit_id OR NEW.rate_id!=OLD.rate_id
+ BEGIN SELECT RAISE(ABORT,'Phase06 batch quantities and identities are immutable'); END;
+
+CREATE TRIGGER stock_movements_no_update BEFORE UPDATE ON stock_movements BEGIN SELECT RAISE(ABORT,'Retained immutable intake history'); END;
+
+CREATE TRIGGER stock_movements_no_delete BEFORE DELETE ON stock_movements BEGIN SELECT RAISE(ABORT,'Retained immutable intake history'); END;
+
+CREATE TRIGGER stock_deposits_no_update BEFORE UPDATE ON stock_deposits BEGIN SELECT RAISE(ABORT,'Retained immutable intake history'); END;
+
+CREATE TRIGGER stock_deposits_no_delete BEFORE DELETE ON stock_deposits BEGIN SELECT RAISE(ABORT,'Retained immutable intake history'); END;
+
+CREATE TRIGGER intake_inspections_no_update BEFORE UPDATE ON intake_inspections BEGIN SELECT RAISE(ABORT,'Retained immutable intake history'); END;
+
+CREATE TRIGGER intake_inspections_no_delete BEFORE DELETE ON intake_inspections BEGIN SELECT RAISE(ABORT,'Retained immutable intake history'); END;
+
+CREATE TRIGGER storage_request_events_no_update BEFORE UPDATE ON storage_request_events BEGIN SELECT RAISE(ABORT,'Retained immutable intake history'); END;
+
+CREATE TRIGGER storage_request_events_no_delete BEFORE DELETE ON storage_request_events BEGIN SELECT RAISE(ABORT,'Retained immutable intake history'); END;
+
+CREATE TRIGGER batches_no_delete BEFORE DELETE ON storage_batches BEGIN SELECT RAISE(ABORT,'Batch history is retained'); END;
+
+CREATE TRIGGER requests_no_delete BEFORE DELETE ON storage_requests BEGIN SELECT RAISE(ABORT,'Request history is retained'); END;
 
 COMMIT;

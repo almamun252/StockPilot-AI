@@ -46,7 +46,8 @@ def main():
                        'StorageAndInventoryTest': 23, 'UserAndProductTest': 12,
                        'AccountInfrastructureTest': 7, 'AccountHttpIntegrationTest': 29,
                        'DatabaseInfrastructureTest': 6, 'SessionExpiryAndAbuseTest': 1,
-                       'CatalogHttpIntegrationTest': 47, 'CatalogPersistenceTest': 6}
+                       'CatalogHttpIntegrationTest': 47, 'CatalogPersistenceTest': 6,
+                       'IntakeHttpIntegrationTest': 35, 'IntakePersistenceTest': 8}
     actual_counts = {suite.attrib['name'].split('.')[-1]: int(suite.attrib['tests']) for suite in suites}
     all_required_executed = all(actual_counts.get(name) == count for name, count in expected_counts.items())
     full_suite_passed = all_required_executed and all(
@@ -117,6 +118,11 @@ def main():
     assert len(original_test_files) == 11, 'Expected all original Phase03/04 test/helper files'
     for path, expected in original_test_files.items():
         assert hashlib.sha256((ROOT / path).read_bytes()).hexdigest() == expected, f'Original test changed: {path}'
+    phase05 = json.loads((ROOT / 'scripts/phase05-source-sha256.json').read_text(encoding='utf-8'))
+    prior_tests = {path: value for path, value in phase05.items() if '/src/test/' in path}
+    assert len(prior_tests) == 13, 'Expected all Phase03-05 test/helper sources'
+    for path, expected in prior_tests.items():
+        assert hashlib.sha256((ROOT / path).read_bytes()).hexdigest() == expected, f'Prior regression changed: {path}'
     for file in core_sources:
         body = file.read_text(encoding='utf-8')
         assert not any(re.search(r'^import\s+' + re.escape(package), body, re.M) for package in forbidden), file

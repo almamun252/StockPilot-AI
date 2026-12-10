@@ -4,7 +4,7 @@
 
 - Academic project: **Smart Storage and Market Prediction System**; application brand: **StockPilot AI**.
 - Work only inside the authorized project directory. Review existing files before modifying or deleting them; preserve user work and Git history.
-- Complete one phase at a time. Phases 01-04 are approved. Phase04 acceptance is verified by user-executed results. Phase05 is now explicitly authorized by the user; stop after Phase05 and obtain approval before Phase06. A phase with failed required startup or tests remains incomplete.
+- Complete one phase at a time. Phases 01-05 are approved. Phase04 acceptance is verified by user-executed results. Phase06 is explicitly authorized; stop after Phase06 and obtain approval before Phase07. A phase with failed required startup or tests remains incomplete.
 - Do not generate business features, Java domain classes, a frontend application, or API integrations during Phase 01.
 - Obtain approval before major scope or technology changes. Do not install system tools or change global configuration as part of initialization.
 - The official Daffodil International University CSE221 Fall 2026 topic list and CLOs have been supplied. Use `documentation/OFFICIAL_COURSE_SYLLABUS.md` and the canonical academic mapping; distinguish official, related, and supplementary topics. Actual Java evidence and final academic validation remain pending.
@@ -85,7 +85,7 @@
 
 ## Phase04 implementation and acceptance baseline
 
-- Phase04 is approved and verified by user-executed results; Phase05 is authorized; Phase06 is not. Preserve original80 source/test files in scripts/phase03-source-sha256.json and all38 academic evidence records. All16 academic rules apply permanently.
+- Phase04 is approved and verified by user-executed results; Phases05/06 are authorized; Phase07 is not. Preserve original80 source/test files in scripts/phase03-source-sha256.json and all38 academic evidence records. All16 academic rules apply permanently.
 - Account integration stays in application/account, repository, infrastructure/persistence, security, api and config. Domain/service/local/util/demo remain independent of Spring/JDBC.
 - Preserve pinned Boot4.1.3, SQLite JDBC3.55.0.0, Bouncy Castle1.87, release21 and JUnit5.12.2. No global tooling/security changes.
 - Sessions, Argon2id, CSRF, exact CORS, DTO allowlists, fresh active/revision checks, safe errors, immutable transactional audits and nonsecret receipts are mandatory. Password/status updates revoke old sessions via authentication_version.
@@ -94,9 +94,19 @@
 
 ## Phase05 verified baseline and next gate
 
-- Phase05 is implemented and verified; stop and obtain explicit approval before Phase06. Preserve all121 existing tests/helper sources, original80 hashes,38 numbered evidence records and25 official topic mappings.
+- Phase05 is implemented and verified; the subsequent Phase06 request supplied approval. Stop after Phase06 and obtain approval before Phase07. Preserve all121 existing tests/helper sources, original80 hashes,38 numbered evidence records and25 official topic mappings.
 - Use CatalogService/CatalogRepository/JdbcCatalogRepository and constructor-based StorageUnitFactory. Keep original domain/service/local/util/demo packages unchanged and framework-independent.
 - Administrator owns catalog/facility/unit/assignment management; active assigned warehouse managers own rate creation. Enforce current role/assignment inside transactions; no automatic admin billing authority. Preserve Phase04 security.
 - Applied V001/V002 are immutable; V003 initializes only Phase05 subset. Server selects CURRENT_VERSION3; legacy two-argument runner intentionally targets2. Never apply the entire design draft over an application DB.
 - Configuration creates no inventory. Compatibility/capacity/operational state are distinct; immutable rates are append-only, no backdating. Freeze referenced product/environmental definitions and reject stock-history unit moves.
 - Run the full174-test clean build, core-only demos, academic verifier and isolated Phase04/05 smokes. Keep runtime data/secrets/cache/logs ignored; no global security changes or automatic Git checkpoint.
+
+## Phase06 verified baseline and next gate
+
+- Phase06 is implemented and verified. Phase07 is not authorized. Preserve original174 test/helper source files, original80 hashes,38 evidence records and25 lecture-topic mappings.
+- Use IntakeService/InventoryRepository/JdbcInventoryRepository; reuse actual StorageRequest, StockDeposit, InventoryService.deposit and StorageBatch. Keep original domain/service/local/util/demo source unchanged and framework-independent.
+- Requests/approvals reserve no capacity. Inspect before approval; receiving confirmation may follow approval. Keep original requested quantity separate from latest accepted physical quantity and explicit accepted-lot cost.
+- Current actor/status/warehouse assignment and customer state must be rechecked inside IMMEDIATE transactions. Historical evidence snapshots never grant current permissions. Admin has no default private-stock privilege.
+- Occupancy sums persisted remaining grams. Atomic deposit writes batch/deposit/movement/transition/audit/idempotency; duplicate requests cannot create extra stock. Immutable rates/billing activation remain pinned; no invoice/withdrawal/quality workflow in this phase.
+- V001-V003 are immutable. V004 deploys17 business tables plus metadata; production/dev always targets4, with legacy target3 confined to test fixtures. Full design schema remains a reference, not a reset/init script.
+- Require the217-test clean build, five pure demos, academic verifier and Phase04/05/06 packaged smokes. Verification commands support PowerShell5.1; existing optional secure bootstrap helper requires7 or Java console. No security-policy changes or automatic Git checkpoint.

@@ -4,7 +4,7 @@ Rechecked 2026-12-11 using Python stdlib sqlite3, SQLite 3.49.1.
 
 Command: `python scripts/verify_phase02.py --write-docs`. All fixtures are synthetic and existed only in an automatically removed temporary database under `scripts/`. No production records or persisted database were created.
 
-**39 checks passed; 31 tables.**
+**39 checks passed; 32 tables.**
 
 - PASS: Foreign keys enabled.
 - PASS: Empty schema integrity_check.
@@ -39,8 +39,8 @@ Command: `python scripts/verify_phase02.py --write-docs`. All fixtures are synth
 - PASS: Direct sale requires intent.
 - PASS: Recommendation fallback cannot claim HOLD.
 - PASS: Recommendation snapshot must be valid JSON.
-- PASS: Failed transaction rolls back earlier stock update.
-- PASS: Cross-row capacity/deposit ceiling requires future Java checks (DDL alone accepts probe).
+- PASS: Failed transaction rolls back earlier billing cursor write.
+- PASS: Phase06 guard rejects direct quantity edit and overcapacity probe.
 - PASS: Final foreign_key_check.
 - PASS: Final integrity_check.
 - PASS: Second writer blocked while first holds IMMEDIATE transaction.

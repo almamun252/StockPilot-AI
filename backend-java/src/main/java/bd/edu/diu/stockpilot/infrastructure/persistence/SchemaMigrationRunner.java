@@ -9,8 +9,8 @@ import java.time.Instant;
 import java.util.*;
 
 public final class SchemaMigrationRunner {
-    private static final List<String> MIGRATIONS = List.of("db/migration/V001__accounts.sql", "db/migration/V002__session_revision.sql", "db/migration/V003__catalog_and_facilities.sql");
-    public static final int CURRENT_VERSION = 3;
+    private static final List<String> MIGRATIONS = List.of("db/migration/V001__accounts.sql", "db/migration/V002__session_revision.sql", "db/migration/V003__catalog_and_facilities.sql", "db/migration/V004__deposits_and_inventory.sql");
+    public static final int CURRENT_VERSION = 4;
     private final int targetVersion;
     private final DataSource dataSource;
     private final boolean enabled;

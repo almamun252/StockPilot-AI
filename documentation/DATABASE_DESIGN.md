@@ -1,6 +1,6 @@
 # Database design â€” Phase 02 SQL draft
 
-Phase04 is user-verified. Phase05 V003 adds only catalog/facility tables plus activation, descriptions, KG unit and environmental configuration. The full design schema is not run at server startup. See [current report](PHASE04_COMPLETION_REPORT.md).
+Phases04/05 are verified. Phase06 V004 adds intake/deposit/inventory tables and ordered request history. Deployed movements support DEPOSIT only; the full target design below also describes future RELEASE references. The full design schema is not run at server startup. See [current report](PHASE04_COMPLETION_REPORT.md).
 
 Status: **schema design validated in temporary SQLite only; no deployed database or production records**. Canonical DDL: [schema.sql](../database/schema.sql). [ER diagram](ER_DIAGRAM.md), [workflows](BUSINESS_WORKFLOWS.md), and [security](SECURITY_DESIGN.md) explain lifecycle and authorization.
 
@@ -364,11 +364,19 @@ Owner/product/facility request, subtype origin details, and approval lifecycle.
 | `submitted_at` | TEXT | No | - | `None` |
 | `decided_by` | TEXT | Yes | - | `None` |
 | `decision_reason` | TEXT | Yes | - | `None` |
+| `notes` | TEXT | No | - | `''` |
+| `preferred_storage_type` | TEXT | Yes | - | `None` |
+| `estimated_cost_paisa` | INTEGER | Yes | - | `None` |
+| `intended_storage_days` | INTEGER | Yes | - | `None` |
+| `decided_at` | TEXT | Yes | - | `None` |
+| `approval_inspection_id` | TEXT | Yes | - | `None` |
 
-Foreign keys: `decided_by` -> `users.id` (delete NO ACTION); `product_id` -> `products.id` (delete NO ACTION); `warehouse_id` -> `warehouses.id` (delete NO ACTION); `owner_id` -> `customer_profiles.user_id` (delete NO ACTION).
+Foreign keys: `approval_inspection_id` -> `intake_inspections.id` (delete NO ACTION); `decided_by` -> `users.id` (delete NO ACTION); `product_id` -> `products.id` (delete NO ACTION); `warehouse_id` -> `warehouses.id` (delete NO ACTION); `owner_id` -> `customer_profiles.user_id` (delete NO ACTION).
 
 Indexes/unique keys:
 
+- `ix_requests_warehouse_status`: (warehouse_id, status).
+- `ix_requests_owner_time`: (owner_id, submitted_at).
 - `ix_requests_decider`: (decided_by).
 - `ix_requests_product`: (product_id).
 - `ix_requests_warehouse`: (warehouse_id, status).
@@ -391,8 +399,42 @@ CREATE TABLE storage_requests (
     status TEXT NOT NULL CHECK (status IN ('SUBMITTED','APPROVED','REJECTED','DEPOSITED','CANCELLED')),
     submitted_at TEXT NOT NULL,
     decided_by TEXT REFERENCES users(id),
-    decision_reason TEXT,
+    decision_reason TEXT, notes TEXT NOT NULL DEFAULT '', preferred_storage_type TEXT CHECK (preferred_storage_type IN ('GENERAL','COLD','REFRIGERATED','VENTILATED')), estimated_cost_paisa INTEGER CHECK (estimated_cost_paisa BETWEEN 0 AND 100000000000000), intended_storage_days INTEGER CHECK (intended_storage_days BETWEEN 1 AND 3650), decided_at TEXT, approval_inspection_id TEXT REFERENCES intake_inspections(id),
     UNIQUE (id,owner_id,product_id)
+) STRICT;
+```
+
+### `storage_request_events`
+
+Append-only ordered storage-request status transitions with actor, reason and timestamp.
+
+| Column | SQLite type | Nullable | PK order | Default |
+| --- | --- | --- | --- | --- |
+| `id` | TEXT | No | 1 | `None` |
+| `request_id` | TEXT | No | - | `None` |
+| `from_status` | TEXT | Yes | - | `None` |
+| `to_status` | TEXT | No | - | `None` |
+| `actor_id` | TEXT | No | - | `None` |
+| `occurred_at` | TEXT | No | - | `None` |
+| `reason` | TEXT | No | - | `None` |
+| `sequence_number` | INTEGER | No | - | `None` |
+
+Foreign keys: `actor_id` -> `users.id` (delete NO ACTION); `request_id` -> `storage_requests.id` (delete NO ACTION).
+
+Indexes/unique keys:
+
+- `ix_events_request_time`: (request_id, occurred_at).
+- `sqlite_autoindex_storage_request_events_2`: (request_id, sequence_number) UNIQUE.
+- `sqlite_autoindex_storage_request_events_1`: (id) UNIQUE.
+
+Validation and relationship constraints (canonical DDL):
+
+```sql
+CREATE TABLE storage_request_events (
+ id TEXT PRIMARY KEY NOT NULL, request_id TEXT NOT NULL REFERENCES storage_requests(id),
+ from_status TEXT, to_status TEXT NOT NULL CHECK (to_status IN ('SUBMITTED','APPROVED','REJECTED','DEPOSITED','CANCELLED')),
+ actor_id TEXT NOT NULL REFERENCES users(id), occurred_at TEXT NOT NULL, reason TEXT NOT NULL,
+ sequence_number INTEGER NOT NULL, UNIQUE(request_id,sequence_number)
 ) STRICT;
 ```
 
@@ -410,11 +452,17 @@ Append-only pre-deposit inspection evidence.
 | `temperature_centi_c` | INTEGER | No | - | `None` |
 | `condition` | TEXT | No | - | `None` |
 | `notes` | TEXT | No | - | `None` |
+| `received_grams` | INTEGER | No | - | `None` |
+| `inspector_role` | TEXT | No | - | `None` |
+| `sequence_number` | INTEGER | No | - | `None` |
+| `stage` | TEXT | No | - | `None` |
 
 Foreign keys: `inspector_id` -> `users.id` (delete NO ACTION); `request_id` -> `storage_requests.id` (delete NO ACTION).
 
 Indexes/unique keys:
 
+- `ix_inspections_request_time`: (request_id, inspected_at).
+- `ux_inspections_sequence`: (request_id, sequence_number) UNIQUE.
 - `ix_intake_inspector`: (inspector_id).
 - `ix_intake_request_time`: (request_id, inspected_at).
 - `sqlite_autoindex_intake_inspections_1`: (id) UNIQUE.
@@ -431,7 +479,7 @@ CREATE TABLE intake_inspections (
     temperature_centi_c INTEGER NOT NULL,
     condition TEXT NOT NULL CHECK (condition IN ('GOOD','AT_RISK','SPOILED')),
     notes TEXT NOT NULL
-) STRICT;
+, received_grams INTEGER NOT NULL CHECK (received_grams BETWEEN 1 AND 1000000000000), inspector_role TEXT NOT NULL CHECK (inspector_role IN ('WAREHOUSE_STAFF','WAREHOUSE_MANAGER')), sequence_number INTEGER NOT NULL, stage TEXT NOT NULL CHECK (stage IN ('INTAKE','RECEIPT'))) STRICT;
 ```
 
 ### `stock_deposits`
@@ -446,11 +494,13 @@ One physical intake per request with initial cost and accepted quantity.
 | `initial_cost_paisa` | INTEGER | No | - | `None` |
 | `received_by` | TEXT | No | - | `None` |
 | `deposited_at` | TEXT | No | - | `None` |
+| `inspection_id` | TEXT | No | - | `None` |
 
-Foreign keys: `received_by` -> `users.id` (delete NO ACTION); `request_id` -> `storage_requests.id` (delete NO ACTION).
+Foreign keys: `inspection_id` -> `intake_inspections.id` (delete NO ACTION); `received_by` -> `users.id` (delete NO ACTION); `request_id` -> `storage_requests.id` (delete NO ACTION).
 
 Indexes/unique keys:
 
+- `ux_deposit_inspection`: (inspection_id) UNIQUE.
 - `ix_deposits_receiver`: (received_by).
 - `sqlite_autoindex_stock_deposits_2`: (request_id) UNIQUE.
 - `sqlite_autoindex_stock_deposits_1`: (id) UNIQUE.
@@ -465,7 +515,7 @@ CREATE TABLE stock_deposits (
     initial_cost_paisa INTEGER NOT NULL CHECK (initial_cost_paisa BETWEEN 0 AND 100000000000000),
     received_by TEXT NOT NULL REFERENCES users(id),
     deposited_at TEXT NOT NULL
-) STRICT;
+, inspection_id TEXT NOT NULL REFERENCES intake_inspections(id)) STRICT;
 ```
 
 ### `storage_batches`
@@ -1215,6 +1265,54 @@ BEGIN SELECT RAISE(ABORT,'Audit events are immutable'); END;
 ```
 
 ```sql
+CREATE TRIGGER batch_capacity_guard BEFORE INSERT ON storage_batches BEGIN
+ SELECT CASE WHEN NEW.remaining_grams != (SELECT accepted_grams FROM stock_deposits WHERE id=NEW.deposit_id)
+ THEN RAISE(ABORT,'Initial batch quantity must match deposit') END;
+ SELECT CASE WHEN NEW.remaining_grams+COALESCE((SELECT SUM(remaining_grams) FROM storage_batches WHERE storage_unit_id=NEW.storage_unit_id),0)
+ > (SELECT capacity_grams FROM storage_units WHERE id=NEW.storage_unit_id)
+ THEN RAISE(ABORT,'Storage capacity exceeded') END;
+ SELECT CASE WHEN (SELECT storage_unit_id FROM storage_rates WHERE id=NEW.rate_id) != NEW.storage_unit_id
+ THEN RAISE(ABORT,'Rate unit mismatch') END;
+END;
+```
+
+```sql
+CREATE TRIGGER batch_no_quantity_edit BEFORE UPDATE ON storage_batches WHEN
+ NEW.remaining_grams!=OLD.remaining_grams OR NEW.deposit_id!=OLD.deposit_id OR NEW.storage_unit_id!=OLD.storage_unit_id OR NEW.rate_id!=OLD.rate_id
+ BEGIN SELECT RAISE(ABORT,'Phase06 batch quantities and identities are immutable'); END;
+```
+
+```sql
+CREATE TRIGGER batches_no_delete BEFORE DELETE ON storage_batches BEGIN SELECT RAISE(ABORT,'Batch history is retained'); END;
+```
+
+```sql
+CREATE TRIGGER deposit_link_guard BEFORE INSERT ON stock_deposits BEGIN
+ SELECT CASE WHEN (SELECT request_id FROM intake_inspections WHERE id=NEW.inspection_id)!=NEW.request_id
+ OR (SELECT accepted FROM intake_inspections WHERE id=NEW.inspection_id)!=1
+ OR (SELECT received_grams FROM intake_inspections WHERE id=NEW.inspection_id)!=NEW.accepted_grams
+ OR NEW.accepted_grams>(SELECT requested_grams FROM storage_requests WHERE id=NEW.request_id)
+ THEN RAISE(ABORT,'Deposit receipt mismatch') END;
+END;
+```
+
+```sql
+CREATE TRIGGER intake_inspections_no_delete BEFORE DELETE ON intake_inspections BEGIN SELECT RAISE(ABORT,'Retained immutable intake history'); END;
+```
+
+```sql
+CREATE TRIGGER intake_inspections_no_update BEFORE UPDATE ON intake_inspections BEGIN SELECT RAISE(ABORT,'Retained immutable intake history'); END;
+```
+
+```sql
+CREATE TRIGGER movement_link_guard BEFORE INSERT ON stock_movements BEGIN
+ SELECT CASE WHEN NEW.deposit_id!=(SELECT deposit_id FROM storage_batches WHERE id=NEW.batch_id)
+ OR NEW.quantity_grams!=(SELECT accepted_grams FROM stock_deposits WHERE id=NEW.deposit_id)
+ THEN RAISE(ABORT,'Movement deposit mismatch') END;
+END;
+```
+
+```sql
 CREATE TRIGGER movements_no_delete BEFORE DELETE ON stock_movements
 BEGIN SELECT RAISE(ABORT,'Stock movements are retained'); END;
 ```
@@ -1222,6 +1320,26 @@ BEGIN SELECT RAISE(ABORT,'Stock movements are retained'); END;
 ```sql
 CREATE TRIGGER movements_no_update BEFORE UPDATE ON stock_movements
 BEGIN SELECT RAISE(ABORT,'Stock movements are immutable'); END;
+```
+
+```sql
+CREATE TRIGGER requests_no_delete BEFORE DELETE ON storage_requests BEGIN SELECT RAISE(ABORT,'Request history is retained'); END;
+```
+
+```sql
+CREATE TRIGGER stock_deposits_no_delete BEFORE DELETE ON stock_deposits BEGIN SELECT RAISE(ABORT,'Retained immutable intake history'); END;
+```
+
+```sql
+CREATE TRIGGER stock_deposits_no_update BEFORE UPDATE ON stock_deposits BEGIN SELECT RAISE(ABORT,'Retained immutable intake history'); END;
+```
+
+```sql
+CREATE TRIGGER stock_movements_no_delete BEFORE DELETE ON stock_movements BEGIN SELECT RAISE(ABORT,'Retained immutable intake history'); END;
+```
+
+```sql
+CREATE TRIGGER stock_movements_no_update BEFORE UPDATE ON stock_movements BEGIN SELECT RAISE(ABORT,'Retained immutable intake history'); END;
 ```
 
 ```sql
@@ -1234,3 +1352,17 @@ CREATE TRIGGER storage_rates_no_update BEFORE UPDATE ON storage_rates
 BEGIN SELECT RAISE(ABORT,'Rate snapshots are immutable'); END;
 ```
 
+```sql
+CREATE TRIGGER storage_request_events_no_delete BEFORE DELETE ON storage_request_events BEGIN SELECT RAISE(ABORT,'Retained immutable intake history'); END;
+```
+
+```sql
+CREATE TRIGGER storage_request_events_no_update BEFORE UPDATE ON storage_request_events BEGIN SELECT RAISE(ABORT,'Retained immutable intake history'); END;
+```
+
+```sql
+CREATE TRIGGER unit_capacity_guard BEFORE UPDATE OF capacity_grams ON storage_units BEGIN
+ SELECT CASE WHEN NEW.capacity_grams<COALESCE((SELECT SUM(remaining_grams) FROM storage_batches WHERE storage_unit_id=OLD.id),0)
+ THEN RAISE(ABORT,'Capacity below physical occupancy') END;
+END;
+```

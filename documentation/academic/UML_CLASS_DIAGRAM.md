@@ -582,3 +582,45 @@ classDiagram
 ```
 
 The original Warehouse aggregation and Product-category association diagrams remain valid. Persistence reconstruction restores those relationships with actual objects; [source/test/viva evidence](CATALOG_AND_FACILITY_OOP.md). No stock allocation is performed.
+
+## Phase06 implemented inventory boundary
+
+```mermaid
+classDiagram
+    class InventoryRepository {
+        <<interface>>
+        +request(id)
+        +batch(id)
+        +insertBatch(batch, inspectionId)
+    }
+    class JdbcInventoryRepository {
+        +request(id)
+        +batch(id)
+        +insertBatch(b, inspection)
+    }
+    class IntakeService {
+        +completeDeposit(actorId, requestId, unitId, acceptedKg, cost, expiry, key)
+        +allocations(actorId, id)
+        +batch(actorId, id)
+    }
+    class InventoryController {
+        +batch(p, id)
+    }
+    class InventoryData
+    class InventoryFilter {
+        +getWarehouseId()
+        +getOwnerId()
+    }
+    InventoryRepository <|.. JdbcInventoryRepository
+    InventoryController --> IntakeService
+    IntakeService --> InventoryRepository
+    IntakeService --> CatalogRepository
+    InventoryRepository ..> InventoryData
+    InventoryRepository ..> InventoryFilter
+    IntakeService ..> StorageRequest
+    IntakeService ..> StockDeposit
+    IntakeService ..> StorageBatch
+    IntakeService ..> InventoryService
+```
+
+The original user/storage hierarchies, Warehouse aggregation and batch/customer association remain unchanged. Persistence projections do not replace the domain objects used during successful intake. [Source/test/viva evidence](INVENTORY_OOP_EVIDENCE.md).
