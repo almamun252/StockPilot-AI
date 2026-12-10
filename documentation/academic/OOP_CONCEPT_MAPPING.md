@@ -1,5 +1,7 @@
 # Verified Java OOP concept mapping - Phase 03
 
+**Phase05:** [actual catalog/facility OOP evidence](CATALOG_AND_FACILITY_OOP.md) supplements the unchanged38 records below. All25 original lecture mappings remain valid.174 tests and both packaged smokes pass.
+
 **Phase04 supplement:** [actual integration evidence](SPRING_SECURITY_INTEGRATION.md). Original38 records below are preserved; database/HTTP runtime evidence remains pending.
 
 Daffodil International University, **CSE221 Object Oriented Programming, Fall2026**. All 25 explicitly supplied lecture topics now have actual source evidence and relevant executed tests. This does **not** claim complete course-objective/final academic validation: the event-driven Java GUI objective is deferred, and the grading rubric/instructor sign-off is outstanding.

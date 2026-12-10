@@ -50,10 +50,16 @@ These answers refer to implemented source and executed tests, not hidden framewo
 - **Does a class capability authorize an HTTP user?** No. These are local domain guards; authentication, DTO validation and production authorization are Phase 04/later.
 - **Why does a later sale not reduce stock?** The physical release already reduced it. Sale allocation is bounded by unsold released quantity.
 - **What happens to a failed release?** Validation, money calculation and record preparation occur before batch changes. Tests prove insufficient quantity/overflow leave stock, history and charges unchanged.
-- **What remains incomplete?** Phase04 account persistence/idempotency and HTTP/auth source awaits approved-runtime verification. Frontend, live data/AI/production forecasts, Swing, invoice void/refunds, disposal/transfers and batch-linked handling allocation are future work.
+- **What remains incomplete?** Phase04 accounts and Phase05 catalog/facility persistence are verified. Production inventory/deposit/withdrawal workflows remain future work. Frontend, live data/AI/production forecasts, Swing, invoice void/refunds, disposal/transfers and batch-linked handling allocation are future work.
 
 ## Phase04 integration supplement
 
 [Actual code, method/test evidence and viva answers](SPRING_SECURITY_INTEGRATION.md) explain hierarchy/constructor reuse, capability dispatch, DTO encapsulation, repository realization, explicit dependencies and exceptions. Password/security metadata stays outside domain User. Controllers delegate; Java services own rules/transactions. Framework annotations do not themselves prove OOP.
 
-Original78 tests and seven account units pass. Database/HTTP scenarios compile but remain unverified due to the blocked native DLL. Use [manual verification](../PHASE04_MANUAL_VERIFICATION.md); never present pending tests as passes. [Run-CoreDemos.ps1](../../scripts/Run-CoreDemos.ps1) compiles/runs the independent Java core. Java21 runtime and GUI/rubric sign-off remain outstanding.
+Phase04 all121 tests and authentication smoke passed in user-executed verification; Phase05 reran them successfully. Use [manual verification](../PHASE04_MANUAL_VERIFICATION.md); never present pending tests as passes. [Run-CoreDemos.ps1](../../scripts/Run-CoreDemos.ps1) compiles/runs the independent Java core. Java21 runtime and GUI/rubric sign-off remain outstanding.
+
+## Phase05 implemented configuration
+
+[Source/method/test/viva mapping](CATALOG_AND_FACILITY_OOP.md) explains persisted domain reconstruction, abstract StorageUnit runtime behavior, immutable overloaded rate constructors, Warehouse aggregation, repository interfaces, explicit dependencies and exception/transaction rollback. Show the core demos first, then the isolated management smoke. Distinguish synthetic compatibility from verified crop safety and from capacity/allocation.
+
+All174 tests pass; original121 regression source/helper files remain unchanged. Phase04 user-executed results are accepted; the new Phase05 run additionally confirms them. No stock workflow, invoice/payment, AI/frontend or Swing was added. Java21 runtime/visual UML and final GUI/rubric sign-off remain pending.

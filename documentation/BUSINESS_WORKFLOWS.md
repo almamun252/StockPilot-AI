@@ -1,6 +1,6 @@
 # Business workflows and calculation policies
 
-This is the **complete target workflow design**. Phase 03 implements/tests its framework-independent stock/capacity, billing and sale-allocation core, as explained in [actual business logic](academic/BUSINESS_LOGIC_EXPLANATION.md). Production authentication, durable database transactions/idempotency, invoice VOID/refunds, batch-linked handling allocation, quality automation, live data/forecasting/AI and reporting/UI remain planned. Initial context: Bangladesh, BDT, kg with gram precision, Asia/Dhaka. Security/persistence integration remains in its approved later phases.
+This is the **complete target workflow design**. Phase 03 implements/tests its framework-independent stock/capacity, billing and sale-allocation core, as explained in [actual business logic](academic/BUSINESS_LOGIC_EXPLANATION.md). Production authentication and catalog/facility persistence are implemented and tested in Phases04/05. Production stock transactions, invoice VOID/refunds, batch-linked handling allocation, quality automation, live data/forecasting/AI and reporting/UI remain planned. Initial context: Bangladesh, BDT, kg with gram precision, Asia/Dhaka. Security/persistence integration remains in its approved later phases.
 
 ## End-to-end workflows
 
@@ -67,3 +67,11 @@ Voiding an unpaid invoice waives its items for outstanding balance and customer 
 ## Deferred operations
 
 Ownership transfer, batch transfers, spoilage/disposal deductions, paid-invoice refunds/credit notes, sale reversals, online payments, and multi-currency are outside the initial supported mutation set. Preserve history and reject unsupported corrections; extend through approved compensating workflows rather than editing immutable evidence.
+
+## Phase05 configuration workflows (implemented)
+
+1. Admin creates category/product and configured requirements, then warehouse/operator assignments and storage units. No inventory is created. Existing core constructors validate values.
+2. Assigned active managers append effective-dated immutable rates for their own active facilities/units; no backdating or duplicate starts. Next start ends the prior effective interval. No invoice/payment is produced.
+3. Authorized readers check compatibility via actual subtype dispatch. Capacity and operational state are separate; compatibility does not allocate/reserve stock.
+4. Definition/status/assignment changes are transactionally authorized and audited with durable idempotency receipts. Referenced product definitions and unit environmental configuration are retained; occupied/history-bearing units cannot move and occupied facilities cannot deactivate.
+5. Phase05 has empty physical storage. Future-reference test fixtures prove guards without implementing stock tables/workflows. See [verified tests and boundaries](PHASE05_COMPLETION_REPORT.md).

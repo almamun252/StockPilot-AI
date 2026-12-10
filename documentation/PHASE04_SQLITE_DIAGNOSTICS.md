@@ -1,5 +1,7 @@
 # SQLite loading and Windows policy investigation
 
+**Historical Phase04 diagnostic/runbook.** The user subsequently verified all121 tests and startup/authentication smoke on2026-12-10; Phase04 is complete. Prior failure descriptions below are retained as history. Java21 runtime and UML rendering remain unverified. No Windows policy change was made by Codex.
+
 Status: **Phase 04 incomplete**. Investigation date: 2026-12-10, Asia/Dhaka. No Windows policy, global setting, database choice or existing feature was changed.
 
 ## Dependency and integrity

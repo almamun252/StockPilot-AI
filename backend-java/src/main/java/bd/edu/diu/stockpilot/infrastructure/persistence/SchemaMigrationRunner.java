@@ -9,10 +9,17 @@ import java.time.Instant;
 import java.util.*;
 
 public final class SchemaMigrationRunner {
-    private static final List<String> MIGRATIONS = List.of("db/migration/V001__accounts.sql", "db/migration/V002__session_revision.sql");
+    private static final List<String> MIGRATIONS = List.of("db/migration/V001__accounts.sql", "db/migration/V002__session_revision.sql", "db/migration/V003__catalog_and_facilities.sql");
+    public static final int CURRENT_VERSION = 3;
+    private final int targetVersion;
     private final DataSource dataSource;
     private final boolean enabled;
-    public SchemaMigrationRunner(DataSource dataSource, boolean enabled) { this.dataSource = dataSource; this.enabled = enabled; }
+    // Preserve the original account-only API for existing tests/tools; server explicitly selects latest.
+    public SchemaMigrationRunner(DataSource dataSource, boolean enabled) { this(dataSource, enabled, 2); }
+    public SchemaMigrationRunner(DataSource dataSource, boolean enabled, int targetVersion) {
+        if (targetVersion < 2 || targetVersion > CURRENT_VERSION) { throw new IllegalArgumentException("Unsupported migration target"); }
+        this.dataSource = dataSource; this.enabled = enabled; this.targetVersion = targetVersion;
+    }
 
     public void migrate() {
         try (Connection connection = dataSource.getConnection()) {
@@ -38,10 +45,10 @@ public final class SchemaMigrationRunner {
                     while (rows.next()) { applied.put(rows.getInt(1),rows.getString(2)); }
                 }
                 for (Integer version : applied.keySet()) {
-                    if (version < 1 || version > MIGRATIONS.size()) { throw new IllegalStateException("Unknown database migration version"); }
+                    if (version < 1 || version > targetVersion) { throw new IllegalStateException("Unknown database migration version"); }
                 }
                 boolean missingEarlier = false;
-                for (int index=0; index<MIGRATIONS.size(); index++) {
+                for (int index=0; index<targetVersion; index++) {
                     int version=index+1;
                     String resource=MIGRATIONS.get(index);
                     byte[] bytes;

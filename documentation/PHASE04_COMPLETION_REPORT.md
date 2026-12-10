@@ -1,12 +1,21 @@
 # Phase 04 completion report
 
-**INCOMPLETE — acceptance blocked by Windows Code Integrity.** Prepared 2026-12-10 (Asia/Dhaka). Phases 01-03 remain approved. Phase 04 source, scripts and documentation are preserved; Phase 05 has not started. No production database, global installation, security-policy change, commit or remote was created.
+## Final Phase 04 acceptance - user-executed verification
+
+**COMPLETE AND VERIFIED.** The user reports execution in their normal Windows environment on **2026-12-10**: clean Maven build and all121 tests passed, zero failures/errors/skips; all five console demonstrations passed. The local Surefire files also contain121 passing results. These are user-executed results, not an earlier Codex runtime claim.
+
+Verified snapshot:109 production/demo Java files,74 pure core files,80 original source/test files unchanged,38 academic evidence records,25 lecture topics,57 checked UML classes and591 local documentation links. Java21 compilation/class-file major65 verified on Java25; actual Java21 runtime and visual UML rendering remain unverified.
+
+User-executed smoke: startup/health200; Farmer registration201/PENDING; administrator login/activation200; customer login/profile200; unauthorized admin403; logout204; subsequent protected profile401; overall PASS. The previous native-loader blocker is resolved in that environment. Codex did not modify Windows security policy. The [SQLite investigation](PHASE04_SQLITE_DIAGNOSTICS.md) remains historical evidence. Phase05 is explicitly authorized by the subsequent user request; Phase06 is not.
+
+
+**COMPLETE AND VERIFIED — final acceptance supplied by the user.** Prepared 2026-12-10 (Asia/Dhaka). Phases 01-03 remain approved. Phase 04 source, scripts and documentation are preserved; Phase05 was separately authorized on2026-12-11. No production database, global installation, security-policy change, commit or remote was created.
 
 ## 1. Implementation summary
 
 Added Spring Boot foundation, account-only SQLite migrations/JDBC, REST DTO/controllers, session authentication, role/status/own-profile rules, password changes, safe errors, audit/receipts and local scripts. The existing User/Customer/Farmer/Trader/WarehouseStaff/WarehouseManager/SystemAdmin hierarchy is reused.
 
-The 74 original Java sources and six original test files are byte-for-byte unchanged, verified against [SHA-256 baseline](../scripts/phase03-source-sha256.json). Original core behavior remains independently runnable; framework-aware account coordination is outside the pure core packages. Implemented database-backed behavior must not be described as runtime-verified yet.
+The 74 original Java sources and six original test files are byte-for-byte unchanged, verified against [SHA-256 baseline](../scripts/phase03-source-sha256.json). Original core behavior remains independently runnable; framework-aware account coordination is outside the pure core packages. Database-backed behavior was verified by the user; see the final acceptance record below.
 
 ## 2. Technology and dependency versions
 
@@ -40,7 +49,7 @@ HttpOnly/Secure/SameSite=Lax cookies and HTTPS for account requests are defaults
 
 ## 5. Implemented API endpoints
 
-Base: /api/v1. All unsafe methods require CSRF. Endpoint behavior is implemented and covered by compiled tests; runtime acceptance remains pending.
+Base: /api/v1. All unsafe methods require CSRF. Endpoint behavior is implemented and covered by compiled tests; runtime acceptance passed in the user-executed Phase04 verification.
 
 | Method/path | Access | Result |
 | --- | --- | --- |
@@ -117,19 +126,17 @@ StorageConsoleDemo, StoragePolymorphismDemo, BillingConsoleDemo, ForecastConsole
 | Test class | Methods | Status |
 | --- | --- | --- |
 | AccountInfrastructureTest | 7 | Passed; no SQLite dependency |
-| AccountHttpIntegrationTest | 29 | Startup failed before methods: Windows native policy |
-| DatabaseInfrastructureTest | 6 | Compiled; runtime pending |
-| SessionExpiryAndAbuseTest | 1 | Compiled; runtime pending |
+| AccountHttpIntegrationTest | 29 | Passed, user-executed final verification |
+| DatabaseInfrastructureTest | 6 | Passed, user-executed final verification |
+| SessionExpiryAndAbuseTest | 1 | Passed, user-executed final verification |
 
-Current source contains121 test methods:78 original +43 new. The successful scoped run executed85; that is not a full-suite pass. The complete Maven test attempt failed during HTTP setup. After adding the remaining tests and final security refinements, a scoped Maven verify passed85 tests and repackaged the server; another full native-backed run is intentionally left to the user's approved normal environment. No failure is hidden with disabled/skipped tests.
+The accepted Phase04 snapshot contains121 test methods:78 original plus43 new. The final user-executed clean Maven build passed all121, zero failures/errors/skips. Earlier scoped85-test runs and the original native-loader failure are historical diagnostics, superseded by the final user verification.
 
-Database tests cover repeatability, checksums/unknown versions, preservation of unversioned user data, connection FKs, atomic user/profile/audit rollback and isolation. HTTP tests cover role/object access, pending/deactivated rejection, password/session invalidation, DTO allowlists, errors, CSRF/CORS, cookies/rotation, receipts and audits. The expiry/abuse test starts a real one-second-idle server. All require actual execution before acceptance.
+Database tests cover repeatability, checksums/unknown versions, preservation of unversioned user data, connection FKs, atomic user/profile/audit rollback and isolation. HTTP tests cover role/object access, pending/deactivated rejection, password/session invalidation, DTO allowlists, errors, CSRF/CORS, cookies/rotation, receipts and audits. The expiry/abuse test starts a real one-second-idle server. All passed in the final user-executed verification.
 
 ## 12. Application startup verification
 
-**Not passed.** Java/Spring reached database initialization; native SQLite loading was blocked by Windows policy VerifiedAndReputableDesktop. Event3077/3033 and activation3099 identify GUID {0283ac0f-fff1-49ae-ada1-8a933130cad6}. Official Maven JAR integrity matches SHA256. The failure occurred in unsandboxed tool execution under the user's account, establishing host policy involvement. A normal interactive process comparison remains pending.
-
-Server packaging succeeds with tests explicitly skipped; this is not successful startup. Controlled smoke is prepared but has not run successfully. See [normal-user commands](PHASE04_MANUAL_VERIFICATION.md) and [full diagnostics](PHASE04_SQLITE_DIAGNOSTICS.md).
+**PASS, user-executed on2026-12-10.** Startup/health200, registration201/PENDING, administrator login and activation200, customer login/profile200, administrative denial403, logout204 and subsequent protected profile401. Overall smoke PASS. Original loading diagnostics remain [historical evidence](PHASE04_SQLITE_DIAGNOSTICS.md). No Windows policy change was performed by Codex.
 
 ## 13. Representative request and response examples
 
@@ -164,11 +171,11 @@ python .\scripts\smoke_phase04.py
 
 Run initialization/bootstrap/server only after successful verification. Complete suite uses project-local Maven/temp, then demos. Development scripts build current server with -DskipTests because the separate full-suite step owns acceptance. Local DB is database/development/accounts.sqlite3; smoke/tests use unique ignored target directories. Bootstrap is interactive, no production credentials in commands.
 
-While runtime remains blocked, source/document checks may be run with python scripts/verify_academic_docs.py --static-only. That flag does not satisfy phase acceptance; the default verifier rejects failed integration reports.
+The static-only verifier is a diagnostic option; accepted Phase04 evidence used the full verifier. The default verifier still rejects missing/failing required tests.
 
 ## 15. Known limitations and deferred features
 
-- Host DLL policy blocks database startup; normal-session comparison and administrator-approved runtime remain required. Do not weaken Windows policy. Full clean verify, actual SQLite/JDBC migration/transactions and HTTP smoke are pending.
+- Historical native-loader failure is resolved in the user-tested environment. Preserve Windows policies; investigate any future recurrence without bypassing them.
 - Java21 runtime execution is not verified; compilation/API/major65 targeting is verified using Java25.
 - Single-instance memory sessions and process-local abuse limits; no persistent/distributed limiting, MFA, email verification, password recovery or production deployment/TLS configuration.
 - SQLite encrypted-at-rest setup, backups/restores and retention operations need production design later; no production database was created.
@@ -241,7 +248,7 @@ First obtain approved-runtime results, resolve actual test/startup failures and 
 - [documentation/PHASE04_SQLITE_DIAGNOSTICS.md](PHASE04_SQLITE_DIAGNOSTICS.md)
 - [documentation/academic/SPRING_SECURITY_INTEGRATION.md](academic/SPRING_SECURITY_INTEGRATION.md)
 
-## Final independent verification record
+## Historical independent verification before user acceptance
 
 Final scoped Maven verify on 2026-12-10 at21:53 Asia/Dhaka:85 passed, zero failures/errors/skips; current server artifact rebuilt. This command intentionally selected the original six test classes plus AccountInfrastructureTest; it does not replace the pending full clean suite. PowerShell parser checked every project script; Python smoke syntax passed. Static academic checks passed31 Markdown files/591 local links,38 records,25 lecture topics,57 UML definitions,109 source files and all80 original hashes. Default full acceptance remains false and requires all121 methods. Git-visible inventory excludes local databases, binaries, native/Maven caches, logs and private .env; provider placeholders are empty. Synthetic credentials appear only in tests/smoke fixtures, not production seed/configuration. No secrets or runtime artifacts were added to Git.
 

@@ -2,7 +2,7 @@
 
 **Smart Storage and Market Prediction System** is a university Java OOP project for farmers, traders, and warehouse operators. It will track product storage, inventory movements, charges, market prices, and advisory selling recommendations.
 
-**Phase 04: incomplete.** Account REST/security/JDBC source and server packaging are implemented. All 78 unchanged original tests plus seven account unit tests pass; five core demos compile/run without a framework or JDBC classpath. Windows Code Integrity blocks the SQLite native DLL before database-backed startup. Full integration acceptance remains pending; Phase 05 has not started. See [report](documentation/PHASE04_COMPLETION_REPORT.md), [manual commands](documentation/PHASE04_MANUAL_VERIFICATION.md) and [diagnostics](documentation/PHASE04_SQLITE_DIAGNOSTICS.md).
+**Phase05 complete and verified (2026-12-11):** persistent catalog/facility/unit/rate management,174 passing tests and both packaged-server smokes PASS. Phase04 is complete from user-executed121-test/authentication evidence on2026-12-10. Phase06 is not started and requires explicit approval. Java21 runtime and visual UML rendering remain unverified.
 
 ## Proposed stack
 
@@ -17,7 +17,7 @@ Java 21 LTS, Spring Boot, Maven, SQLite, React with TypeScript, Tailwind CSS, sh
 | Maven | Global command absent; Maven 3.9.11 via Wrapper 3.3.4 verified | Project-local wrapper/cache; no global installation required |
 | Node.js | v26.13.0 | Available; frontend dependency engine compatibility remains to be verified |
 | npm | 11.20.0 | Available and executable in PowerShell |
-| Git | 2.55.0.windows.3 | New local repository initialized on `main`; no commit or remote created |
+| Git | 2.55.0.windows.3 | Existing main checkpoint6dba0f3 and v0.4.0 preserved; no new commit/tag/push |
 
 `JAVA_HOME` points to `C:\Program Files\Microsoft\jdk-25.0.4.101-hotspot`. See [progress](documentation/DEVELOPMENT_PROGRESS.md) for inspection limits and [architecture decisions](documentation/ARCHITECTURE_DECISIONS.md) for compatibility sources.
 
@@ -115,10 +115,16 @@ From the project root in Windows PowerShell:
 python scripts/verify_academic_docs.py
 ```
 
-The first command runs the pinned Maven Wrapper build/tests and every console scenario. The second checks links, real excerpts, passed-test references, UML members/relationships and release21 bytecode. See [Java module commands](backend-java/README.md) for individual/interactive examples. Tests/demos run on Java 25; Java 21 runtime execution remains unverified. The core JAR depends only on `java.base`.
+The first command runs the pinned Maven Wrapper build/tests and every console scenario. The second checks links, real excerpts, passed-test references, UML members/relationships and release21 bytecode. See [Java module commands](backend-java/README.md) for individual/interactive examples. Tests/demos run on Java 25; Java 21 runtime execution remains unverified. The separately compiled pure core depends only on `java.base`; the full module also includes Spring/JDBC integration.
 
 `.env.example` documents the Phase04 backend environment names and future provider placeholders. The pure core consumes no secrets. Spring Boot does not automatically load a root `.env` file.
 
 Design verification command: `python scripts/verify_phase02.py` (Python stdlib only). It validates the SQL draft using automatically removed synthetic temporary data; `--write-docs` regenerates the database dictionary and SQL verification report. It does not run application tests or initialize a production database.
 
-Phase 04 was explicitly authorized. Finish approved-runtime verification before requesting approval for Phase 05. Preserve Java25/global settings; Java21 execution and GUI/rubric confirmation remain pending.
+Phase 04 was explicitly authorized. Phase04 user verification is accepted and Phase05 now verified; request approval before Phase06. Preserve Java25/global settings; Java21 execution and GUI/rubric confirmation remain pending.
+
+## Phase05 management
+
+[Completion report and exact changed files](documentation/PHASE05_COMPLETION_REPORT.md), [normal PowerShell commands](documentation/PHASE05_MANUAL_VERIFICATION.md), and [actual OOP evidence](documentation/academic/CATALOG_AND_FACILITY_OOP.md). Keep the official-topic/GUI distinction in academic documents; all25 explicit lecture mappings remain intact. The catalog creates no inventory. Administrator manages definitions/infrastructure; assigned managers create immutable effective-dated rates.
+
+Run the full suite with scripts/Test-JavaCore.ps1 -Clean, academic verification with python scripts/verify_academic_docs.py, and controlled management smoke with python scripts/smoke_phase05.py. Startup scripts continue using only ignored development/test databases.

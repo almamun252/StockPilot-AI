@@ -32,7 +32,7 @@ public final class RequestBoundaryFilter extends OncePerRequestFilter {
         }
         String method=request.getMethod();
         String type=request.getContentType();
-        if (("POST".equals(method) || "PATCH".equals(method)) && type!=null && type.toLowerCase(Locale.ROOT).startsWith("application/json")) {
+        if (("POST".equals(method) || "PUT".equals(method) || "PATCH".equals(method)) && type!=null && type.toLowerCase(Locale.ROOT).startsWith("application/json")) {
             if (request.getContentLengthLong()>MAX_JSON_BYTES) {
                 errors.write(request,response,413,"REQUEST_TOO_LARGE","Request body is too large"); return;
             }

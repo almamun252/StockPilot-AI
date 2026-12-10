@@ -1,6 +1,6 @@
 # Requirements baseline
 
-**Phase 04: incomplete.** Account REST/security/JDBC source and server packaging are implemented. All 78 unchanged original tests plus seven account unit tests pass; five core demos compile/run without a framework or JDBC classpath. Windows Code Integrity blocks the SQLite native DLL before database-backed startup. Full integration acceptance remains pending; Phase 05 has not started. [Current report](PHASE04_COMPLETION_REPORT.md). Canonical users.authentication_version is the minimal session-revocation schema refinement; only account tables are migrated.
+**Phase05 complete and verified (2026-12-11):** persistent catalog/facility/unit/rate management,174 passing tests and both packaged-server smokes PASS. Phase04 is complete from user-executed121-test/authentication evidence on2026-12-10. Phase06 is not started and requires explicit approval. Java21 runtime and visual UML rendering remain unverified.
 
 Status: approved requirements preserved from Phase 01/02. Phase 03 implements and tests the framework-independent inventory/billing/sale core and console demonstrations, not the full production modules below. Official DIU CSE221 Fall2026 topics/CLOs have actual core evidence in the [course record](OFFICIAL_COURSE_SYLLABUS.md) and [academic mapping](academic/OOP_CONCEPT_MAPPING.md). GUI objective/final academic validation remain deferred.
 
@@ -96,3 +96,7 @@ Original syllabus document/page references and grading rubric; optional Swing ne
 - DR-09: Use Maven Wrapper and Java 21 compilation compatibility, without uninstalling Java 25 or changing global settings. Verify Java 21 runtime behavior later; exact package versions/checksums are pinned during approved build setup.
 
 Canonical detailed behavior is in [workflows](BUSINESS_WORKFLOWS.md), [architecture](SYSTEM_ARCHITECTURE.md), [database](DATABASE_DESIGN.md), [API](API_DESIGN.md), [security](SECURITY_DESIGN.md) and [AI design](AI_ARCHITECTURE.md). These are planned implementation constraints, not working feature claims.
+
+## Phase05 accepted implementation
+
+FR03/04 catalog/facility configuration is implemented and tested: flat categories/products, KG measurement/configurable requirements, warehouses/assignments, storage subtype reconstruction, capacities/status, immutable effective rates and compatibility without allocation. Admin owns definitions/infrastructure; assigned managers own rates under the approved matrix. No stock creation or Phase06 workflow. [Actual report](PHASE05_COMPLETION_REPORT.md).

@@ -4,7 +4,7 @@ Last updated: **2026-12-10 (Asia/Dhaka)**.
 
 ## Current state
 
-**Phase 04: incomplete.** Account REST/security/JDBC source and server packaging are implemented. All 78 unchanged original tests plus seven account unit tests pass; five core demos compile/run without a framework or JDBC classpath. Windows Code Integrity blocks the SQLite native DLL before database-backed startup. Full integration acceptance remains pending; Phase 05 has not started. Earlier entries preserve dated phase history.
+**Phase05 complete and verified (2026-12-11):** persistent catalog/facility/unit/rate management,174 passing tests and both packaged-server smokes PASS. Phase04 is complete from user-executed121-test/authentication evidence on2026-12-10. Phase06 is not started and requires explicit approval. Java21 runtime and visual UML rendering remain unverified.
 
 ## Environment inspection
 
@@ -102,8 +102,24 @@ Historical Phase03 gate: Phase04 required explicit approval, which the subsequen
 
 ## Phase 04 work and blocked verification - 2026-12-10
 
-**Phase 04: incomplete.** Account REST/security/JDBC source and server packaging are implemented. All 78 unchanged original tests plus seven account unit tests pass; five core demos compile/run without a framework or JDBC classpath. Windows Code Integrity blocks the SQLite native DLL before database-backed startup. Full integration acceptance remains pending; Phase 05 has not started.
+**Phase05 complete and verified (2026-12-11):** persistent catalog/facility/unit/rate management,174 passing tests and both packaged-server smokes PASS. Phase04 is complete from user-executed121-test/authentication evidence on2026-12-10. Phase06 is not started and requires explicit approval. Java21 runtime and visual UML rendering remain unverified.
 
 Pinned Boot4.1.3, SQLite JDBC3.55.0.0, Bouncy Castle1.87; retained Java release21, Wrapper/Maven and JUnit5.12.2. Added account-only checksum migrations, parameterized JDBC, real user subtype restoration, safe DTOs, sessions/CSRF/CORS, Argon2id, revision invalidation, transactional audits/receipts and bounded abuse controls. Added Windows run/init/bootstrap/core-demo scripts, isolated synthetic smoke and policy diagnostics. No production database or global/security settings changed; no commits.
 
 The full test attempt failed during HTTP setup because Windows blocked SQLite. Current source has 121 test methods; compiled tests do not count as passes. Python SQL draft verification still passes39 checks/31 tables, separately from Java persistence. The original80 source/test files are byte-identical. [Report](PHASE04_COMPLETION_REPORT.md), [manual verification](PHASE04_MANUAL_VERIFICATION.md), [policy evidence](PHASE04_SQLITE_DIAGNOSTICS.md).
+
+## Final Phase 04 acceptance - user-executed verification
+
+**COMPLETE AND VERIFIED.** The user reports execution in their normal Windows environment on **2026-12-10**: clean Maven build and all121 tests passed, zero failures/errors/skips; all five console demonstrations passed. The local Surefire files also contain121 passing results. These are user-executed results, not an earlier Codex runtime claim.
+
+Verified snapshot:109 production/demo Java files,74 pure core files,80 original source/test files unchanged,38 academic evidence records,25 lecture topics,57 checked UML classes and591 local documentation links. Java21 compilation/class-file major65 verified on Java25; actual Java21 runtime and visual UML rendering remain unverified.
+
+User-executed smoke: startup/health200; Farmer registration201/PENDING; administrator login/activation200; customer login/profile200; unauthorized admin403; logout204; subsequent protected profile401; overall PASS. The previous native-loader blocker is resolved in that environment. Codex did not modify Windows security policy. The [SQLite investigation](PHASE04_SQLITE_DIAGNOSTICS.md) remains historical evidence. Phase05 is explicitly authorized by the subsequent user request; Phase06 is not.
+
+## Phase05 completion - 2026-12-11
+
+Completed database-backed category/product/warehouse/unit/rate/compatibility management, explicit DTO/controllers/repositories and V003 subset migrations. No stock workflows or frontend/AI added. Metadata stays outside the unchanged core; constructor reconstruction and polymorphic compatibility/charges are reused.
+
+Clean Maven verify:174 tests, zero failures/errors/skips;121 existing unchanged plus53 new. All five demos passed both the full script and independent javac/core-only execution. Both packaged-server smokes passed in isolated synthetic DBs. V002 upgrade/account preservation, V003 checksum, restart, rollback and future-history guards passed. A valid immutable-set null-check defect was fixed before the final clean run. The canonical design39 checks pass; no temporary design DB remains.
+
+Academic source/catalog/UML/link verification is maintained by the full verifier and requires all174 tests. Actual runtime Java25, target21/major65; Java21 runtime, visual UML and final GUI/rubric sign-off remain outstanding. [Complete report and file inventory](PHASE05_COMPLETION_REPORT.md). Stop here; Phase06 not started. No Git commit/tag/push or global/Windows policy change.

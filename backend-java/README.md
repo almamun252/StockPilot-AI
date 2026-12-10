@@ -1,6 +1,6 @@
 # StockPilot framework-independent Java core
 
-**Phase 04: incomplete.** Account REST/security/JDBC source and server packaging are implemented. All 78 unchanged original tests plus seven account unit tests pass; five core demos compile/run without a framework or JDBC classpath. Windows Code Integrity blocks the SQLite native DLL before database-backed startup. Full integration acceptance remains pending; Phase 05 has not started. Use [manual commands](../documentation/PHASE04_MANUAL_VERIFICATION.md) and [integration explanation](../documentation/academic/SPRING_SECURITY_INTEGRATION.md). Earlier core notes below remain applicable to the original pure packages.
+**Phase05 complete and verified (2026-12-11):** persistent catalog/facility/unit/rate management,174 passing tests and both packaged-server smokes PASS. Phase04 is complete from user-executed121-test/authentication evidence on2026-12-10. Phase06 is not started and requires explicit approval. Java21 runtime and visual UML rendering remain unverified.
 
 Java 21 compilation target; no Spring, JDBC, HTTP, frontend, external AI, live market feed or production forecast is required. Runtime dependency set is empty. The only library dependency is JUnit 5 for tests.
 
@@ -36,3 +36,9 @@ Domain services are a local in-memory foundation. Use InventoryService as the ca
 ## Account integration
 
 StockPilotApplication, config, api, security, infrastructure, application/account and repository form the account integration boundary. AccountService uses Spring transactions/password encoding outside the pure core. Original domain/service/local/util/demo packages are unchanged. The regular JAR remains; the server classifier is executable. JUnit5 owns real embedded-server lifecycle using Boot TestPropertyValues; no Spring JUnit6 extension is loaded. [Current report](../documentation/PHASE04_COMPLETION_REPORT.md).
+
+## Phase05 runtime
+
+CatalogConfiguration wires CatalogService through CatalogRepository/JdbcCatalogRepository and StorageUnitFactory. V003 adds only catalog/facility tables and configuration metadata. Server selects migration CURRENT_VERSION3; the original two-argument runner remains target2 for backward-compatible tools/tests. Applied V001/V002 are unchanged.
+
+Full clean verification:174 tests pass, including all121 unchanged regressions. [Management smoke](../scripts/smoke_phase05.py) and [commands](../documentation/PHASE05_MANUAL_VERIFICATION.md) use isolated synthetic data. Core-only javac/demos remain available.

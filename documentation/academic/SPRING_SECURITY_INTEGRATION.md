@@ -1,5 +1,7 @@
 # Phase 04 Java OOP and framework integration
 
+**Final status:** Phase04 all121 tests/auth smoke passed in user-executed verification2026-12-10. Phase05 subsequently reran them successfully. Original implementation-time pending labels below are historical, superseded by this acceptance and the [current integration evidence](CATALOG_AND_FACILITY_OOP.md).
+
 Status: source and test compilation verified; seven new account unit tests pass. Database and real HTTP behavior **await approved-runtime verification**. The original 74 Java sources and six test files are byte-for-byte unchanged; all 78 original tests pass. The original 38 evidence records remain intact in [OOP mapping](OOP_CONCEPT_MAPPING.md).
 
 All source paths below start at `backend-java/src/main/java/bd/edu/diu/stockpilot/`. Framework annotations configure integration; they do not replace Java inheritance, encapsulation or dispatch. A separate javac build of the original five package roots runs all five scenarios without a Spring/JDBC classpath using [Run-CoreDemos.ps1](../../scripts/Run-CoreDemos.ps1).

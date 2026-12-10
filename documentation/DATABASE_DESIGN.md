@@ -1,6 +1,6 @@
 # Database design â€” Phase 02 SQL draft
 
-Phase04 account migrations and authentication_version are implemented in source; Java SQLite startup remains blocked by Windows policy. The full design schema is not run at server startup. See [current report](PHASE04_COMPLETION_REPORT.md).
+Phase04 is user-verified. Phase05 V003 adds only catalog/facility tables plus activation, descriptions, KG unit and environmental configuration. The full design schema is not run at server startup. See [current report](PHASE04_COMPLETION_REPORT.md).
 
 Status: **schema design validated in temporary SQLite only; no deployed database or production records**. Canonical DDL: [schema.sql](../database/schema.sql). [ER diagram](ER_DIAGRAM.md), [workflows](BUSINESS_WORKFLOWS.md), and [security](SECURITY_DESIGN.md) explain lifecycle and authorization.
 
@@ -115,6 +115,7 @@ Storage-service facilities with independent operator identity.
 | `operator_id` | TEXT | No | - | `None` |
 | `name` | TEXT | No | - | `None` |
 | `location` | TEXT | No | - | `None` |
+| `description` | TEXT | No | - | `''` |
 | `active` | INTEGER | No | - | `1` |
 
 Foreign keys: `operator_id` -> `users.id` (delete NO ACTION).
@@ -132,6 +133,7 @@ CREATE TABLE warehouses (
     operator_id TEXT NOT NULL REFERENCES users(id),
     name TEXT NOT NULL,
     location TEXT NOT NULL,
+    description TEXT NOT NULL DEFAULT '',
     active INTEGER NOT NULL DEFAULT 1 CHECK (active IN (0,1))
 ) STRICT;
 ```
@@ -149,7 +151,7 @@ Foreign keys: `user_id` -> `users.id` (delete NO ACTION); `warehouse_id` -> `war
 
 Indexes/unique keys:
 
-- `ix_assignments_user`: (user_id).
+- `ix_assignments_user`: (user_id, warehouse_id).
 - `sqlite_autoindex_warehouse_assignments_1`: (warehouse_id, user_id) UNIQUE.
 
 Validation and relationship constraints (canonical DDL):
@@ -172,6 +174,9 @@ Independently registered equipment; nullable facility assignment supports aggreg
 | `warehouse_id` | TEXT | Yes | - | `None` |
 | `code` | TEXT | No | - | `None` |
 | `storage_type` | TEXT | No | - | `None` |
+| `min_temperature_centi_c` | INTEGER | No | - | `0` |
+| `max_temperature_centi_c` | INTEGER | No | - | `0` |
+| `has_airflow` | INTEGER | No | - | `0` |
 | `capacity_grams` | INTEGER | No | - | `None` |
 | `active` | INTEGER | No | - | `1` |
 
@@ -179,6 +184,8 @@ Foreign keys: `warehouse_id` -> `warehouses.id` (delete NO ACTION).
 
 Indexes/unique keys:
 
+- `ix_units_warehouse_type_active`: (warehouse_id, storage_type, active).
+- `ux_unit_code_normalized`: (expression (see schema.sql)) UNIQUE.
 - `ix_units_warehouse`: (warehouse_id).
 - `sqlite_autoindex_storage_units_2`: (code) UNIQUE.
 - `sqlite_autoindex_storage_units_1`: (id) UNIQUE.
@@ -191,6 +198,9 @@ CREATE TABLE storage_units (
     warehouse_id TEXT REFERENCES warehouses(id),
     code TEXT NOT NULL UNIQUE,
     storage_type TEXT NOT NULL CHECK (storage_type IN ('GENERAL','COLD','REFRIGERATED','VENTILATED')),
+    min_temperature_centi_c INTEGER NOT NULL DEFAULT 0,
+    max_temperature_centi_c INTEGER NOT NULL DEFAULT 0 CHECK (min_temperature_centi_c<=max_temperature_centi_c),
+    has_airflow INTEGER NOT NULL DEFAULT 0 CHECK (has_airflow IN (0,1)),
     capacity_grams INTEGER NOT NULL CHECK (capacity_grams BETWEEN 1 AND 1000000000000),
     active INTEGER NOT NULL DEFAULT 1 CHECK (active IN (0,1))
 ) STRICT;
@@ -204,11 +214,14 @@ Named product classification.
 | --- | --- | --- | --- | --- |
 | `id` | TEXT | No | 1 | `None` |
 | `name` | TEXT | No | - | `None` |
+| `active` | INTEGER | No | - | `1` |
+| `description` | TEXT | No | - | `''` |
 
 Foreign keys: none.
 
 Indexes/unique keys:
 
+- `ux_category_name_normalized`: (expression (see schema.sql)) UNIQUE.
 - `sqlite_autoindex_product_categories_2`: (name) UNIQUE.
 - `sqlite_autoindex_product_categories_1`: (id) UNIQUE.
 
@@ -217,7 +230,9 @@ Validation and relationship constraints (canonical DDL):
 ```sql
 CREATE TABLE product_categories (
     id TEXT PRIMARY KEY NOT NULL,
-    name TEXT NOT NULL UNIQUE
+    name TEXT NOT NULL UNIQUE,
+    active INTEGER NOT NULL DEFAULT 1 CHECK (active IN (0,1)),
+    description TEXT NOT NULL DEFAULT ''
 ) STRICT;
 ```
 
@@ -230,6 +245,9 @@ Shared product definitions and acceptable environment/airflow requirements.
 | `id` | TEXT | No | 1 | `None` |
 | `category_id` | TEXT | No | - | `None` |
 | `name` | TEXT | No | - | `None` |
+| `active` | INTEGER | No | - | `1` |
+| `description` | TEXT | No | - | `''` |
+| `measurement_unit` | TEXT | No | - | `'KG'` |
 | `shelf_life_days` | INTEGER | No | - | `None` |
 | `min_temperature_centi_c` | INTEGER | No | - | `None` |
 | `max_temperature_centi_c` | INTEGER | No | - | `None` |
@@ -239,6 +257,8 @@ Foreign keys: `category_id` -> `product_categories.id` (delete NO ACTION).
 
 Indexes/unique keys:
 
+- `ix_products_category_active`: (category_id, active).
+- `ux_product_name_normalized`: (category_id, expression (see schema.sql)) UNIQUE.
 - `ix_products_category`: (category_id).
 - `sqlite_autoindex_products_2`: (category_id, name) UNIQUE.
 - `sqlite_autoindex_products_1`: (id) UNIQUE.
@@ -250,6 +270,9 @@ CREATE TABLE products (
     id TEXT PRIMARY KEY NOT NULL,
     category_id TEXT NOT NULL REFERENCES product_categories(id),
     name TEXT NOT NULL,
+    active INTEGER NOT NULL DEFAULT 1 CHECK (active IN (0,1)),
+    description TEXT NOT NULL DEFAULT '',
+    measurement_unit TEXT NOT NULL DEFAULT 'KG' CHECK (measurement_unit='KG'),
     shelf_life_days INTEGER NOT NULL CHECK (shelf_life_days > 0),
     min_temperature_centi_c INTEGER NOT NULL,
     max_temperature_centi_c INTEGER NOT NULL,

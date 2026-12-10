@@ -26,6 +26,7 @@ CREATE TABLE warehouses (
     operator_id TEXT NOT NULL REFERENCES users(id),
     name TEXT NOT NULL,
     location TEXT NOT NULL,
+    description TEXT NOT NULL DEFAULT '',
     active INTEGER NOT NULL DEFAULT 1 CHECK (active IN (0,1))
 ) STRICT;
 
@@ -40,19 +41,27 @@ CREATE TABLE storage_units (
     warehouse_id TEXT REFERENCES warehouses(id),
     code TEXT NOT NULL UNIQUE,
     storage_type TEXT NOT NULL CHECK (storage_type IN ('GENERAL','COLD','REFRIGERATED','VENTILATED')),
+    min_temperature_centi_c INTEGER NOT NULL DEFAULT 0,
+    max_temperature_centi_c INTEGER NOT NULL DEFAULT 0 CHECK (min_temperature_centi_c<=max_temperature_centi_c),
+    has_airflow INTEGER NOT NULL DEFAULT 0 CHECK (has_airflow IN (0,1)),
     capacity_grams INTEGER NOT NULL CHECK (capacity_grams BETWEEN 1 AND 1000000000000),
     active INTEGER NOT NULL DEFAULT 1 CHECK (active IN (0,1))
 ) STRICT;
 
 CREATE TABLE product_categories (
     id TEXT PRIMARY KEY NOT NULL,
-    name TEXT NOT NULL UNIQUE
+    name TEXT NOT NULL UNIQUE,
+    active INTEGER NOT NULL DEFAULT 1 CHECK (active IN (0,1)),
+    description TEXT NOT NULL DEFAULT ''
 ) STRICT;
 
 CREATE TABLE products (
     id TEXT PRIMARY KEY NOT NULL,
     category_id TEXT NOT NULL REFERENCES product_categories(id),
     name TEXT NOT NULL,
+    active INTEGER NOT NULL DEFAULT 1 CHECK (active IN (0,1)),
+    description TEXT NOT NULL DEFAULT '',
+    measurement_unit TEXT NOT NULL DEFAULT 'KG' CHECK (measurement_unit='KG'),
     shelf_life_days INTEGER NOT NULL CHECK (shelf_life_days > 0),
     min_temperature_centi_c INTEGER NOT NULL,
     max_temperature_centi_c INTEGER NOT NULL,
@@ -338,7 +347,7 @@ CREATE TABLE audit_events (
 ) STRICT;
 
 CREATE INDEX ix_warehouses_operator ON warehouses(operator_id);
-CREATE INDEX ix_assignments_user ON warehouse_assignments(user_id);
+CREATE INDEX ix_assignments_user ON warehouse_assignments(user_id,warehouse_id);
 CREATE INDEX ix_units_warehouse ON storage_units(warehouse_id);
 CREATE INDEX ix_products_category ON products(category_id);
 CREATE INDEX ix_rates_unit_time ON storage_rates(storage_unit_id,effective_from);
@@ -394,4 +403,10 @@ CREATE TRIGGER audit_no_update BEFORE UPDATE ON audit_events
 BEGIN SELECT RAISE(ABORT,'Audit events are immutable'); END;
 CREATE TRIGGER audit_no_delete BEFORE DELETE ON audit_events
 BEGIN SELECT RAISE(ABORT,'Audit events are retained'); END;
+CREATE UNIQUE INDEX ux_category_name_normalized ON product_categories(lower(trim(name)));
+CREATE UNIQUE INDEX ux_product_name_normalized ON products(category_id,lower(trim(name)));
+CREATE UNIQUE INDEX ux_unit_code_normalized ON storage_units(lower(trim(code)));
+CREATE INDEX ix_products_category_active ON products(category_id,active);
+CREATE INDEX ix_units_warehouse_type_active ON storage_units(warehouse_id,storage_type,active);
+
 COMMIT;

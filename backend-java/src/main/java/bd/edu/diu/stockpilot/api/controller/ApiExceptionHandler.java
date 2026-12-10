@@ -34,13 +34,13 @@ public class ApiExceptionHandler {
         return result(400,"VALIDATION_FAILED","Request validation failed",fields,request);
     }
     @ExceptionHandler({HttpMessageNotReadableException.class,MethodArgumentTypeMismatchException.class,
-                       MissingRequestHeaderException.class,IllegalArgumentException.class,ConstraintViolationException.class})
+                       MissingRequestHeaderException.class,IllegalArgumentException.class,ArithmeticException.class,ConstraintViolationException.class})
     public ResponseEntity<ApiError> invalid(Exception error,HttpServletRequest request) {
         return result(400,"INVALID_REQUEST","Malformed request, unsupported field or invalid value",Map.of(),request);
     }
     @ExceptionHandler(DataIntegrityViolationException.class)
     public ResponseEntity<ApiError> conflict(DataIntegrityViolationException error,HttpServletRequest request) {
-        return result(409,"CONFLICT","Account data conflicts with a database constraint",Map.of(),request);
+        return result(409,"CONFLICT","Resource data conflicts with a database constraint",Map.of(),request);
     }
     @ExceptionHandler(DataAccessException.class)
     public ResponseEntity<ApiError> unavailable(DataAccessException error,HttpServletRequest request) {

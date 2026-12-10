@@ -45,13 +45,14 @@ def main():
                        'PortsAndFileTest': 11, 'SalesAndProfitTest': 12,
                        'StorageAndInventoryTest': 23, 'UserAndProductTest': 12,
                        'AccountInfrastructureTest': 7, 'AccountHttpIntegrationTest': 29,
-                       'DatabaseInfrastructureTest': 6, 'SessionExpiryAndAbuseTest': 1}
+                       'DatabaseInfrastructureTest': 6, 'SessionExpiryAndAbuseTest': 1,
+                       'CatalogHttpIntegrationTest': 47, 'CatalogPersistenceTest': 6}
     actual_counts = {suite.attrib['name'].split('.')[-1]: int(suite.attrib['tests']) for suite in suites}
     all_required_executed = all(actual_counts.get(name) == count for name, count in expected_counts.items())
     full_suite_passed = all_required_executed and all(
         int(suite.attrib[key]) == 0 for suite in suites for key in ('failures', 'errors', 'skipped'))
     if not options.static_only:
-        assert full_suite_passed, 'Required suite is not green; Phase 04 remains incomplete'
+        assert full_suite_passed, 'Required suite is not green; current phase remains incomplete'
     passed = set()
     for suite in suites:
         for case in suite.findall('testcase'):
@@ -111,6 +112,11 @@ def main():
     assert len(manifest) == 80, 'Expected all 74 original source and six test files'
     for path, expected in manifest.items():
         assert hashlib.sha256((ROOT / path).read_bytes()).hexdigest() == expected, f'Phase 03 source changed: {path}'
+    phase04 = json.loads((ROOT / 'scripts/phase04-source-sha256.json').read_text(encoding='utf-8'))
+    original_test_files = {path: value for path, value in phase04.items() if '/src/test/' in path}
+    assert len(original_test_files) == 11, 'Expected all original Phase03/04 test/helper files'
+    for path, expected in original_test_files.items():
+        assert hashlib.sha256((ROOT / path).read_bytes()).hexdigest() == expected, f'Original test changed: {path}'
     for file in core_sources:
         body = file.read_text(encoding='utf-8')
         assert not any(re.search(r'^import\s+' + re.escape(package), body, re.M) for package in forbidden), file

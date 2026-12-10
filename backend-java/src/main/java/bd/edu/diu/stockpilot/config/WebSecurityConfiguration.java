@@ -77,7 +77,7 @@ public class WebSecurityConfiguration {
         }
         CorsConfiguration cors=new CorsConfiguration();
         cors.setAllowedOrigins(new ArrayList<>(allowedOrigins(environment)));
-        cors.setAllowedMethods(List.of("GET","POST","PATCH","OPTIONS"));
+        cors.setAllowedMethods(List.of("GET","POST","PUT","PATCH","DELETE","OPTIONS"));
         cors.setAllowedHeaders(List.of("Content-Type","X-CSRF-TOKEN","Idempotency-Key","Accept"));
         cors.setExposedHeaders(List.of("X-Correlation-ID","Location"));
         cors.setAllowCredentials(true);
@@ -95,6 +95,8 @@ public class WebSecurityConfiguration {
                 .requestMatchers(HttpMethod.POST,"/api/v1/auth/register","/api/v1/auth/login").permitAll()
                 .requestMatchers("/api/v1/users","/api/v1/users/**").hasRole("SYSTEM_ADMIN")
                 .requestMatchers("/api/v1/me","/api/v1/auth/me","/api/v1/auth/password").authenticated()
+                .requestMatchers("/api/v1/products","/api/v1/products/**","/api/v1/product-categories","/api/v1/product-categories/**",
+                        "/api/v1/warehouses","/api/v1/warehouses/**","/api/v1/storage-units","/api/v1/storage-units/**").authenticated()
                 .anyRequest().denyAll())
             .exceptionHandling(config -> config
                 .authenticationEntryPoint((request,response,error) -> errors.write(request,response,401,"AUTHENTICATION_REQUIRED","Authentication required"))

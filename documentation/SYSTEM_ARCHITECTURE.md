@@ -1,6 +1,6 @@
 # System architecture — Phase 02 design
 
-**Phase 04: incomplete.** Account REST/security/JDBC source and server packaging are implemented. All 78 unchanged original tests plus seven account unit tests pass; five core demos compile/run without a framework or JDBC classpath. Windows Code Integrity blocks the SQLite native DLL before database-backed startup. Full integration acceptance remains pending; Phase 05 has not started. [Account integration](academic/SPRING_SECURITY_INTEGRATION.md). Full-system layers below include future plans.
+**Phase05 complete and verified (2026-12-11):** persistent catalog/facility/unit/rate management,174 passing tests and both packaged-server smokes PASS. Phase04 is complete from user-executed121-test/authentication evidence on2026-12-10. Phase06 is not started and requires explicit approval. Java21 runtime and visual UML rendering remain unverified.
 
 ## Boundaries and dependency direction
 
@@ -74,3 +74,7 @@ Rechecked 2026-12-10: Java/javac 25.0.4.1; Node 26.13.0; npm 11.20.0; Git 2.55.0
 Plan `backend/mvnw`, `backend/mvnw.cmd`, and `backend/.mvn/wrapper/maven-wrapper.properties` with a pinned Maven 3.9.x distribution and checksum. The [Maven Wrapper](https://maven.apache.org/tools/wrapper/) downloads/uses its configured distribution, so global Maven is not required. Bootstrap reviewed wrapper files in the approved Phase 03 build task; none were downloaded in Phase 02. Configure `maven.compiler.release=21`, a pinned compiler plugin, and JUnit 5. Maven's [Java target guide](https://maven.apache.org/guides/mini/guide-java-target.html) explains release targeting. Run on local Java 25 initially if the chosen build supports it, and verify tests on a Java 21 runtime before calling target-runtime compatibility tested.
 
 Boot4.1.3 is selected after current support/Java compatibility review. JUnit5.12.2 is preserved using a real-server lifecycle instead of the Spring JUnit6 extension. The earlier Boot3.5 candidate was not selected; see current architecture decisions.
+
+## Implemented Phase05 dependencies
+
+CatalogController accepts explicit validated CatalogRequests and projects CatalogResponses; CatalogService coordinates authorization/transactions/replay/audit; CatalogRepository abstracts SQL; JdbcCatalogRepository restores actual core objects. StorageUnitFactory only maps constructors. Compatibility/effectiveRate/aggregation reuse existing domain methods. CatalogData keeps status/description/code outside immutable domain models. The original74 pure core files are unchanged. [OOP evidence](academic/CATALOG_AND_FACILITY_OOP.md).

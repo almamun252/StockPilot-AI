@@ -1,6 +1,8 @@
 # Security design
 
-Status: **Phase04 account security implemented in source; integration acceptance pending**. Later business-resource rules remain designs. Security rules are backend responsibilities; Java subtype methods express capabilities, never replace resource authorization. No passwords, API keys, tokens, or real personal information are supplied with this design.
+**Phase05 complete and verified (2026-12-11):** persistent catalog/facility/unit/rate management,174 passing tests and both packaged-server smokes PASS. Phase04 is complete from user-executed121-test/authentication evidence on2026-12-10. Phase06 is not started and requires explicit approval. Java21 runtime and visual UML rendering remain unverified.
+
+Status: **Phase04 account security and Phase05 configuration authorization verified**. Later business-resource rules remain designs. Security rules are backend responsibilities; Java subtype methods express capabilities, never replace resource authorization. No passwords, API keys, tokens, or real personal information are supplied with this design.
 
 ## Identity and session decisions
 
@@ -48,7 +50,7 @@ Return401 for no valid session,403 for forbidden capabilities, and 404 for forei
 
 ## Required future security tests
 
-Cross-owner batch/release/invoice access; staff in another warehouse; suspended-account session; privilege self-registration; role capability versus resource scope; CSRF/login/logout token refresh; invalid enum/decimal/overflow input; SQL injection attempts; concurrent double release; duplicate idempotency payload conflict; provider schema rejection and secret redaction. None of these application tests exists yet.
+Cross-owner batch/release/invoice access; staff in another warehouse; suspended-account session; privilege self-registration; role capability versus resource scope; CSRF/login/logout token refresh; invalid enum/decimal/overflow input; SQL injection attempts; concurrent double release; duplicate idempotency payload conflict; provider schema rejection and secret redaction. Account/session/CSRF/CORS and catalog/facility scope tests now pass. Stock cross-owner/concurrent-release and provider tests remain future work.
 
 ## Phase04 implemented security boundary
 
@@ -60,4 +62,10 @@ Each authenticated request reloads role/status/authentication_version. Password/
 
 Limits: login20/IP/minute, registration5/IP/hour, CSRF120/IP/minute, password10/account/minute; bounded10000-key process-local map. Attempts count successes too. JSON mutation bodies cap16KiB. Errors contain safe messages/correlation IDs; unexpected API logs contain only type/correlation. Structured local startup diagnostics may include internal startup traces, never returned by APIs.
 
-Email duplicate409 can reveal registration existence; generic login errors do not eliminate all enumeration. Distributed limiting, persistent sessions, email verification, reset/recovery and MFA remain deferred. Seven unit tests pass; HTTP/DB checks remain pending. [Manual verification](PHASE04_MANUAL_VERIFICATION.md).
+Email duplicate409 can reveal registration existence; generic login errors do not eliminate all enumeration. Distributed limiting, persistent sessions, email verification, reset/recovery and MFA remain deferred. All Phase04 tests passed in user-executed acceptance and the Phase05 regression rerun. [Manual verification](PHASE04_MANUAL_VERIFICATION.md).
+
+## Phase05 verified permissions
+
+The approved matrix is retained: SYSTEM_ADMIN manages product/category/facility/unit definitions and assignments; only active assigned WAREHOUSE_MANAGER users write rates. No automatic admin billing privilege. Staff/Farmer/Trader cannot modify configuration; active readers receive permitted active resources. Non-admin inactive resources are hidden in both paginated queries and direct reads.
+
+CatalogService rechecks role/assignment inside each IMMEDIATE mutation transaction before receipt replay. Revocation immediately removes rate access. Every write has CSRF and a bounded Idempotency-Key; receipts use CATALOG result type and audit rows contain safe summaries. Session/password/status/CSRF/CORS protection remains active. Added PUT/DELETE are exact allowed methods, not wildcard origins. JSON PUT shares the16KiB limit. Tested cross-warehouse rate denial, deactivated session denial, staff/customer write denial, rollback and duplicate/replay behavior. [Tests/evidence](PHASE05_COMPLETION_REPORT.md).

@@ -7,8 +7,8 @@ Complete one phase at a time. User approval is required before moving beyond Pha
 | 01 | Project Initialization and Documentation | Inspect tools/repository, initialize folders/Git, establish instructions and baseline documentation | Completed 2026-12-10 |
 | 02 | System Architecture and Database Design | Domain boundaries, role matrix, lifecycle, schema, invariants, transaction rules, syllabus/CLO mapping, and dependency strategy | Completed 2026-12-10 (design only) |
 | 03 | Core Java OOP Implementation | Readable framework-independent core,78 passing tests, runnable console scenarios and actual academic evidence | Completed 2026-12-10 |
-| 04 | Authentication and User Management | Account REST/security/JDBC implementation | Incomplete: native Windows policy blocks database runtime verification |
-| 05 | Product and Warehouse Management | Implement product/facility definitions and capacity policies | Not started |
+| 04 | Authentication and User Management | Session-based account APIs | Complete; user-executed121 tests and smoke2026-12-10 |
+| 05 | Product and Warehouse Management | Persistent catalogs/facilities/units/rates/compatibility | Complete2026-12-11;174 tests and smokes pass |
 | 06 | Stock Deposit and Inventory Management | Implement batch intake, movements, balances, and transactional allocation | Not started |
 | 07 | Storage Billing and Quality Monitoring | Implement agreed charging rules, condition assessment, and risk monitoring | Not started |
 | 08 | Stock Withdrawal and Sales Management | Implement partial/full releases and sales with billing/history consistency | Not started |
@@ -20,7 +20,7 @@ Complete one phase at a time. User approval is required before moving beyond Pha
 
 ## Gates
 
-- Phases02/03 were approved. Phase04 is explicitly authorized but incomplete pending approved-runtime verification. Phase05 requires separate approval.
+- Phases02/03 were approved. Phase04 is explicitly authorized but incomplete pending approved-runtime verification. Phase05 was explicitly authorized and completed; Phase06 requires separate approval.
 - Phase 03 build setup is complete: pinned Maven Wrapper, release21 and JUnit 5. Actual source/test evidence is maintained; separate Java 21 runtime verification and the Java GUI/rubric decision remain pending.
 - Before each phase is called complete: review its deliverables, run relevant checks/tests when code exists, record evidence/limits, update progress and concept mapping, and identify remaining requirements.
 - Tool installation and dependency setup must occur in an explicitly authorized later setup task; Phase 01 only reports their status.

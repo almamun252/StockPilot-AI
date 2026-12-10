@@ -1,5 +1,7 @@
 # Phase 04 manual verification from normal Windows PowerShell
 
+**Historical Phase04 diagnostic/runbook.** The user subsequently verified all121 tests and startup/authentication smoke on2026-12-10; Phase04 is complete. Prior failure descriptions below are retained as history. Java21 runtime and UML rendering remain unverified. No Windows policy change was made by Codex.
+
 Status: **required; not yet executed successfully**. Open a normal, non-elevated **PowerShell 7** terminal outside Codex. Do not change execution policy or Windows security policy. These commands use the installed Java and project-local Maven/cache; they never create a production database or change global Java/Maven settings. The bootstrap helper uses PowerShell 7's safe argument-list API.
 
 ## 1. Check the environment and dependency

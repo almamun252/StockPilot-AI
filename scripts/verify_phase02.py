@@ -11,6 +11,7 @@ from pathlib import Path
 import re
 import sqlite3
 import tempfile
+from datetime import datetime, timezone, timedelta
 
 ROOT = Path(__file__).resolve().parents[1]
 SCHEMA = ROOT / "database" / "schema.sql"
@@ -232,7 +233,7 @@ The following table/column, PK/FK, index, and constraint inventory is generated 
         parts.append("\nForeign keys: " + ("; ".join(f"`{r[3]}` -> `{r[2]}.{r[4]}` (delete {r[6]})" for r in fks) or "none") + ".\n\n")
         parts.append("Indexes/unique keys:\n\n")
         for ix in indexes:
-            cols = ", ".join(r[2] for r in conn.execute(f"PRAGMA index_info('{ix[1]}')"))
+            cols = ", ".join(r[2] or "expression (see schema.sql)" for r in conn.execute(f"PRAGMA index_info('{ix[1]}')"))
             parts.append(f"- `{ix[1]}`: ({cols}){' UNIQUE' if ix[2] else ''}.\n")
         if not indexes:
             parts.append("- Primary key row identifier only.\n")
@@ -251,32 +252,36 @@ def main():
     with tempfile.TemporaryDirectory(prefix="phase02-", dir=ROOT / "scripts") as work:
         db = Path(work) / "design.db"
         conn = sqlite3.connect(db)
-        conn.executescript(sql)
-        check_results = validate(conn)
-        # Independent writer probe, using the same temporary file.
-        peer = sqlite3.connect(db, timeout=0)
-        peer.execute("PRAGMA foreign_keys=ON")
-        conn.execute("BEGIN IMMEDIATE")
+        peer = None
         try:
+            conn.executescript(sql)
+            check_results = validate(conn)
+            # Independent writer probe, using the same temporary file.
+            peer = sqlite3.connect(db, timeout=0)
+            peer.execute("PRAGMA foreign_keys=ON")
+            conn.execute("BEGIN IMMEDIATE")
+            try:
+                peer.execute("BEGIN IMMEDIATE")
+            except sqlite3.OperationalError as exc:
+                if "locked" not in str(exc).lower():
+                    raise
+                check_results.append("Second writer blocked while first holds IMMEDIATE transaction")
+            else:
+                raise AssertionError("Concurrent writer unexpectedly admitted")
+            finally:
+                conn.rollback()
             peer.execute("BEGIN IMMEDIATE")
-        except sqlite3.OperationalError as exc:
-            if "locked" not in str(exc).lower():
-                raise
-            check_results.append("Second writer blocked while first holds IMMEDIATE transaction")
-        else:
-            raise AssertionError("Concurrent writer unexpectedly admitted")
+            peer.rollback()
+            check_results.append("Second writer admitted after first transaction ends")
+            doc = dictionary(conn, sql)
         finally:
-            conn.rollback()
-        peer.execute("BEGIN IMMEDIATE")
-        peer.rollback()
-        check_results.append("Second writer admitted after first transaction ends")
-        peer.close()
-        doc = dictionary(conn, sql)
-        conn.close()
+            if peer is not None:
+                peer.close()
+            conn.close()
     if args.write_docs:
-        doc = doc.replace("\n\n", "\n\nPhase04 account migrations and authentication_version are implemented in source; Java SQLite startup remains blocked by Windows policy. The full design schema is not run at server startup. See [current report](PHASE04_COMPLETION_REPORT.md).\n\n", 1)
+        doc = doc.replace("\n\n", "\n\nPhase04 is user-verified. Phase05 V003 adds only catalog/facility tables plus activation, descriptions, KG unit and environmental configuration. The full design schema is not run at server startup. See [current report](PHASE04_COMPLETION_REPORT.md).\n\n", 1)
         (ROOT / "documentation" / "DATABASE_DESIGN.md").write_text(doc, encoding="utf-8")
-        report = "# Phase 02 SQL verification\n\nExecuted 2026-12-10 using Python stdlib sqlite3, SQLite " + sqlite3.sqlite_version + ".\n\n"
+        report = "# Phase 02 SQL verification\n\nRechecked " + datetime.now(timezone(timedelta(hours=6))).date().isoformat() + " using Python stdlib sqlite3, SQLite " + sqlite3.sqlite_version + ".\n\n"
         report += "Command: `python scripts/verify_phase02.py --write-docs`. All fixtures are synthetic and existed only in an automatically removed temporary database under `scripts/`. No production records or persisted database were created.\n\n"
         report += f"**{len(check_results)} checks passed; {len(PURPOSES)} tables.**\n\n"
         report += "\n".join(f"- PASS: {item}." for item in check_results)

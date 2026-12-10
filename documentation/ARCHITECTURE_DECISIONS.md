@@ -126,3 +126,21 @@ Keep the approved session/CSRF architecture and actual User hierarchy. Add persi
 Use a small explicit account migration runner: ordered immutable SQL resources, SHA256 metadata, IMMEDIATE atomic transaction, unknown/checksum/order rejection and refusal to adopt unversioned DBs. No whole-schema startup or production data.
 
 Official Maven checksum matches, but host Windows Code Integrity blocks the unsigned SQLite DLL. No downgrade, database substitution or policy bypass. Normal-user verification and approved-environment remediation are required. Original80 files and38 evidence records remain intact. Phase04 incomplete; no Phase05 authorization.
+
+## Final Phase 04 acceptance - user-executed verification
+
+**COMPLETE AND VERIFIED.** The user reports execution in their normal Windows environment on **2026-12-10**: clean Maven build and all121 tests passed, zero failures/errors/skips; all five console demonstrations passed. The local Surefire files also contain121 passing results. These are user-executed results, not an earlier Codex runtime claim.
+
+Verified snapshot:109 production/demo Java files,74 pure core files,80 original source/test files unchanged,38 academic evidence records,25 lecture topics,57 checked UML classes and591 local documentation links. Java21 compilation/class-file major65 verified on Java25; actual Java21 runtime and visual UML rendering remain unverified.
+
+User-executed smoke: startup/health200; Farmer registration201/PENDING; administrator login/activation200; customer login/profile200; unauthorized admin403; logout204; subsequent protected profile401; overall PASS. The previous native-loader blocker is resolved in that environment. Codex did not modify Windows security policy. The [SQLite investigation](PHASE04_SQLITE_DIAGNOSTICS.md) remains historical evidence. Phase05 is explicitly authorized by the subsequent user request; Phase06 is not.
+
+
+## Phase05 decisions - 2026-12-11
+
+- Preserve the published main checkpoint6dba0f3 and v0.4.0; no commit/tag/push. Dependency pins/Java21 target unchanged. SQLite works in this Codex session; no Windows policy change.
+- Follow the existing matrix rather than broaden manager infrastructure access: administrator defines catalogs/facilities/units, assigned managers create rates. Operator is immutable and not a product owner; an operational operator receives an initial explicit warehouse assignment as part of creation.
+- Add minimal V003 metadata absent in the draft: active/descriptions, fixed KG unit and persisted unit temperature/airflow. Preserve all previous migration bytes; server targets3 explicitly, legacy migration API retains2. No stock tables.
+- Keep immutable domain classes unchanged; wrap persistence metadata, reconstruct real objects and delegate polymorphism/aggregation. Responses explicitly project safe fields; decimal persistence uses checked grams/micro-BDT.
+- Rates are append-only, no backdating, unique start; effective intervals end at the next start. No invoice-level handling component added to StorageRate. Definition replacement is conservatively blocked once stock history exists; later versioned-product/transfer policy is deferred.
+- Full174 tests, five pure demos, packaged auth and management smokes pass. The original38 evidence records,25 topics,80 core/source hashes and11 regression/helper files remain preserved. Phase06 requires explicit approval.

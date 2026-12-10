@@ -541,3 +541,44 @@ classDiagram
 Multiplicity describes registered successful local operations. A draft invoice may contain zero lines; issue requires at least one. Issued invoices are retained, not deletable composition examples. Equipment can exist unassigned and only be reassigned when empty; historical batches retain original ownership/facility. Exact generic types and omitted getters/private helpers remain visible in source.
 
 Phase 02 future classes such as GeminiProvider and the production MA7 strategy are deferred, not drawn as implemented. Source-to-UML checks verify class/method names and extends/implements edges; relationship lifecycle behavior is tested. Diagrams have been reviewed statically, not visually rendered.
+
+## Phase05 implemented catalog integration
+
+```mermaid
+classDiagram
+    class CatalogRepository {
+        <<interface>>
+        +category(id)
+        +product(id)
+        +warehouse(id)
+        +unit(id)
+        +rates(unitId)
+    }
+    class JdbcCatalogRepository {
+        +category(id)
+        +product(id)
+        +warehouse(id)
+        +unit(id)
+        +rates(id)
+    }
+    class StorageUnitFactory {
+        +create(id, type, capacity, conditions)
+    }
+    class CatalogService {
+        +compatible(actorId, productId, unitId)
+        +assignUnit(actorId, unitId, warehouseId, key)
+        +addRate(actorId, unitId, from, period, base, energy, ventilation, key)
+    }
+    class CatalogController {
+        +compatibility(p, id, productId)
+    }
+    CatalogRepository <|.. JdbcCatalogRepository
+    CatalogController --> CatalogService
+    CatalogService --> CatalogRepository
+    JdbcCatalogRepository --> StorageUnitFactory
+    StorageUnitFactory ..> StorageUnit
+    CatalogService ..> StorageUnit
+    CatalogService ..> StorageRate
+```
+
+The original Warehouse aggregation and Product-category association diagrams remain valid. Persistence reconstruction restores those relationships with actual objects; [source/test/viva evidence](CATALOG_AND_FACILITY_OOP.md). No stock allocation is performed.

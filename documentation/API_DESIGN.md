@@ -1,5 +1,7 @@
 # REST API contracts
 
+**Phase05 complete and verified (2026-12-11):** persistent catalog/facility/unit/rate management,174 passing tests and both packaged-server smokes PASS. Phase04 is complete from user-executed121-test/authentication evidence on2026-12-10. Phase06 is not started and requires explicit approval. Java21 runtime and visual UML rendering remain unverified.
+
 Status: **Phase04 account endpoints implemented in source, runtime acceptance pending**. Other system endpoints remain plans. Base `/api/v1`; JSON DTOs; session cookies and CSRF per [security](SECURITY_DESIGN.md). All private queries are scoped before pagination. IDs are opaque UUID strings. Lists use `page` (0-based), `size` (default20, max100), allowlisted `sort`, and return `{items,page,size,total}`.
 
 ## Transport contract
@@ -76,3 +78,11 @@ Example response (illustrative): `{releaseId:"…",batchId:"…",remainingKg:"60
 ## Phase04 transport refinements
 
 See the [current endpoint table](PHASE04_COMPLETION_REPORT.md#5-implemented-api-endpoints). Profile/status commands require Idempotency-Key of8-128 letters/digits/underscore/hyphen; missing/invalid428, conflicting replay409. Replays return the current safe resource without repeating effects. Login/logout/registration/admin creation/password change are exempt: passwords never enter durable request fingerprints. Email uniqueness protects duplicate creation. Unknown JSON properties/trailing tokens are rejected. UserResponse exposes only id/email/displayName/role/status/phone/address; never a hash or revision. Phase04 domain validation returns400, not the future422 convention. Status reason is required but audit summaries remain generic and do not retain free-text reasons. All database-backed transport behavior awaits runtime tests.
+
+## Phase05 implemented contract
+
+The [endpoint table](PHASE05_COMPLETION_REPORT.md#9-implemented-rest-endpoints) is the current implemented catalog/facility contract. POST creates, PUT supplies a full allowed representation, POST status changes active state; no physical delete endpoints. All management reads require active authentication; all writes require CSRF and Idempotency-Key.
+
+Category body: name,description,active. Product body: name,categoryId,description,measurementUnit=KG,shelfLifeDays,minimumCelsius,maximumCelsius,requiresAirflow,allowedStorageTypes,active. Warehouse body: operatorId,name,location,description,active; operatorId is immutable. Unit body: code,storageType,capacityKg,warehouseId nullable,minimumCelsius,maximumCelsius,hasAirflow,active; type immutable, moves use assignment endpoint. Rate body: effectiveFrom,period,baseRate,energyRate,ventilationRate; new immutable snapshots only. Decimal inputs accept JSON decimal strings/numbers through BigDecimal; responses use decimal strings.
+
+Lists return items/page/size/total. q,active,page,size,sort are bounded; products filter categoryId/storageType, units warehouseId/storageType. Non-admin inactive visibility is scoped before pagination. Rate history returns the complete ordered snapshot list. Compatibility reports compatible/explanation/operational/availableCapacityKg/allocationPerformed=false/capacityAssessedForQuantity=false. Warehouse capacity distinguishes physical unused from active allocatable capacity. Error shape/status remains centralized. The former all-mutators rule now includes bounded PUT bodies and exact CORS PUT/DELETE permissions, with CSRF preserved.

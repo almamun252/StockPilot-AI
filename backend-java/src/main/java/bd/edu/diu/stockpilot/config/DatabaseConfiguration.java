@@ -38,7 +38,7 @@ public class DatabaseConfiguration {
         return source;
     }
     @Bean(initMethod="migrate") public SchemaMigrationRunner migrations(DataSource source,Environment environment) {
-        return new SchemaMigrationRunner(source,environment.getProperty("stockpilot.database.migrations-enabled",Boolean.class,false));
+        return new SchemaMigrationRunner(source,environment.getProperty("stockpilot.database.migrations-enabled",Boolean.class,false),SchemaMigrationRunner.CURRENT_VERSION);
     }
     @Bean public JdbcTemplate jdbcTemplate(DataSource source,SchemaMigrationRunner migrations) {
         JdbcTemplate jdbc=new JdbcTemplate(source);
