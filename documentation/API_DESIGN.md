@@ -1,0 +1,78 @@
+# REST API contracts
+
+Status: **Phase04 account endpoints implemented in source, runtime acceptance pending**. Other system endpoints remain plans. Base `/api/v1`; JSON DTOs; session cookies and CSRF per [security](SECURITY_DESIGN.md). All private queries are scoped before pagination. IDs are opaque UUID strings. Lists use `page` (0-based), `size` (default20, max100), allowlisted `sort`, and return `{items,page,size,total}`.
+
+## Transport contract
+
+Money/rates/quantities are decimal strings: `"amountBdt":"2100.00"`, `"quantityKg":"400.000"`, `"priceBdtPerKg":"35.125000"`. No client-computed authoritative balances. Java DTO parsing uses `BigDecimal` and rejects excess precision/overflow; database encoding is described in [database design](DATABASE_DESIGN.md). UTC instants are ISO8601 to seconds, business dates `YYYY-MM-DD`; include `currency:"BDT"`, `businessTimeZone:"Asia/Dhaka"` in relevant responses.
+
+Nonsecret mutations require `Idempotency-Key` (opaque bounded string). Store request hash, actor, operation, and result reference in the same transaction; identical replay returns original result without repeating effects; changed payload/key conflicts409. Sensitive inventory commands require `If-Match: "<batch-version>"`; missing precondition428, stale412. Idempotency replay is checked before stale-version rejection, with current actor authorization still enforced. Deletes below are state changes only unless explicitly draft-item removal.
+
+Success200 reads/commands,201 resource creation with Location,204 logout;400 malformed input;401 unauthenticated;403 forbidden;404 private foreign resource/not found;409 business conflict/duplicate/capacity;422 valid syntax but invalid domain data;429 rate limit;503 temporary backend failure. Recommendation fallback can return201 with explicit `status` and `INSUFFICIENT_DATA` rather than pretending successful provider advice. Error DTO: `{code,message,fieldErrors,correlationId}`; no stack trace/hash/provider headers.
+
+## Endpoints and DTO summary
+
+O=owner; S=assigned staff (or assigned manager executing operational work); M=assigned manager; A=admin. These are capabilities plus resource checks, not role-only access.
+
+| Method/path | Actor | Input -> result |
+| --- | --- | --- |
+| POST `/auth/register` | Public | email,password,displayName,FARMER/TRADER,phone,address -> pending account ID/status; never hash |
+| GET `/auth/csrf` | Public/session | -> current CSRF token using reviewed Spring SPA integration |
+| POST `/auth/login` | Public | credentials -> rotated session and safe user summary |
+| POST `/auth/logout` | Session | CSRF -> invalidate session |
+| GET/PATCH `/me` | Self | safe profile/contact fields -> updated profile; role not editable |
+| POST `/users` | A | staff/manager account and activation details -> provisioned account; no public admin creation |
+| POST `/users/{id}/status` | A | ACTIVE/SUSPENDED with reason -> status |
+| GET/POST `/warehouses` | Auth read / A write | name,location,operatorId -> warehouse |
+| POST `/warehouses/{id}/assignments` | A | userId -> assignment; only staff/manager |
+| DELETE `/warehouses/{id}/assignments/{userId}` | A | -> revoke operational assignment |
+| GET/POST `/products`, `/product-categories` | Auth read / A write | names,category,quality ranges,allowedStorageTypes -> definition |
+| GET/POST `/storage-units` | Auth read / A write | type,capacityKg,warehouseId optional -> registered unit |
+| POST `/storage-units/{id}/assignment` | A | warehouseId or null -> assigned unit; reject if occupied |
+| GET/POST `/storage-units/{id}/rates` | Auth read / M write | base/energy/ventilation rates,DAILY/MONTHLY_30_DAY,effectiveFrom -> immutable new snapshot |
+| POST `/storage-requests` | O | warehouseId,productId,quantityKg,harvestOn/ownProduce or supplierLotReference -> SUBMITTED |
+| GET `/storage-requests`, `/{id}` | O/S/M scoped | filters -> owner/operational request details |
+| POST `/storage-requests/{id}/inspections` | S | condition,temperatureC,notes -> intake inspection |
+| POST `/storage-requests/{id}/decision` | M | approve boolean,reason -> APPROVED/REJECTED |
+| POST `/storage-requests/{id}/cancel` | O | reason -> CANCELLED before deposit |
+| POST `/deposits` | S | requestId,unitId,acceptedKg,initialCostBdt,expiresOn -> deposit+batch IDs and version |
+| GET `/batches`, `/batches/{id}` | O/S/M scoped | -> product,owner-safe summary,remainingKg,quality,rate,billing cursor,version |
+| GET `/batches/{id}/movements` | O/S/M scoped | -> immutable movement history |
+| POST `/batches/{id}/quality-inspections` | S | condition,temperatureC,remainingShelfDays,notes -> inspection/risk alerts |
+| POST `/withdrawals` | O | batchId,quantityKg -> SUBMITTED (not reserved) |
+| GET `/withdrawals`, `/{id}` | O/S/M scoped | -> quantity,status and release link if executed |
+| POST `/withdrawals/{id}/decision` | M | approve boolean,reason -> APPROVED/REJECTED |
+| POST `/withdrawals/{id}/cancel` | O | -> CANCELLED if not executed; cancel pending sale intent too |
+| POST `/withdrawals/{id}/sale-intent` | O | revenueBdt,transportBdt,otherCostsBdt,buyerReference -> PENDING immutable sale intent for approved withdrawal |
+| POST `/sale-intents/{id}/cancel` | O | -> CANCELLED before execution; revised terms need new withdrawal/intent |
+| POST `/withdrawals/{id}/execute` | S | If-Match; intentId optional -> release,batch version,charge/invoice IDs,sale ID if direct |
+| POST `/sales` | O | releaseId,quantityKg,revenueBdt,transportBdt,otherCostsBdt,buyerReference,soldAt -> AFTER_WITHDRAWAL sale; no stock deduction |
+| GET `/sales`, `/sales/{id}` | O/M scoped | -> sale and Java-computed cost/profit attribution |
+| GET `/batches/{id}/charge-estimate` | O/M scoped | asOf optional bounded -> labeled estimate (no persistence/invoice) |
+| POST `/billing-runs` | M | warehouseId,cutoff -> new contiguous charges and owner invoices, exactly-once per segment |
+| GET `/invoices`, `/{id}` | O/M scoped | -> items,total,paid,outstanding and derived payment state |
+| POST `/invoices/{id}/issue` | M | -> ISSUED; no later item edits |
+| POST `/invoices/{id}/void` | M | reason -> VOID only if unpaid; audit retains history |
+| POST `/invoices/{id}/items` | M | draft only,description,handlingAmountBdt,batchId optional -> item; no arbitrary storage item amount |
+| POST `/invoices/{id}/payments` | M | amountBdt,receiptReference -> recorded warehouse receipt (not online charge) |
+| POST `/market-imports` | M/A | bounded CSV file,sourceId,provenance -> accepted count/rejections; atomic import on validation success |
+| GET `/market-prices` | Auth | product,market,date range,provenance -> labeled observations/source/freshness |
+| POST `/forecasts` | M/A | productId,market,asOfDate,horizonDays,provenance -> forecast or explicit insufficient-data result |
+| GET `/forecasts/{id}` | Auth | -> PREDICTED label,method,input links,error metric,dates |
+| POST `/batches/{id}/recommendations` | O/M scoped | forecastId optional -> validated advice or explicit fallback; no transaction execution |
+| GET `/batches/{id}/recommendations` | O/M scoped | -> explanations,status,snapshot version,stale indicator |
+| GET `/notifications` | Self | unread filter -> own notifications |
+| POST `/notifications/{id}/read` | Self | -> read timestamp |
+| GET `/dashboard`, `/reports/inventory`, `/reports/financial` | Scoped by role | from/to dates -> safe scoped aggregates/as-of labels |
+
+`GET/POST /products` notation represents separate methods with distinct permissions. Operational GET `/storage-units` exposes safe capacity/type availability, not other owners' goods. Rate/payment/invoice queries never expose another owner's documents.
+
+## Direct-sale sequence and inventory responses
+
+Owner submits withdrawal -> manager approves -> owner submits sale intent with immutable terms -> assigned staff confirms physical fulfillment through execute. Java verifies intent owner/withdrawal, same batch version and still-approved state, bills old quantity, creates release/movement, decrements once, copies intent terms into sale, marks intent EXECUTED, and commits all with audit/idempotency. A pending intent blocks ordinary execution without that intent or explicit cancellation; this prevents forgetting an owner-confirmed sale. After-withdrawal POST `/sales` simply consumes unsold quantity from an existing release.
+
+Example response (illustrative): `{releaseId:"…",batchId:"…",remainingKg:"600.000",version: 2,invoiceIds:["…"],saleId:null}`. Persisted audit captures acting staff and the owner-submitted intent. No endpoint exists for direct balance edits, arbitrary owner changes, executing an AI recommendation, or deleting history. Domain exceptions map to safe stable codes such as `INSUFFICIENT_STOCK`, `CAPACITY_EXCEEDED`, `INCOMPATIBLE_STORAGE`, `SALE_QUANTITY_EXCEEDED`, `STALE_VERSION`, and `IDEMPOTENCY_CONFLICT`.
+
+## Phase04 transport refinements
+
+See the [current endpoint table](PHASE04_COMPLETION_REPORT.md#5-implemented-api-endpoints). Profile/status commands require Idempotency-Key of8-128 letters/digits/underscore/hyphen; missing/invalid428, conflicting replay409. Replays return the current safe resource without repeating effects. Login/logout/registration/admin creation/password change are exempt: passwords never enter durable request fingerprints. Email uniqueness protects duplicate creation. Unknown JSON properties/trailing tokens are rejected. UserResponse exposes only id/email/displayName/role/status/phone/address; never a hash or revision. Phase04 domain validation returns400, not the future422 convention. Status reason is required but audit summaries remain generic and do not retain free-text reasons. All database-backed transport behavior awaits runtime tests.

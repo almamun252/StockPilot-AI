@@ -1,0 +1,62 @@
+# Presentation guide - runnable Phase 03 Java
+
+All five console scenarios use actual domain classes. Java 25 currently runs the Java 21-targeted core. No Spring Boot, database, React, network service or API key is needed to run the demos after build dependencies are cached.
+
+## Build and run in Windows PowerShell
+
+From the project root:
+
+```powershell
+.\scripts\Test-JavaCore.ps1 -Clean
+```
+
+This runs the pinned Maven Wrapper clean verification,78 JUnit tests, and RunAllDemos. It uses only process-local settings and project-local caches; it restores environment variables afterwards. Initial Maven dependency downloads require HTTPS. Source encoding is UTF-8.
+
+For individual demos after a successful build:
+
+```powershell
+Set-Location .\backend-java
+java -cp target/classes bd.edu.diu.stockpilot.demo.StorageConsoleDemo
+java -cp target/classes bd.edu.diu.stockpilot.demo.StorageConsoleDemo --interactive
+java -cp target/classes bd.edu.diu.stockpilot.demo.StoragePolymorphismDemo
+java -cp target/classes bd.edu.diu.stockpilot.demo.BillingConsoleDemo
+java -cp target/classes bd.edu.diu.stockpilot.demo.ForecastConsoleDemo
+java -cp target/classes bd.edu.diu.stockpilot.demo.ExceptionAndFileDemo
+java -cp target/classes bd.edu.diu.stockpilot.demo.RunAllDemos
+```
+
+The interactive command waits for input; try `bad`, then `400` to show validation/retry. Other commands use deterministic synthetic fixtures. Run from backend-java so the local CSV resolves. File output is under ignored target/demo-output, never production data.
+
+## Verified demonstration results
+
+| Demo | Core concepts and actual observed result |
+| --- | --- |
+| StorageConsoleDemo | Constructs Farmer/Trader and owned batch; Scanner/encapsulation/partial release.1000kg ->600kg; closed charge1500.00 BDT |
+| StoragePolymorphismDemo | Four real unit types in an array, overrides, safe guarded cast and configured compatibility.1000kg/day charges500.00/700.00/700.00/600.00 BDT |
+| BillingConsoleDemo | Rate/estimate overloads, partial/full quantity segments, invoice composition, receipt balance and empty-unit aggregation. Total 2100.00, paid 1000.00, outstanding 1100.00 BDT; detached unit survives |
+| ForecastConsoleDemo | Reads3 SIMULATED CSV rows through an interface; configured35.00 price, approximate16.67% relative display, scenario net12525.00 BDT; AI INSUFFICIENT_DATA/PROVIDER_UNAVAILABLE |
+| ExceptionAndFileDemo | Rejects1001kg withdrawal while1000kg remains, explains custom exception/finally and completes a real UTF-8 file round trip |
+
+RunAllDemos executes every listed noninteractive main method. DemoExecutionTest also executes each individually and asserts important outcomes. Scanner retry was additionally exercised with piped bad/400 interactive input. All products, prices, temperature ranges and shelf lives are synthetic; the scenario is **not a production forecast or AI prediction**.
+
+## Explain the source in this order
+
+Use the short [Java walkthrough](JAVA_WALKTHROUGH.md): checks/decimals -> user hierarchy -> product/conditions -> unit hierarchy/warehouse -> request/intake -> batch/release -> billing/invoice -> sale/profit -> interfaces/local providers -> tests/demos. Keep [actual UML](UML_CLASS_DIAGRAM.md) and [38 concept evidence records](OOP_CONCEPT_MAPPING.md) open. Explain each class purpose, important fields, constructor validation, method-call effects, collaboration and real business reason. Avoid relying on framework vocabulary.
+
+## Academic readiness and deferred work
+
+- Official25 lecture topics have actual source/test evidence; four CLOs have core examples.
+- Constructor overloading, abstract methods, this/super, compile/runtime dispatch, modifiers and full exception syntax have explicit source.
+- Collections/generics/enums/static/final are supplementary. A full multithreading example is deferred until meaningful scheduling/concurrency work.
+- The separate event-driven Java GUI objective is **not implemented**. Optional Swing billing would use a button listener and the same BillingService; do not implement until academic necessity is confirmed. React remains primary.
+- Source/class/method/test/excerpt links are verified. Diagrams are statically source-checked, not visually rendered.
+- Java 21-target bytecode/API compatibility is verified by release21 compilation and class-file major 65. Actual execution tests ran on Java 25; Java 21 runtime execution is not verified.
+- Students must still rehearse and obtain instructor/rubric confirmation; no full official-course sign-off is claimed.
+
+Historical Phase03 scope excluded production integration. Phase04 later authorized account infrastructure, whose runtime acceptance remains pending. Frontend, live data/AI, production forecasts, Swing and deployment remain deferred.
+
+## Phase04 integration supplement
+
+[Actual code, method/test evidence and viva answers](SPRING_SECURITY_INTEGRATION.md) explain hierarchy/constructor reuse, capability dispatch, DTO encapsulation, repository realization, explicit dependencies and exceptions. Password/security metadata stays outside domain User. Controllers delegate; Java services own rules/transactions. Framework annotations do not themselves prove OOP.
+
+Original78 tests and seven account units pass. Database/HTTP scenarios compile but remain unverified due to the blocked native DLL. Use [manual verification](../PHASE04_MANUAL_VERIFICATION.md); never present pending tests as passes. [Run-CoreDemos.ps1](../../scripts/Run-CoreDemos.ps1) compiles/runs the independent Java core. Java21 runtime and GUI/rubric sign-off remain outstanding.

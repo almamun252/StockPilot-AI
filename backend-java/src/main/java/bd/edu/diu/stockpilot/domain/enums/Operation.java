@@ -1,0 +1,6 @@
+package bd.edu.diu.stockpilot.domain.enums;
+
+public enum Operation {
+    REQUEST_STORAGE, REQUEST_WITHDRAWAL, RECORD_SALE, INSPECT, DEPOSIT, RELEASE, APPROVE, MANAGE_BILLING, MANAGE_ACCOUNTS, MANAGE_FACILITIES
+}
+

@@ -1,0 +1,80 @@
+package bd.edu.diu.stockpilot.infrastructure.persistence;
+
+import org.springframework.core.io.ClassPathResource;
+import javax.sql.DataSource;
+import java.nio.charset.StandardCharsets;
+import java.security.*;
+import java.sql.*;
+import java.time.Instant;
+import java.util.*;
+
+public final class SchemaMigrationRunner {
+    private static final List<String> MIGRATIONS = List.of("db/migration/V001__accounts.sql", "db/migration/V002__session_revision.sql");
+    private final DataSource dataSource;
+    private final boolean enabled;
+    public SchemaMigrationRunner(DataSource dataSource, boolean enabled) { this.dataSource = dataSource; this.enabled = enabled; }
+
+    public void migrate() {
+        try (Connection connection = dataSource.getConnection()) {
+            connection.setAutoCommit(false); // SQLiteConfig selects IMMEDIATE for this transaction.
+            try {
+                boolean known;
+                try (Statement statement = connection.createStatement();
+                     ResultSet rows = statement.executeQuery("SELECT COUNT(*) FROM sqlite_schema WHERE type='table' AND name='schema_migrations'")) {
+                    known = rows.next() && rows.getInt(1) == 1;
+                }
+                if (!known) {
+                    if (!enabled) { throw new IllegalStateException("Database is not initialized; migrations are disabled"); }
+                    try (Statement statement = connection.createStatement(); ResultSet rows = statement.executeQuery(
+                            "SELECT COUNT(*) FROM sqlite_schema WHERE type='table' AND name NOT LIKE 'sqlite_%'")) {
+                        if (rows.next() && rows.getInt(1) != 0) { throw new IllegalStateException("Refusing to adopt an unversioned existing database"); }
+                    }
+                    try (Statement statement = connection.createStatement()) {
+                        statement.execute("CREATE TABLE schema_migrations(version INTEGER PRIMARY KEY,description TEXT NOT NULL,checksum TEXT NOT NULL,applied_at TEXT NOT NULL) STRICT");
+                    }
+                }
+                Map<Integer,String> applied = new HashMap<>();
+                try (Statement statement = connection.createStatement(); ResultSet rows = statement.executeQuery("SELECT version,checksum FROM schema_migrations ORDER BY version")) {
+                    while (rows.next()) { applied.put(rows.getInt(1),rows.getString(2)); }
+                }
+                for (Integer version : applied.keySet()) {
+                    if (version < 1 || version > MIGRATIONS.size()) { throw new IllegalStateException("Unknown database migration version"); }
+                }
+                boolean missingEarlier = false;
+                for (int index=0; index<MIGRATIONS.size(); index++) {
+                    int version=index+1;
+                    String resource=MIGRATIONS.get(index);
+                    byte[] bytes;
+                    try (var input=new ClassPathResource(resource).getInputStream()) { bytes=input.readAllBytes(); }
+                    String checksum=HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(bytes));
+                    if (applied.containsKey(version)) {
+                        if (missingEarlier || !checksum.equals(applied.get(version))) { throw new IllegalStateException("Migration checksum/order mismatch"); }
+                    } else {
+                        missingEarlier = true;
+                        if (!enabled) { throw new IllegalStateException("Database schema requires explicit migration"); }
+                        String script=new String(bytes,StandardCharsets.UTF_8);
+                        for (String sql:script.split("(?m)^-- statement\\s*$")) {
+                            if (!sql.isBlank()) {
+                                try (Statement statement=connection.createStatement()) { statement.execute(sql); }
+                            }
+                        }
+                        try (PreparedStatement statement=connection.prepareStatement("INSERT INTO schema_migrations VALUES (?,?,?,?)")) {
+                            statement.setInt(1,version); statement.setString(2,resource); statement.setString(3,checksum);
+                            statement.setString(4,Instant.now().toString()); statement.executeUpdate();
+                        }
+                    }
+                }
+                try (Statement statement=connection.createStatement(); ResultSet rows=statement.executeQuery("PRAGMA foreign_key_check")) {
+                    if (rows.next()) { throw new IllegalStateException("Database foreign-key integrity check failed"); }
+                }
+                connection.commit();
+            } catch (Exception error) {
+                connection.rollback();
+                throw new IllegalStateException("Safe database initialization/verification failed",error);
+            }
+        } catch (SQLException error) {
+            throw new IllegalStateException("Cannot access configured database",error);
+        }
+    }
+}
+

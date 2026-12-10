@@ -1,0 +1,939 @@
+# Verified Java OOP concept mapping - Phase 03
+
+**Phase04 supplement:** [actual integration evidence](SPRING_SECURITY_INTEGRATION.md). Original38 records below are preserved; database/HTTP runtime evidence remains pending.
+
+Daffodil International University, **CSE221 Object Oriented Programming, Fall2026**. All 25 explicitly supplied lecture topics now have actual source evidence and relevant executed tests. This does **not** claim complete course-objective/final academic validation: the event-driven Java GUI objective is deferred, and the grading rubric/instructor sign-off is outstanding.
+
+Java compilation/build/tests/demos were verified on installed Java 25 with release21; Java 21 runtime execution is **not verified**. See [Phase 03 report](../PHASE03_COMPLETION_REPORT.md). Every path below exists; excerpts are copied from current source, not pseudocode.
+
+## Coverage matrix
+
+| Concept | Syllabus category | Implementation/evidence | CLO |
+| --- | --- | --- | --- |
+| Java programming fundamentals | Official | Verified core source/test; evidence 1 below | CLO2, CLO4 |
+| Classes and objects | Official | Verified core source/test; evidence 2 below | CLO1, CLO2 |
+| Class members and methods | Official | Verified core source/test; evidence 3 below | CLO1, CLO2 |
+| Constructors | Official | Verified core source/test; evidence 4 below | CLO2, CLO4 |
+| Encapsulation | Official | Verified core source/test; evidence 5 below | CLO2, CLO4 |
+| Inheritance | Official | Verified core source/test; evidence 6 below | CLO1, CLO3 |
+| Abstraction | Official | Verified core source/test; evidence 7 below | CLO2, CLO3 |
+| Polymorphism | Official | Verified core source/test; evidence 8 below | CLO3, CLO4 |
+| Method overloading | Official | Verified core source/test; evidence 9 below | CLO2, CLO4 |
+| Method overriding | Official | Verified core source/test; evidence 10 below | CLO3, CLO4 |
+| Interfaces | Official | Verified core source/test; evidence 11 below | CLO2, CLO3 |
+| Scanner class | Official | Verified core source/test; evidence 12 below | CLO2, CLO4 |
+| Math class | Official | Verified core source/test; evidence 13 below | CLO2, CLO4 |
+| String class | Official | Verified core source/test; evidence 14 below | CLO2, CLO4 |
+| Arrays | Official | Verified core source/test; evidence 15 below | CLO1, CLO3 |
+| Basic Java I/O | Official | Verified core source/test; evidence 16 below | CLO2, CLO4 |
+| Type casting | Official | Verified core source/test; evidence 17 below | CLO2, CLO3 |
+| Super keyword | Official | Verified core source/test; evidence 18 below | CLO3 |
+| Association | Official | Verified core source/test; evidence 19 below | CLO1, CLO4 |
+| Aggregation | Official | Verified core source/test; evidence 20 below | CLO1, CLO4 |
+| Composition | Official | Verified core source/test; evidence 21 below | CLO1, CLO4 |
+| Dependency | Official | Verified core source/test; evidence 22 below | CLO1, CLO4 |
+| Exception handling | Official | Verified core source/test; evidence 23 below | CLO2, CLO4 |
+| UML class modeling | Official | Verified core source/test; evidence 24 below | CLO1 |
+| UML to Java code conversion | Official | Verified core source/test; evidence 25 below | CLO1, CLO2, CLO3 |
+| Constructor overloading | Related | Verified core source/test; evidence 26 below | CLO2, CLO4 |
+| Abstract classes and abstract methods | Related | Verified core source/test; evidence 27 below | CLO3 |
+| Compile-time polymorphism | Related | Verified core source/test; evidence 28 below | CLO2, CLO4 |
+| Runtime polymorphism | Related | Verified core source/test; evidence 29 below | CLO3, CLO4 |
+| Access modifiers | Related | Verified core source/test; evidence 30 below | CLO2, CLO4 |
+| This keyword | Related | Verified core source/test; evidence 31 below | CLO2, CLO4 |
+| Try, catch, finally, throw, and throws | Related | Verified core source/test; evidence 32 below | CLO2, CLO4 |
+| Custom exceptions using inheritance | Related | Verified core source/test; evidence 33 below | CLO3, CLO4 |
+| Collections | Supplementary | Verified core source/test; evidence 34 below | CLO2, CLO4 |
+| Generics | Supplementary | Verified core source/test; evidence 35 below | CLO2, CLO4 |
+| Enums | Supplementary | Verified core source/test; evidence 36 below | CLO2, CLO4 |
+| Static | Supplementary | Verified core source/test; evidence 37 below | CLO2, CLO4 |
+| Final | Supplementary | Verified core source/test; evidence 38 below | CLO2, CLO4 |
+| Event-driven Java GUI objective | Official course objective | Deferred; optional Swing necessity unconfirmed, prohibited in Phase 03 | CLO2, CLO4 |
+| Multithreading | Supplementary | Deferred to justified scheduling/concurrency work in Phases09/12; synchronized guards alone are not a full thread demonstration | CLO2, CLO4 |
+
+## Actual source evidence
+
+### 1. Java programming fundamentals
+
+**Syllabus reference:** Official; supplied course record / matching topic in the matrix. **Status:** implemented and verified by executed core tests. **CLO:** CLO2, CLO4.
+
+**Java source:** [backend-java/src/main/java/bd/edu/diu/stockpilot/demo/StorageConsoleDemo.java](../../backend-java/src/main/java/bd/edu/diu/stockpilot/demo/StorageConsoleDemo.java)
+
+**Class:** `StorageConsoleDemo`. **Method/member:** `readQuantity`. Source excerpt starts at line 12:
+
+```java
+        while (scanner.hasNextLine()) {
+            String input = scanner.nextLine().strip();
+            try {
+                return Checks.quantity(new BigDecimal(input));
+```
+
+- **How:** A loop parses text, handles invalid input and returns a validated quantity.
+- **Why:** Accept input explicitly instead of relying on framework coercion.
+- **Real business purpose:** Prevent malformed stock requests.
+- **Simple viva explanation:** A loop parses text, handles invalid input and returns a validated quantity.
+- **Relevant automated test:** [PortsAndFileTest.scannerRejectsBadValuesAndReadsRealValidatedQuantity](../../backend-java/src/test/java/bd/edu/diu/stockpilot/PortsAndFileTest.java) (passed).
+- **Expected viva question:** Why keep reading after bad input?
+- **Answer:** The input has not changed inventory; the user can correct it.
+
+### 2. Classes and objects
+
+**Syllabus reference:** Official; supplied course record / matching topic in the matrix. **Status:** implemented and verified by executed core tests. **CLO:** CLO1, CLO2.
+
+**Java source:** [backend-java/src/main/java/bd/edu/diu/stockpilot/domain/storage/StorageBatch.java](../../backend-java/src/main/java/bd/edu/diu/stockpilot/domain/storage/StorageBatch.java)
+
+**Class:** `StorageBatch`. **Method/member:** `StorageBatch`. Source excerpt starts at line 32:
+
+```java
+    StorageBatch(String id, StockDeposit deposit, StorageUnit unit, StorageRate rate, LocalDate expiresOn) {
+        this.id = Checks.id(id);
+        this.deposit = Objects.requireNonNull(deposit);
+        this.unit = Objects.requireNonNull(unit);
+```
+
+- **How:** A batch object holds one allocated deposit, remaining quantity and history.
+- **Why:** Represent a real stored lot as state plus behavior.
+- **Real business purpose:** Trace separately owned goods.
+- **Simple viva explanation:** A batch object holds one allocated deposit, remaining quantity and history.
+- **Relevant automated test:** [StorageAndInventoryTest.validDepositPreservesOwnerAndUsesCapacity](../../backend-java/src/test/java/bd/edu/diu/stockpilot/StorageAndInventoryTest.java) (passed).
+- **Expected viva question:** What does a batch represent?
+- **Answer:** One accepted owner/product deposit stored in one unit.
+
+### 3. Class members and methods
+
+**Syllabus reference:** Official; supplied course record / matching topic in the matrix. **Status:** implemented and verified by executed core tests. **CLO:** CLO1, CLO2.
+
+**Java source:** [backend-java/src/main/java/bd/edu/diu/stockpilot/domain/product/Product.java](../../backend-java/src/main/java/bd/edu/diu/stockpilot/domain/product/Product.java)
+
+**Class:** `Product`. **Method/member:** `allows`. Source excerpt starts at line 11:
+
+```java
+    private final String name;
+    private final ProductCategory category;
+    private final StorageConditions requirements;
+    private final Set<StorageType> allowedStorageTypes;
+```
+
+- **How:** Private product members describe requirements; allows exposes a controlled query.
+- **Why:** Keep product facts and valid queries together.
+- **Real business purpose:** Reject unsupported storage modes.
+- **Simple viva explanation:** Private product members describe requirements; allows exposes a controlled query.
+- **Relevant automated test:** [UserAndProductTest.productStorageAllowlistIsDefensivelyCopied](../../backend-java/src/test/java/bd/edu/diu/stockpilot/UserAndProductTest.java) (passed).
+- **Expected viva question:** Is a Product the customer's inventory?
+- **Answer:** No; it is the shared definition. Each batch tracks ownership and quantity.
+
+### 4. Constructors
+
+**Syllabus reference:** Official; supplied course record / matching topic in the matrix. **Status:** implemented and verified by executed core tests. **CLO:** CLO2, CLO4.
+
+**Java source:** [backend-java/src/main/java/bd/edu/diu/stockpilot/domain/billing/StorageRate.java](../../backend-java/src/main/java/bd/edu/diu/stockpilot/domain/billing/StorageRate.java)
+
+**Class:** `StorageRate`. **Method/member:** `StorageRate`. Source excerpt starts at line 27:
+
+```java
+        this.id = Checks.id(id);
+        this.unitId = Checks.id(unitId);
+        this.effectiveFrom = Checks.instant(from);
+        this.period = Objects.requireNonNull(period);
+```
+
+- **How:** Explicit construction validates identity, effective time, decimal terms and currency.
+- **Why:** Prevent invalid terms from entering a batch.
+- **Real business purpose:** Keep lifetime billing terms trustworthy.
+- **Simple viva explanation:** Explicit construction validates identity, effective time, decimal terms and currency.
+- **Relevant automated test:** [BillingAndInvoiceTest.invalidRatesCurrencyAndPrecisionAreRejected](../../backend-java/src/test/java/bd/edu/diu/stockpilot/BillingAndInvoiceTest.java) (passed).
+- **Expected viva question:** Why validate in the constructor?
+- **Answer:** Every usable rate starts valid, before calculations or allocation.
+
+### 5. Encapsulation
+
+**Syllabus reference:** Official; supplied course record / matching topic in the matrix. **Status:** implemented and verified by executed core tests. **CLO:** CLO2, CLO4.
+
+**Java source:** [backend-java/src/main/java/bd/edu/diu/stockpilot/domain/storage/StorageBatch.java](../../backend-java/src/main/java/bd/edu/diu/stockpilot/domain/storage/StorageBatch.java)
+
+**Class:** `StorageBatch`. **Method/member:** `executeRelease`. Source excerpt starts at line 96:
+
+```java
+        if (quantity.compareTo(remainingKg) > 0) {
+            throw new InsufficientStockException("Requested withdrawal exceeds remaining stock");
+        }
+        StorageCharge pending = at.equals(billedUntil) ? null : calculateSegment(at, billing);
+```
+
+- **How:** Private remainingKg changes only after validated release preparation.
+- **Why:** Unrestricted setters would bypass quantity and billing rules.
+- **Real business purpose:** Prevent negative stock and half-completed operations.
+- **Simple viva explanation:** Private remainingKg changes only after validated release preparation.
+- **Relevant automated test:** [StorageAndInventoryTest.excessiveReleaseHasNoPartialChargeOrStockEffects](../../backend-java/src/test/java/bd/edu/diu/stockpilot/StorageAndInventoryTest.java) (passed).
+- **Expected viva question:** Why no setRemainingKg?
+- **Answer:** It could silently erase stock without a release and movement.
+
+### 6. Inheritance
+
+**Syllabus reference:** Official; supplied course record / matching topic in the matrix. **Status:** implemented and verified by executed core tests. **CLO:** CLO1, CLO3.
+
+**Java source:** [backend-java/src/main/java/bd/edu/diu/stockpilot/domain/user/Farmer.java](../../backend-java/src/main/java/bd/edu/diu/stockpilot/domain/user/Farmer.java)
+
+**Class:** `Farmer`. **Method/member:** `Farmer`. Source excerpt starts at line 6:
+
+```java
+public final class Farmer extends Customer {
+    public Farmer(String id, String email, String name, AccountStatus status, String phone, String address) {
+        // super reuses parent identity/contact validation instead of duplicating fields.
+        super(id, email, name, status, phone, address);
+```
+
+- **How:** Farmer extends Customer, which extends User, reusing validated common identity.
+- **Why:** Only origin validation differs, not the meaning of ownership.
+- **Real business purpose:** Separate own-harvest and acquired-lot evidence.
+- **Simple viva explanation:** Farmer extends Customer, which extends User, reusing validated common identity.
+- **Relevant automated test:** [UserAndProductTest.farmerRequiresOwnHarvestEvidence](../../backend-java/src/test/java/bd/edu/diu/stockpilot/UserAndProductTest.java) (passed).
+- **Expected viva question:** What is inherited?
+- **Answer:** User identity/contact behavior; Farmer overrides its role and request validation.
+
+### 7. Abstraction
+
+**Syllabus reference:** Official; supplied course record / matching topic in the matrix. **Status:** implemented and verified by executed core tests. **CLO:** CLO2, CLO3.
+
+**Java source:** [backend-java/src/main/java/bd/edu/diu/stockpilot/domain/storage/StorageUnit.java](../../backend-java/src/main/java/bd/edu/diu/stockpilot/domain/storage/StorageUnit.java)
+
+**Class:** `StorageUnit`. **Method/member:** `isCompatible/additionalRate`. Source excerpt starts at line 27:
+
+```java
+    public abstract boolean isCompatible(Product product);
+    public abstract BigDecimal additionalRate(StorageRate rate);
+
+    protected boolean environmentMatches(Product product, boolean airflow) {
+```
+
+- **How:** StorageUnit declares required equipment operations without one universal implementation.
+- **Why:** Each storage mode must supply meaningful behavior.
+- **Real business purpose:** Use a shared allocation contract.
+- **Simple viva explanation:** StorageUnit declares required equipment operations without one universal implementation.
+- **Relevant automated test:** [StorageAndInventoryTest.frozenAndRefrigeratedUseConfiguredDistinctModes](../../backend-java/src/test/java/bd/edu/diu/stockpilot/StorageAndInventoryTest.java) (passed).
+- **Expected viva question:** Why abstract?
+- **Answer:** A generic unit cannot choose a real storage mode's compatibility and charges.
+
+### 8. Polymorphism
+
+**Syllabus reference:** Official; supplied course record / matching topic in the matrix. **Status:** implemented and verified by executed core tests. **CLO:** CLO3, CLO4.
+
+**Java source:** [backend-java/src/main/java/bd/edu/diu/stockpilot/demo/StoragePolymorphismDemo.java](../../backend-java/src/main/java/bd/edu/diu/stockpilot/demo/StoragePolymorphismDemo.java)
+
+**Class:** `StoragePolymorphismDemo`. **Method/member:** `main`. Source excerpt starts at line 27:
+
+```java
+        for (StorageUnit unit : units) {
+            StorageRate rate = new StorageRate(DemoData.id("rate-" + unit.getId()), unit.getId(), DemoData.START, BillingPeriod.DAILY,
+                    DemoData.number("0.50"), DemoData.number("0.20"), DemoData.number("0.10"));
+            // Array and runtime polymorphism: no switch duplicates subtype rules.
+```
+
+- **How:** A StorageUnit reference dispatches to its actual subtype.
+- **Why:** Avoid a switch that copies every equipment rule.
+- **Real business purpose:** Calculate applicable operating costs through one flow.
+- **Simple viva explanation:** A StorageUnit reference dispatches to its actual subtype.
+- **Relevant automated test:** [BillingAndInvoiceTest.subtypeOverridesSelectOnlyApplicableSurcharge](../../backend-java/src/test/java/bd/edu/diu/stockpilot/BillingAndInvoiceTest.java) (passed).
+- **Expected viva question:** What determines the method executed?
+- **Answer:** The object's concrete runtime class.
+
+### 9. Method overloading
+
+**Syllabus reference:** Official; supplied course record / matching topic in the matrix. **Status:** implemented and verified by executed core tests. **CLO:** CLO2, CLO4.
+
+**Java source:** [backend-java/src/main/java/bd/edu/diu/stockpilot/service/BillingService.java](../../backend-java/src/main/java/bd/edu/diu/stockpilot/service/BillingService.java)
+
+**Class:** `BillingService`. **Method/member:** `estimate`. Source excerpt starts at line 24:
+
+```java
+    public BigDecimal estimate(StorageBatch batch, Instant asOf) {
+        // Compile-time polymorphism: no extra handling fee is the explicit default.
+        return estimate(batch, asOf, BigDecimal.ZERO);
+    }
+```
+
+- **How:** Two estimate signatures share the same implementation with zero or explicit handling cost.
+- **Why:** Make the default explicit while retaining one formula.
+- **Real business purpose:** Provide clear cost estimates.
+- **Simple viva explanation:** Two estimate signatures share the same implementation with zero or explicit handling cost.
+- **Relevant automated test:** [BillingAndInvoiceTest.estimateOverloadsArePureAndExplicit](../../backend-java/src/test/java/bd/edu/diu/stockpilot/BillingAndInvoiceTest.java) (passed).
+- **Expected viva question:** Overloading versus overriding?
+- **Answer:** Overloads differ in parameters; overrides replace an inherited method.
+
+### 10. Method overriding
+
+**Syllabus reference:** Official; supplied course record / matching topic in the matrix. **Status:** implemented and verified by executed core tests. **CLO:** CLO3, CLO4.
+
+**Java source:** [backend-java/src/main/java/bd/edu/diu/stockpilot/domain/storage/ColdStorage.java](../../backend-java/src/main/java/bd/edu/diu/stockpilot/domain/storage/ColdStorage.java)
+
+**Class:** `ColdStorage`. **Method/member:** `additionalRate`. Source excerpt starts at line 19:
+
+```java
+    public BigDecimal additionalRate(StorageRate rate) {
+        // Overriding: this equipment selects its applicable operating-charge component.
+        return rate.getEnergyRate();
+    }
+```
+
+- **How:** ColdStorage overrides the abstract operating-component method to select energy.
+- **Why:** Frozen storage has an operating cost unlike general storage.
+- **Real business purpose:** Charge the appropriate component.
+- **Simple viva explanation:** ColdStorage overrides the abstract operating-component method to select energy.
+- **Relevant automated test:** [BillingAndInvoiceTest.subtypeOverridesSelectOnlyApplicableSurcharge](../../backend-java/src/test/java/bd/edu/diu/stockpilot/BillingAndInvoiceTest.java) (passed).
+- **Expected viva question:** What does @Override check?
+- **Answer:** The method implements or overrides an existing contract.
+
+### 11. Interfaces
+
+**Syllabus reference:** Official; supplied course record / matching topic in the matrix. **Status:** implemented and verified by executed core tests. **CLO:** CLO2, CLO3.
+
+**Java source:** [backend-java/src/main/java/bd/edu/diu/stockpilot/local/UnavailableAIProvider.java](../../backend-java/src/main/java/bd/edu/diu/stockpilot/local/UnavailableAIProvider.java)
+
+**Class:** `UnavailableAIProvider`. **Method/member:** `recommend`. Source excerpt starts at line 9:
+
+```java
+public final class UnavailableAIProvider implements AIProvider {
+    @Override
+    public AIRecommendation recommend(RecommendationContext context) {
+        Objects.requireNonNull(context);
+```
+
+- **How:** The local class implements AIProvider and returns explicit provider-unavailable advice.
+- **Why:** Keep the domain independent from provider SDKs.
+- **Real business purpose:** Handle unavailable AI honestly without changing stock.
+- **Simple viva explanation:** The local class implements AIProvider and returns explicit provider-unavailable advice.
+- **Relevant automated test:** [PortsAndFileTest.unavailableAiIsExplicitAndCannotMutateItsSnapshot](../../backend-java/src/test/java/bd/edu/diu/stockpilot/PortsAndFileTest.java) (passed).
+- **Expected viva question:** Is this Gemini?
+- **Answer:** No; it is an explicit disabled-provider fallback. Gemini is deferred.
+
+### 12. Scanner class
+
+**Syllabus reference:** Official; supplied course record / matching topic in the matrix. **Status:** implemented and verified by executed core tests. **CLO:** CLO2, CLO4.
+
+**Java source:** [backend-java/src/main/java/bd/edu/diu/stockpilot/demo/StorageConsoleDemo.java](../../backend-java/src/main/java/bd/edu/diu/stockpilot/demo/StorageConsoleDemo.java)
+
+**Class:** `StorageConsoleDemo`. **Method/member:** `readQuantity/main`. Source excerpt starts at line 30:
+
+```java
+        try (Scanner scanner = interactive ? new Scanner(System.in) : new Scanner("400\n")) {
+            BigDecimal quantity = readQuantity(scanner);
+            WithdrawalRequest request = data.withdrawal("console", quantity.toPlainString(), DemoData.day(3));
+            data.inventory.release(DemoData.id("console-release"), request, data.staff, DemoData.day(3));
+```
+
+- **How:** Scanner reads lines from interactive input or deterministic sample input.
+- **Why:** Demonstrate safe console interaction using real quantity rules.
+- **Real business purpose:** Collect a valid withdrawal quantity.
+- **Simple viva explanation:** Scanner reads lines from interactive input or deterministic sample input.
+- **Relevant automated test:** [PortsAndFileTest.scannerRejectsBadValuesAndReadsRealValidatedQuantity](../../backend-java/src/test/java/bd/edu/diu/stockpilot/PortsAndFileTest.java) (passed).
+- **Expected viva question:** Does reading input change stock?
+- **Answer:** No; only a later validated release changes stock.
+
+### 13. Math class
+
+**Syllabus reference:** Official; supplied course record / matching topic in the matrix. **Status:** implemented and verified by executed core tests. **CLO:** CLO2, CLO4.
+
+**Java source:** [backend-java/src/main/java/bd/edu/diu/stockpilot/demo/ForecastConsoleDemo.java](../../backend-java/src/main/java/bd/edu/diu/stockpilot/demo/ForecastConsoleDemo.java)
+
+**Class:** `ForecastConsoleDemo`. **Method/member:** `displayRelativeErrorPercent`. Source excerpt starts at line 20:
+
+```java
+        return Math.round(Math.abs(relative) * 10000.0) / 100.0;
+    }
+    public static void main(String[] args) throws IOException {
+        System.out.println("SYNTHETIC scenario and local file data; NOT live prices, AI or a production forecast");
+```
+
+- **How:** Math.abs and round format an approximate relative percentage.
+- **Why:** Separate approximate metrics from exact money.
+- **Real business purpose:** Display the difference between synthetic scenario and reference.
+- **Simple viva explanation:** Math.abs and round format an approximate relative percentage.
+- **Relevant automated test:** [DemoExecutionTest.scenarioDemoLabelsAllSyntheticResultsAndAiFailure](../../backend-java/src/test/java/bd/edu/diu/stockpilot/DemoExecutionTest.java) (passed).
+- **Expected viva question:** Why not use Math for BDT?
+- **Answer:** Money uses BigDecimal; only a nonmonetary display percentage uses double.
+
+### 14. String class
+
+**Syllabus reference:** Official; supplied course record / matching topic in the matrix. **Status:** implemented and verified by executed core tests. **CLO:** CLO2, CLO4.
+
+**Java source:** [backend-java/src/main/java/bd/edu/diu/stockpilot/util/CsvPriceReader.java](../../backend-java/src/main/java/bd/edu/diu/stockpilot/util/CsvPriceReader.java)
+
+**Class:** `CsvPriceReader`. **Method/member:** `normalizeMarketName`. Source excerpt starts at line 49:
+
+```java
+        return Checks.text(market, "Market").toLowerCase(Locale.ROOT);
+    }
+}
+
+```
+
+- **How:** strip and lowercase create a stable market comparison key.
+- **Why:** Whitespace/case differences should not break fixture matching.
+- **Real business purpose:** Select the requested local market records.
+- **Simple viva explanation:** strip and lowercase create a stable market comparison key.
+- **Relevant automated test:** [PortsAndFileTest.marketInterfaceReadsAndFiltersSyntheticLocalFile](../../backend-java/src/test/java/bd/edu/diu/stockpilot/PortsAndFileTest.java) (passed).
+- **Expected viva question:** Why Locale.ROOT?
+- **Answer:** Normalization should not depend on a machine's display locale.
+
+### 15. Arrays
+
+**Syllabus reference:** Official; supplied course record / matching topic in the matrix. **Status:** implemented and verified by executed core tests. **CLO:** CLO1, CLO3.
+
+**Java source:** [backend-java/src/main/java/bd/edu/diu/stockpilot/demo/StoragePolymorphismDemo.java](../../backend-java/src/main/java/bd/edu/diu/stockpilot/demo/StoragePolymorphismDemo.java)
+
+**Class:** `StoragePolymorphismDemo`. **Method/member:** `main`. Source excerpt starts at line 15:
+
+```java
+        StorageUnit[] units = {
+            new GeneralStorage(DemoData.id("general"), DemoData.number("2000"), DemoData.conditions("20", "25", false)),
+            new ColdStorage(DemoData.id("frozen"), DemoData.number("2000"), DemoData.conditions("-25", "-18", false)),
+            new RefrigeratedStorage(DemoData.id("chilled"), DemoData.number("2000"), DemoData.conditions("2", "8", false)),
+```
+
+- **How:** An array holds four actual storage subtype objects.
+- **Why:** Provide a compact equipment comparison.
+- **Real business purpose:** Inspect compatibility and charges across modes.
+- **Simple viva explanation:** An array holds four actual storage subtype objects.
+- **Relevant automated test:** [DemoExecutionTest.arrayDemoExecutesAllPolymorphicEquipment](../../backend-java/src/test/java/bd/edu/diu/stockpilot/DemoExecutionTest.java) (passed).
+- **Expected viva question:** Can an abstract type be the array element type?
+- **Answer:** Yes; the actual elements are concrete subclass objects.
+
+### 16. Basic Java I/O
+
+**Syllabus reference:** Official; supplied course record / matching topic in the matrix. **Status:** implemented and verified by executed core tests. **CLO:** CLO2, CLO4.
+
+**Java source:** [backend-java/src/main/java/bd/edu/diu/stockpilot/util/CsvPriceReader.java](../../backend-java/src/main/java/bd/edu/diu/stockpilot/util/CsvPriceReader.java)
+
+**Class:** `CsvPriceReader`. **Method/member:** `read`. Source excerpt starts at line 19:
+
+```java
+        try (BufferedReader reader = Files.newBufferedReader(file, StandardCharsets.UTF_8)) {
+            String header = reader.readLine();
+            if (!"date,productId,market,priceBdtPerKg,provenance".equals(header)) {
+                throw new IOException("Unexpected market fixture header");
+```
+
+- **How:** A UTF-8 reader validates a bounded local fixture file.
+- **Why:** Read repeatable inputs without live services.
+- **Real business purpose:** Provide labeled synthetic market observations.
+- **Simple viva explanation:** A UTF-8 reader validates a bounded local fixture file.
+- **Relevant automated test:** [PortsAndFileTest.marketInterfaceReadsAndFiltersSyntheticLocalFile](../../backend-java/src/test/java/bd/edu/diu/stockpilot/PortsAndFileTest.java) (passed).
+- **Expected viva question:** What closes the reader if parsing fails?
+- **Answer:** Try-with-resources closes it automatically.
+
+### 17. Type casting
+
+**Syllabus reference:** Official; supplied course record / matching topic in the matrix. **Status:** implemented and verified by executed core tests. **CLO:** CLO2, CLO3.
+
+**Java source:** [backend-java/src/main/java/bd/edu/diu/stockpilot/demo/StoragePolymorphismDemo.java](../../backend-java/src/main/java/bd/edu/diu/stockpilot/demo/StoragePolymorphismDemo.java)
+
+**Class:** `StoragePolymorphismDemo`. **Method/member:** `main`. Source excerpt starts at line 34:
+
+```java
+            if (unit instanceof ColdStorage) {
+                // Safe cast for console inspection only; allocation relies on polymorphism.
+                ColdStorage frozen = (ColdStorage) unit;
+                System.out.println("Configured frozen maximum C: " + frozen.getConditions().getMaximumCelsius());
+```
+
+- **How:** The console checks instanceof before an explicit downcast.
+- **Why:** Inspect an equipment-specific case without unsafe assumptions.
+- **Real business purpose:** Show the configured frozen profile; rules still use polymorphism.
+- **Simple viva explanation:** The console checks instanceof before an explicit downcast.
+- **Relevant automated test:** [DemoExecutionTest.arrayDemoExecutesAllPolymorphicEquipment](../../backend-java/src/test/java/bd/edu/diu/stockpilot/DemoExecutionTest.java) (passed).
+- **Expected viva question:** Should authorization depend on this cast?
+- **Answer:** No; capabilities and resource checks are separate.
+
+### 18. Super keyword
+
+**Syllabus reference:** Official; supplied course record / matching topic in the matrix. **Status:** implemented and verified by executed core tests. **CLO:** CLO3.
+
+**Java source:** [backend-java/src/main/java/bd/edu/diu/stockpilot/domain/user/Farmer.java](../../backend-java/src/main/java/bd/edu/diu/stockpilot/domain/user/Farmer.java)
+
+**Class:** `Farmer`. **Method/member:** `Farmer`. Source excerpt starts at line 9:
+
+```java
+        super(id, email, name, status, phone, address);
+    }
+    @Override
+    public Role getRole() { return Role.FARMER; }
+```
+
+- **How:** The subclass constructor invokes parent validation.
+- **Why:** Reuse common invariant initialization without duplicate fields.
+- **Real business purpose:** Construct valid customer identities.
+- **Simple viva explanation:** The subclass constructor invokes parent validation.
+- **Relevant automated test:** [UserAndProductTest.validFarmerAndTraderHaveDistinctRoles](../../backend-java/src/test/java/bd/edu/diu/stockpilot/UserAndProductTest.java) (passed).
+- **Expected viva question:** Does super create another independent user?
+- **Answer:** No; it initializes the parent portion of the same object.
+
+### 19. Association
+
+**Syllabus reference:** Official; supplied course record / matching topic in the matrix. **Status:** implemented and verified by executed core tests. **CLO:** CLO1, CLO4.
+
+**Java source:** [backend-java/src/main/java/bd/edu/diu/stockpilot/domain/storage/StorageBatch.java](../../backend-java/src/main/java/bd/edu/diu/stockpilot/domain/storage/StorageBatch.java)
+
+**Class:** `StorageBatch`. **Method/member:** `getOwner`. Source excerpt starts at line 141:
+
+```java
+    public Customer getOwner() { return deposit.getRequest().getOwner(); }
+    public Product getProduct() { return deposit.getRequest().getProduct(); }
+    public Warehouse getWarehouse() { return deposit.getRequest().getWarehouse(); }
+    public BigDecimal getRemainingKg() { return remainingKg; }
+```
+
+- **How:** getOwner follows deposit to its request's Customer.
+- **Why:** Do not confuse product ownership with storage-service ownership.
+- **Real business purpose:** Keep identical products from different owners separate.
+- **Simple viva explanation:** getOwner follows deposit to its request's Customer.
+- **Relevant automated test:** [StorageAndInventoryTest.sameProductForTwoCustomersKeepsSeparateOwnedBatches](../../backend-java/src/test/java/bd/edu/diu/stockpilot/StorageAndInventoryTest.java) (passed).
+- **Expected viva question:** Who owns the stored goods?
+- **Answer:** The request's farmer/trader, never the warehouse operator.
+
+### 20. Aggregation
+
+**Syllabus reference:** Official; supplied course record / matching topic in the matrix. **Status:** implemented and verified by executed core tests. **CLO:** CLO1, CLO4.
+
+**Java source:** [backend-java/src/main/java/bd/edu/diu/stockpilot/domain/storage/Warehouse.java](../../backend-java/src/main/java/bd/edu/diu/stockpilot/domain/storage/Warehouse.java)
+
+**Class:** `Warehouse`. **Method/member:** `attachUnit/detachEmptyUnit`. Source excerpt starts at line 41:
+
+```java
+        unit.attachTo(this);
+        units.add(unit);
+    }
+    public synchronized StorageUnit detachEmptyUnit(String unitId) {
+```
+
+- **How:** Warehouse attaches an existing unit and can detach it when empty.
+- **Why:** Equipment identity outlives facility assignment.
+- **Real business purpose:** Reassign empty infrastructure without deleting it.
+- **Simple viva explanation:** Warehouse attaches an existing unit and can detach it when empty.
+- **Relevant automated test:** [StorageAndInventoryTest.aggregationPreservesDetachedUnitAndBlocksOccupiedDetach](../../backend-java/src/test/java/bd/edu/diu/stockpilot/StorageAndInventoryTest.java) (passed).
+- **Expected viva question:** What survives detachment?
+- **Answer:** The same unit object, its identity and retained history.
+
+### 21. Composition
+
+**Syllabus reference:** Official; supplied course record / matching topic in the matrix. **Status:** implemented and verified by executed core tests. **CLO:** CLO1, CLO4.
+
+**Java source:** [backend-java/src/main/java/bd/edu/diu/stockpilot/domain/billing/InvoiceItem.java](../../backend-java/src/main/java/bd/edu/diu/stockpilot/domain/billing/InvoiceItem.java)
+
+**Class:** `InvoiceItem`. **Method/member:** `InvoiceItem`. Source excerpt starts at line 12:
+
+```java
+    InvoiceItem(String id, String invoiceId, String description, BigDecimal amount, StorageCharge charge) {
+        this.id = id;
+        this.invoiceId = invoiceId;
+        this.description = description;
+```
+
+- **How:** Only the billing package can construct items; Invoice owns creation/removal and returns immutable lists.
+- **Why:** Items cannot be independently shared or reparented.
+- **Real business purpose:** Preserve invoice-line ownership and prevent duplicate charges.
+- **Simple viva explanation:** Only the billing package can construct items; Invoice owns creation/removal and returns immutable lists.
+- **Relevant automated test:** [BillingAndInvoiceTest.sameChargeCannotBelongToTwoInvoices](../../backend-java/src/test/java/bd/edu/diu/stockpilot/BillingAndInvoiceTest.java) (passed).
+- **Expected viva question:** Does composition mean delete paid invoices?
+- **Answer:** No; only draft items can be removed. Issued history is retained.
+
+### 22. Dependency
+
+**Syllabus reference:** Official; supplied course record / matching topic in the matrix. **Status:** implemented and verified by executed core tests. **CLO:** CLO1, CLO4.
+
+**Java source:** [backend-java/src/main/java/bd/edu/diu/stockpilot/service/ProfitAnalysisService.java](../../backend-java/src/main/java/bd/edu/diu/stockpilot/service/ProfitAnalysisService.java)
+
+**Class:** `ProfitAnalysisService`. **Method/member:** `scenario/analyze`. Source excerpt starts at line 20:
+
+```java
+        // Dependency: a forecast is used during this call, not stored or owned by this service.
+        if (!forecast.getProductId().equals(batch.getProduct().getId()) || batch.getRemainingKg().signum() == 0
+                || forecast.getTargetDate().isAfter(batch.getExpiresOn())) {
+            throw new IllegalArgumentException("Scenario needs matching product, remaining stock and target within shelf life");
+```
+
+- **How:** The analysis call uses a PriceForecast parameter without retaining it.
+- **Why:** Use forecast facts without owning their lifetime.
+- **Real business purpose:** Compute a deterministic labeled financial scenario.
+- **Simple viva explanation:** The analysis call uses a PriceForecast parameter without retaining it.
+- **Relevant automated test:** [SalesAndProfitTest.forecastDependencyIsASeparatedSyntheticScenario](../../backend-java/src/test/java/bd/edu/diu/stockpilot/SalesAndProfitTest.java) (passed).
+- **Expected viva question:** Does the service store a forecast field?
+- **Answer:** No; it uses the supplied immutable forecast during the call.
+
+### 23. Exception handling
+
+**Syllabus reference:** Official; supplied course record / matching topic in the matrix. **Status:** implemented and verified by executed core tests. **CLO:** CLO2, CLO4.
+
+**Java source:** [backend-java/src/main/java/bd/edu/diu/stockpilot/demo/ExceptionAndFileDemo.java](../../backend-java/src/main/java/bd/edu/diu/stockpilot/demo/ExceptionAndFileDemo.java)
+
+**Class:** `ExceptionAndFileDemo`. **Method/member:** `main`. Source excerpt starts at line 17:
+
+```java
+        } catch (InsufficientStockException error) {
+            message = "Expected rejection: " + error.getMessage() + "; remaining kg=" + data.batch.getRemainingKg();
+            System.out.println(message);
+        } finally {
+```
+
+- **How:** The console catches a specific domain failure, explains it, and reports completion in finally.
+- **Why:** Failures should remain understandable and visible.
+- **Real business purpose:** Reject excessive withdrawals without corrupting inventory.
+- **Simple viva explanation:** The console catches a specific domain failure, explains it, and reports completion in finally.
+- **Relevant automated test:** [DemoExecutionTest.exceptionDemoPreservesStockAndPerformsRealFileIo](../../backend-java/src/test/java/bd/edu/diu/stockpilot/DemoExecutionTest.java) (passed).
+- **Expected viva question:** Why catch a specific exception?
+- **Answer:** It distinguishes an expected stock failure from unrelated defects.
+
+### 24. UML class modeling
+
+**Syllabus reference:** Official; supplied course record / matching topic in the matrix. **Status:** implemented and verified by executed core tests. **CLO:** CLO1.
+
+**Java source:** [backend-java/src/main/java/bd/edu/diu/stockpilot/domain/user/User.java](../../backend-java/src/main/java/bd/edu/diu/stockpilot/domain/user/User.java)
+
+**Class:** `User`. **Method/member:** `User/getRole/canPerform`. Source excerpt starts at line 9:
+
+```java
+public abstract class User {
+    private final String id;
+    private final String email;
+    private String displayName;
+```
+
+- **How:** Canonical UML records actual members, visibility and hierarchy from Java source.
+- **Why:** Make collaborations explainable to the teacher.
+- **Real business purpose:** Document how roles and inventory objects interact.
+- **Simple viva explanation:** Canonical UML records actual members, visibility and hierarchy from Java source.
+- **Relevant automated test:** [UserAndProductTest.staffManagerAndAdminCapabilitiesDiffer](../../backend-java/src/test/java/bd/edu/diu/stockpilot/UserAndProductTest.java) (passed).
+- **Expected viva question:** What does a hollow triangle show?
+- **Answer:** Generalization toward the superclass, or dashed realization toward an interface.
+
+### 25. UML to Java code conversion
+
+**Syllabus reference:** Official; supplied course record / matching topic in the matrix. **Status:** implemented and verified by executed core tests. **CLO:** CLO1, CLO2, CLO3.
+
+**Java source:** [backend-java/src/main/java/bd/edu/diu/stockpilot/domain/storage/GeneralStorage.java](../../backend-java/src/main/java/bd/edu/diu/stockpilot/domain/storage/GeneralStorage.java)
+
+**Class:** `GeneralStorage`. **Method/member:** `isCompatible/additionalRate`. Source excerpt starts at line 8:
+
+```java
+public final class GeneralStorage extends StorageUnit {
+    public GeneralStorage(String id, BigDecimal capacityKg, StorageConditions conditions) {
+        super(id, capacityKg, conditions);
+        if (conditions.hasAirflow() != false) { throw new IllegalArgumentException("Airflow configuration does not match storage mode"); }
+```
+
+- **How:** The approved abstract storage model is translated into explicit extends and overridden methods.
+- **Why:** Keep the implemented design traceable to UML.
+- **Real business purpose:** Preserve equipment-specific behavior in readable Java.
+- **Simple viva explanation:** The approved abstract storage model is translated into explicit extends and overridden methods.
+- **Relevant automated test:** [BillingAndInvoiceTest.subtypeOverridesSelectOnlyApplicableSurcharge](../../backend-java/src/test/java/bd/edu/diu/stockpilot/BillingAndInvoiceTest.java) (passed).
+- **Expected viva question:** How is conversion checked?
+- **Answer:** Source inheritance/methods are compared with UML, then behavior is tested.
+
+### 26. Constructor overloading
+
+**Syllabus reference:** Related; supplied course record / matching topic in the matrix. **Status:** implemented and verified by executed core tests. **CLO:** CLO2, CLO4.
+
+**Java source:** [backend-java/src/main/java/bd/edu/diu/stockpilot/domain/billing/StorageRate.java](../../backend-java/src/main/java/bd/edu/diu/stockpilot/domain/billing/StorageRate.java)
+
+**Class:** `StorageRate`. **Method/member:** `StorageRate`. Source excerpt starts at line 23:
+
+```java
+        this(id, unitId, from, period, base, energy, ventilation, "BDT");
+    }
+    public StorageRate(String id, String unitId, Instant from, BillingPeriod period,
+                       BigDecimal base, BigDecimal energy, BigDecimal ventilation, String currency) {
+```
+
+- **How:** The default BDT constructor delegates to the explicit currency constructor.
+- **Why:** One path validates both creation forms.
+- **Real business purpose:** Make initial-currency defaults clear.
+- **Simple viva explanation:** The default BDT constructor delegates to the explicit currency constructor.
+- **Relevant automated test:** [BillingAndInvoiceTest.constructorOverloadsProduceEquivalentBdtTerms](../../backend-java/src/test/java/bd/edu/diu/stockpilot/BillingAndInvoiceTest.java) (passed).
+- **Expected viva question:** Does this duplicate validation?
+- **Answer:** No; this delegates to the full constructor.
+
+### 27. Abstract classes and abstract methods
+
+**Syllabus reference:** Related; supplied course record / matching topic in the matrix. **Status:** implemented and verified by executed core tests. **CLO:** CLO3.
+
+**Java source:** [backend-java/src/main/java/bd/edu/diu/stockpilot/domain/user/Customer.java](../../backend-java/src/main/java/bd/edu/diu/stockpilot/domain/user/Customer.java)
+
+**Class:** `Customer`. **Method/member:** `validateStorageRequest`. Source excerpt starts at line 29:
+
+```java
+    public abstract void validateStorageRequest(StorageRequest request);
+    public String getPhone() { return phone; }
+    public String getAddress() { return address; }
+}
+```
+
+- **How:** Customer shares profile behavior but requires concrete origin validation.
+- **Why:** A generic customer cannot choose farmer/trader evidence.
+- **Real business purpose:** Avoid meaningless customer instances.
+- **Simple viva explanation:** Customer shares profile behavior but requires concrete origin validation.
+- **Relevant automated test:** [UserAndProductTest.traderRequiresSupplierLotInsteadOfHarvest](../../backend-java/src/test/java/bd/edu/diu/stockpilot/UserAndProductTest.java) (passed).
+- **Expected viva question:** Can Customer be instantiated?
+- **Answer:** No; instantiate Farmer or Trader.
+
+### 28. Compile-time polymorphism
+
+**Syllabus reference:** Related; supplied course record / matching topic in the matrix. **Status:** implemented and verified by executed core tests. **CLO:** CLO2, CLO4.
+
+**Java source:** [backend-java/src/main/java/bd/edu/diu/stockpilot/service/BillingService.java](../../backend-java/src/main/java/bd/edu/diu/stockpilot/service/BillingService.java)
+
+**Class:** `BillingService`. **Method/member:** `estimate`. Source excerpt starts at line 26:
+
+```java
+        return estimate(batch, asOf, BigDecimal.ZERO);
+    }
+    public BigDecimal estimate(StorageBatch batch, Instant asOf, BigDecimal handlingCost) {
+        Checks.instant(asOf);
+```
+
+- **How:** The compiler selects an overload from the argument list.
+- **Why:** Make optional handling cost explicit.
+- **Real business purpose:** Offer readable cost-estimate calls.
+- **Simple viva explanation:** The compiler selects an overload from the argument list.
+- **Relevant automated test:** [BillingAndInvoiceTest.estimateOverloadsArePureAndExplicit](../../backend-java/src/test/java/bd/edu/diu/stockpilot/BillingAndInvoiceTest.java) (passed).
+- **Expected viva question:** What selects an overload?
+- **Answer:** The compile-time parameter types and argument count.
+
+### 29. Runtime polymorphism
+
+**Syllabus reference:** Related; supplied course record / matching topic in the matrix. **Status:** implemented and verified by executed core tests. **CLO:** CLO3, CLO4.
+
+**Java source:** [backend-java/src/main/java/bd/edu/diu/stockpilot/domain/storage/StorageUnit.java](../../backend-java/src/main/java/bd/edu/diu/stockpilot/domain/storage/StorageUnit.java)
+
+**Class:** `StorageUnit`. **Method/member:** `effectiveRate`. Source excerpt starts at line 43:
+
+```java
+        return rate.getBaseRate().add(additionalRate(rate));
+    }
+
+    public synchronized void registerRate(StorageRate rate) {
+```
+
+- **How:** additionalRate dispatches to the concrete unit.
+- **Why:** Keep shared financial arithmetic independent of mode selection.
+- **Real business purpose:** Use correct energy or ventilation charges.
+- **Simple viva explanation:** additionalRate dispatches to the concrete unit.
+- **Relevant automated test:** [BillingAndInvoiceTest.subtypeOverridesSelectOnlyApplicableSurcharge](../../backend-java/src/test/java/bd/edu/diu/stockpilot/BillingAndInvoiceTest.java) (passed).
+- **Expected viva question:** Is this a large switch?
+- **Answer:** No; each concrete unit overrides its own behavior.
+
+### 30. Access modifiers
+
+**Syllabus reference:** Related; supplied course record / matching topic in the matrix. **Status:** implemented and verified by executed core tests. **CLO:** CLO2, CLO4.
+
+**Java source:** [backend-java/src/main/java/bd/edu/diu/stockpilot/domain/storage/StorageBatch.java](../../backend-java/src/main/java/bd/edu/diu/stockpilot/domain/storage/StorageBatch.java)
+
+**Class:** `StorageBatch`. **Method/member:** `StorageBatch/getRemainingKg`. Source excerpt starts at line 21:
+
+```java
+    private BigDecimal remainingKg;
+    private BigDecimal remainingInitialCost;
+    private BigDecimal remainingStorageCost = new BigDecimal("0.00");
+    private Instant billedUntil;
+```
+
+- **How:** Private balance and package-level batch construction restrict mutation.
+- **Why:** Allocation and validation must precede usable inventory.
+- **Real business purpose:** Prevent unallocated or freely editable batches.
+- **Simple viva explanation:** Private balance and package-level batch construction restrict mutation.
+- **Relevant automated test:** [StorageAndInventoryTest.excessiveReleaseHasNoPartialChargeOrStockEffects](../../backend-java/src/test/java/bd/edu/diu/stockpilot/StorageAndInventoryTest.java) (passed).
+- **Expected viva question:** Why is the batch constructor not public?
+- **Answer:** A unit creates it only after compatibility and capacity checks.
+
+### 31. This keyword
+
+**Syllabus reference:** Related; supplied course record / matching topic in the matrix. **Status:** implemented and verified by executed core tests. **CLO:** CLO2, CLO4.
+
+**Java source:** [backend-java/src/main/java/bd/edu/diu/stockpilot/domain/billing/StorageRate.java](../../backend-java/src/main/java/bd/edu/diu/stockpilot/domain/billing/StorageRate.java)
+
+**Class:** `StorageRate`. **Method/member:** `StorageRate`. Source excerpt starts at line 27:
+
+```java
+        this.id = Checks.id(id);
+        this.unitId = Checks.id(unitId);
+        this.effectiveFrom = Checks.instant(from);
+        this.period = Objects.requireNonNull(period);
+```
+
+- **How:** this assigns instance fields and delegates the default constructor.
+- **Why:** Distinguish parameters from state and share validation.
+- **Real business purpose:** Build correct immutable rate snapshots.
+- **Simple viva explanation:** this assigns instance fields and delegates the default constructor.
+- **Relevant automated test:** [BillingAndInvoiceTest.constructorOverloadsProduceEquivalentBdtTerms](../../backend-java/src/test/java/bd/edu/diu/stockpilot/BillingAndInvoiceTest.java) (passed).
+- **Expected viva question:** What does this(...) mean?
+- **Answer:** Call another constructor on the same object.
+
+### 32. Try, catch, finally, throw, and throws
+
+**Syllabus reference:** Related; supplied course record / matching topic in the matrix. **Status:** implemented and verified by executed core tests. **CLO:** CLO2, CLO4.
+
+**Java source:** [backend-java/src/main/java/bd/edu/diu/stockpilot/demo/ExceptionAndFileDemo.java](../../backend-java/src/main/java/bd/edu/diu/stockpilot/demo/ExceptionAndFileDemo.java)
+
+**Class:** `ExceptionAndFileDemo`. **Method/member:** `main`. Source excerpt starts at line 10:
+
+```java
+    public static void main(String[] args) throws IOException {
+        System.out.println("SYNTHETIC ExceptionAndFileDemo");
+        DemoData data = new DemoData();
+        String message;
+```
+
+- **How:** Demo handles stock errors with try/catch/finally; domain throws; file I/O declares throws IOException.
+- **Why:** Separate expected business failures from checked file failures.
+- **Real business purpose:** Explain rejection and propagate unexpected I/O failure.
+- **Simple viva explanation:** Demo handles stock errors with try/catch/finally; domain throws; file I/O declares throws IOException.
+- **Relevant automated test:** [DemoExecutionTest.exceptionDemoPreservesStockAndPerformsRealFileIo](../../backend-java/src/test/java/bd/edu/diu/stockpilot/DemoExecutionTest.java) (passed).
+- **Expected viva question:** Why not catch generic Exception?
+- **Answer:** That would hide unrelated programming and I/O errors.
+
+### 33. Custom exceptions using inheritance
+
+**Syllabus reference:** Related; supplied course record / matching topic in the matrix. **Status:** implemented and verified by executed core tests. **CLO:** CLO3, CLO4.
+
+**Java source:** [backend-java/src/main/java/bd/edu/diu/stockpilot/domain/exception/InsufficientStockException.java](../../backend-java/src/main/java/bd/edu/diu/stockpilot/domain/exception/InsufficientStockException.java)
+
+**Class:** `InsufficientStockException`. **Method/member:** `InsufficientStockException`. Source excerpt starts at line 4:
+
+```java
+public final class InsufficientStockException extends StockPilotException {
+    public InsufficientStockException(String message) { super(message); }
+}
+
+```
+
+- **How:** Specific domain exception extends the shared runtime-exception family and calls super(message).
+- **Why:** Express a useful business failure type.
+- **Real business purpose:** Tell callers why a release cannot proceed.
+- **Simple viva explanation:** Specific domain exception extends the shared runtime-exception family and calls super(message).
+- **Relevant automated test:** [StorageAndInventoryTest.excessiveReleaseHasNoPartialChargeOrStockEffects](../../backend-java/src/test/java/bd/edu/diu/stockpilot/StorageAndInventoryTest.java) (passed).
+- **Expected viva question:** Why a custom exception?
+- **Answer:** Insufficient stock is more meaningful than a generic failure.
+
+### 34. Collections
+
+**Syllabus reference:** Supplementary; supplied course record / matching topic in the matrix. **Status:** implemented and verified by executed core tests. **CLO:** CLO2, CLO4.
+
+**Java source:** [backend-java/src/main/java/bd/edu/diu/stockpilot/domain/billing/Invoice.java](../../backend-java/src/main/java/bd/edu/diu/stockpilot/domain/billing/Invoice.java)
+
+**Class:** `Invoice`. **Method/member:** `getItems`. Source excerpt starts at line 113:
+
+```java
+    public List<InvoiceItem> getItems() { return List.copyOf(items); }
+    public List<InvoicePayment> getPayments() { return List.copyOf(payments); }
+}
+
+```
+
+- **How:** Lists retain owned items and expose immutable copies.
+- **Why:** Callers cannot mutate internal aggregate collections.
+- **Real business purpose:** Protect invoice contents.
+- **Simple viva explanation:** Lists retain owned items and expose immutable copies.
+- **Relevant automated test:** [BillingAndInvoiceTest.invoiceCompositionAndPaymentBalancesAreControlled](../../backend-java/src/test/java/bd/edu/diu/stockpilot/BillingAndInvoiceTest.java) (passed).
+- **Expected viva question:** Why use this feature here?
+- **Answer:** Callers cannot mutate internal aggregate collections.
+
+### 35. Generics
+
+**Syllabus reference:** Supplementary; supplied course record / matching topic in the matrix. **Status:** implemented and verified by executed core tests. **CLO:** CLO2, CLO4.
+
+**Java source:** [backend-java/src/main/java/bd/edu/diu/stockpilot/domain/storage/StorageUnit.java](../../backend-java/src/main/java/bd/edu/diu/stockpilot/domain/storage/StorageUnit.java)
+
+**Class:** `StorageUnit`. **Method/member:** `batches/getBatches`. Source excerpt starts at line 17:
+
+```java
+    private final List<StorageBatch> batches = new ArrayList<>();
+    private final List<StorageRate> rates = new ArrayList<>();
+
+    protected StorageUnit(String id, BigDecimal capacityKg, StorageConditions conditions) {
+```
+
+- **How:** List<StorageBatch> gives compile-time element type safety.
+- **Why:** Avoid casts and mixed record types in inventory.
+- **Real business purpose:** Keep the unit's occupancy inputs typed.
+- **Simple viva explanation:** List<StorageBatch> gives compile-time element type safety.
+- **Relevant automated test:** [StorageAndInventoryTest.validDepositPreservesOwnerAndUsesCapacity](../../backend-java/src/test/java/bd/edu/diu/stockpilot/StorageAndInventoryTest.java) (passed).
+- **Expected viva question:** Why use this feature here?
+- **Answer:** Avoid casts and mixed record types in inventory.
+
+### 36. Enums
+
+**Syllabus reference:** Supplementary; supplied course record / matching topic in the matrix. **Status:** implemented and verified by executed core tests. **CLO:** CLO2, CLO4.
+
+**Java source:** [backend-java/src/main/java/bd/edu/diu/stockpilot/domain/enums/BillingPeriod.java](../../backend-java/src/main/java/bd/edu/diu/stockpilot/domain/enums/BillingPeriod.java)
+
+**Class:** `BillingPeriod`. **Method/member:** `BillingPeriod/getSeconds`. Source excerpt starts at line 4:
+
+```java
+    DAILY(86400), MONTHLY_30_DAY(2592000);
+    private final long seconds;
+    BillingPeriod(long seconds) { this.seconds = seconds; }
+    public long getSeconds() { return seconds; }
+```
+
+- **How:** Named periods carry the exact approved duration seconds.
+- **Why:** Avoid ambiguous period strings and month-length guesses.
+- **Real business purpose:** Calculate reproducible billing.
+- **Simple viva explanation:** Named periods carry the exact approved duration seconds.
+- **Relevant automated test:** [BillingAndInvoiceTest.monthlyMeansThirtyElapsedDays](../../backend-java/src/test/java/bd/edu/diu/stockpilot/BillingAndInvoiceTest.java) (passed).
+- **Expected viva question:** Why use this feature here?
+- **Answer:** Avoid ambiguous period strings and month-length guesses.
+
+### 37. Static
+
+**Syllabus reference:** Supplementary; supplied course record / matching topic in the matrix. **Status:** implemented and verified by executed core tests. **CLO:** CLO2, CLO4.
+
+**Java source:** [backend-java/src/main/java/bd/edu/diu/stockpilot/util/DecimalCodec.java](../../backend-java/src/main/java/bd/edu/diu/stockpilot/util/DecimalCodec.java)
+
+**Class:** `DecimalCodec`. **Method/member:** `toPaisa`. Source excerpt starts at line 13:
+
+```java
+    public static long toPaisa(BigDecimal bdt) {
+        return Checks.money(bdt).movePointRight(2).longValueExact();
+    }
+    public static long toRateMicros(BigDecimal rate) {
+```
+
+- **How:** A pure stateless conversion can be called without a service instance.
+- **Why:** There is no per-object conversion state.
+- **Real business purpose:** Encode money exactly without database access.
+- **Simple viva explanation:** A pure stateless conversion can be called without a service instance.
+- **Relevant automated test:** [UserAndProductTest.quantitiesAndPersistenceConversionsAreExact](../../backend-java/src/test/java/bd/edu/diu/stockpilot/UserAndProductTest.java) (passed).
+- **Expected viva question:** Why use this feature here?
+- **Answer:** There is no per-object conversion state.
+
+### 38. Final
+
+**Syllabus reference:** Supplementary; supplied course record / matching topic in the matrix. **Status:** implemented and verified by executed core tests. **CLO:** CLO2, CLO4.
+
+**Java source:** [backend-java/src/main/java/bd/edu/diu/stockpilot/domain/billing/StorageRate.java](../../backend-java/src/main/java/bd/edu/diu/stockpilot/domain/billing/StorageRate.java)
+
+**Class:** `StorageRate`. **Method/member:** `rate fields`. Source excerpt starts at line 15:
+
+```java
+    private final BigDecimal baseRate;
+    private final BigDecimal energyRate;
+    private final BigDecimal ventilationRate;
+    private final String currency;
+```
+
+- **How:** Final fields and no setters keep accepted rate terms immutable.
+- **Why:** Later rate changes must not alter existing charges.
+- **Real business purpose:** Preserve billing history.
+- **Simple viva explanation:** Final fields and no setters keep accepted rate terms immutable.
+- **Relevant automated test:** [BillingAndInvoiceTest.rateChangesAffectNewIntakesNotOldSnapshot](../../backend-java/src/test/java/bd/edu/diu/stockpilot/BillingAndInvoiceTest.java) (passed).
+- **Expected viva question:** Why use this feature here?
+- **Answer:** Later rate changes must not alter existing charges.
+
+## CLO evidence and final limits
+
+| CLO | Verified core evidence |
+| --- | --- |
+| CLO1 | Real class catalog, exact member visibility, owner/batch association, unit aggregation and invoice composition |
+| CLO2 | Explicit readable Java, validated constructors, meaningful exceptions, actual Scanner/array/String/Math/file examples |
+| CLO3 | User/storage inheritance, super, overridden methods, runtime subtype dispatch and three interface implementations |
+| CLO4 | Capacity/stock invariants, rate-snapshot interval billing, release-linked sales and deterministic profit tests |
+
+No production security, database transaction, live market, baseline statistical forecasting, LLM or Swing capability is claimed. [UML](UML_CLASS_DIAGRAM.md), [class catalog](JAVA_CLASS_EXPLANATION.md), [business explanations](BUSINESS_LOGIC_EXPLANATION.md), [viva](VIVA_QUESTIONS_AND_ANSWERS.md) and [presentation guide](PRESENTATION_GUIDE.md) describe the same implemented core.

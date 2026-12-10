@@ -1,0 +1,62 @@
+# Secrets and local environment (retain the public example)
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+secrets/
+
+# Java / Maven outputs and local wrapper downloads
+**/target/
+*.class
+*.jar
+*.war
+*.ear
+!**/.mvn/wrapper/maven-wrapper.jar
+
+# Frontend dependency, build, test, and cache outputs
+**/.maven/
+backend-java/.mvn/wrapper/source/
+backend-java/.mvn/wrapper/*.zip
+**/node_modules/
+**/dist/
+**/build/
+**/coverage/
+**/.vite/
+**/.cache/
+*.tsbuildinfo
+
+# SQLite runtime state and backups
+*.db
+*.db-*
+*.sqlite
+*.sqlite-*
+*.sqlite3
+*.sqlite3-*
+database/backups/
+*.bak
+
+# Dataset contents are opt-in; keep structure and dataset documentation
+datasets/**/*
+!datasets/**/
+!datasets/**/.gitkeep
+!datasets/**/*.md
+
+# Runtime logs, reports, and scratch files
+*.log
+logs/
+tmp/
+temp/
+
+# Editor and operating system files
+.idea/
+.vscode/
+*.iml
+.DS_Store
+Thumbs.db
+Desktop.ini
+*.swp
+*.swo
+
+# Keep source-controlled lockfiles, Maven wrapper scripts/properties,
+# migration SQL, configuration examples, and .gitkeep placeholders.

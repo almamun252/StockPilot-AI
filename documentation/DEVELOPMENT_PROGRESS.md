@@ -1,0 +1,109 @@
+# Development progress
+
+Last updated: **2026-12-10 (Asia/Dhaka)**.
+
+## Current state
+
+**Phase 04: incomplete.** Account REST/security/JDBC source and server packaging are implemented. All 78 unchanged original tests plus seven account unit tests pass; five core demos compile/run without a framework or JDBC classpath. Windows Code Integrity blocks the SQLite native DLL before database-backed startup. Full integration acceptance remains pending; Phase 05 has not started. Earlier entries preserve dated phase history.
+
+## Environment inspection
+
+The authorized project directory was empty, including hidden entries. No applicable `AGENTS.md` was found in the project or inspected ancestor paths. `git rev-parse --show-toplevel` and `git status --short` initially reported that the directory was not a repository. A fresh local repository was initialized on `main`; there was no existing history to modify. No commit, remote, or push was created.
+
+| Check | Observed result |
+| --- | --- |
+| `java -version` | Microsoft OpenJDK 25.0.4.1 LTS (build 25.0.4.1+1-LTS) |
+| `javac -version` | 25.0.4.1 |
+| `mvn -version` / command lookup | Not found on PATH |
+| `node --version` | v26.13.0 |
+| `npm --version` | 11.20.0 |
+| `git --version` | 2.55.0.windows.3 |
+| `JAVA_HOME` | `C:\Program Files\Microsoft\jdk-25.0.4.101-hotspot` |
+
+Standard JDK roots inspected: `C:\Program Files\Microsoft`, `C:\Program Files\Java`, and `C:\Program Files\Eclipse Adoptium`. Only the Microsoft Java 25 installation was found. This is not an exhaustive disk search: Maven or Java 21 could exist elsewhere without being configured. No global tool configuration was changed.
+
+## Phase 01 checklist
+
+- [x] Inspect the existing project directory and applicable ancestor instructions.
+- [x] Check Java, javac, Maven, Node.js, npm, and Git; report versions and missing setup.
+- [x] Check Git repository status and initialize only because no repository existed.
+- [x] Create separate backend, frontend, database, datasets, documentation, and scripts directories.
+- [x] Create permanent project instructions in `AGENTS.md`.
+- [x] Create README and all six required documentation files.
+- [x] Create `.gitignore` and placeholder-only `.env.example`.
+- [x] Document proposed boundaries, compatibility findings, risks, and unresolved decisions.
+- [x] Review deliverables for required content, valid relative links, placeholder-only configuration, Git ignore behavior, and Phase 01 scope.
+- [x] Report completion and stop at the Phase 02 approval gate.
+
+## Deliverables and review
+
+`README.md` provides orientation, environment findings, directory tree, and documentation links. `PROJECT_OVERVIEW.md` defines goals/users/workflows. `REQUIREMENTS.md` covers all fifteen modules, integrity and AI constraints, planned acceptance scenarios, and pending inputs. `DEVELOPMENT_ROADMAP.md` preserves all thirteen phases. `OOP_CONCEPT_MAPPING.md` maps each preliminary concept to a meaningful possible use and future evidence. `ARCHITECTURE_DECISIONS.md` separates accepted stack constraints, proposals, risks, and unresolved design choices. `AGENTS.md` preserves working rules. Empty folders are tracked through `.gitkeep` files.
+
+Verification is limited to initialization: required files/folders, documentation links and consistency, repository status, whitespace, and ignore rules. No Java/React build or business tests were run because there are no build manifests or implementations. No API was called, dataset downloaded, dependency installed, or schema generated.
+
+The sandbox process runner failed during final review, so read-only checks used the host runner. Git reported that the sandbox account owns the new repository; verification used a command-scoped `safe.directory` exception for this exact project, without changing global configuration. A future host-side Git ownership warning may require an explicitly reviewed local setup fix. Ignore-rule review caught and corrected the exception for a future backend Maven Wrapper JAR.
+
+## Phase 01 missing setup and pending inputs (historical)
+
+- Maven executable or a reviewed Maven Wrapper before backend builds.
+- Java 21 runtime/toolchain for target-runtime verification; installed Java 25 does not change the requested target.
+- Confirmed compatible dependency versions before manifests are generated.
+- Official university OOP list and grading requirements before detailed Java implementation.
+- Business decisions listed in the architecture decision register, especially ownership permissions, units/currency, billing, transaction lifecycle, and market provenance.
+
+## Permanent academic rules update — 2026-12-10 (before syllabus receipt)
+
+This user-authorized documentation-only follow-up adds all sixteen mandatory academic Java rules to `AGENTS.md` for every subsequent phase. Requirements, roadmap gates, architecture planning, and README now reflect explicit readable Java, descriptive names, short English concept-purpose comments, real business behavior, framework independence, modern frontend freedom within Java authority, and confident student explanations.
+
+Created `documentation/academic/` with all six required documents. The preliminary concept mapping moved there; its original path remains a navigation entry. The canonical mapping defines required concept/source/class/method/implementation/rationale/business/viva fields with evidence and honest status. The five other documents are planning templates for class explanations, UML, business rules, viva questions/answers, and presentation/console demonstrations. No actual class, method, relationship, run command, or implementation-specific answer is claimed to exist.
+
+Academic documentation must be maintained alongside Java changes in every phase and reviewed at every phase gate. The console package is planned only and will reuse actual domain classes without Spring, persistence or provider dependencies. At this earlier update the syllabus had not yet been supplied; it has since been received and mapped in Phase 02, with actual Java validation still pending.
+
+That update reviewed six academic files, links, rule coverage and documentation-only scope. No source/schema was introduced by that update; Phase 02 was still awaiting approval at that time. The user's subsequent Phase 02 request authorized the design work recorded below.
+
+## Phase 02 completion — 2026-12-10
+
+- Received user-supplied DIU CSE221 Fall2026 official topics, related topics, Java GUI objective and four CLOs. Canonical mapping separates official/related/supplementary topics; all have planned evidence. Syllabus receipt is complete; no implemented academic compliance is claimed.
+- Designed plain Java domain/services and package layout, meaningful user/storage hierarchies, every required object relationship, full class catalog and canonical UML. Planned console demonstrations reuse real domain behavior; Swing remains optional until necessity confirmed.
+- Designed all fifteen workflows, state transitions, owner/facility permissions, BDT/Asia-Dhaka conventions, exact persistence scales, immutable rates, partial/full release billing, invoice receipts, cost attribution and release-linked sales.
+- Designed normalized SQLite draft with 31 tables, local constraints, indexes and retention triggers; dictionary is generated from actual DDL. Explicitly separated Java cross-row invariants from SQL local guarantees.
+- Designed REST DTO/endpoints and role/resource rules, sessions/CSRF/password encoding, market data collection, Java MA7 baseline/backtesting, deterministic finance, provider abstraction and explicit fallbacks.
+- Rechecked environment: Java/javac25.0.4.1; Node26.13.0; npm11.20.0; Git2.55.0.windows.3; Python3.12.10 with SQLite3.49.1. Maven/SQLite CLI not on PATH; no wrapper installed yet. Plan pinned Maven Wrapper and release21, not global Maven installation. Java 25/global settings unchanged; Java 21 runtime validation pending.
+- `python scripts/verify_phase02.py --write-docs`: 39 checks passed in a disposable SQLite database. Checked schema execution, local constraints, FK/integrity, duplicate protection, invoice issue/void/cascade rules, rate/ledger/audit retention, atomic rollback, and competing writer blocking/release. Temporary database removed. [Full report](PHASE02_VERIFICATION.md).
+- Current design uses one role per account; one request/deposit/batch; no reservations; grandfathered rates; fixed 30-day monthly basis; owner sale intents and staff release confirmation. These explicit defaults require review before implementation.
+
+Remaining decisions: exact wrapper/library versions/checksums, Java 21 runtime, grading rubric/Swing requirement, validated environmental thresholds, licensed market sources, provider model/privacy/budget, production operations/retention, and later corrections/refunds/disposal/transfers. Detailed current register: [architecture decisions](ARCHITECTURE_DECISIONS.md).
+
+Documentation review checks required deliverables, links, official-topic/CLO coverage, six relationship notations/lifecycles, table coverage and consistency. No Java/React/API or provider implementation is claimed. SQL validation is not a test of future Java services or security.
+
+Static design checks passed: all 18 required deliverables; all 25 explicit official topics; four CLOs; six required UML relationship patterns; all 31 tables and every FK edge represented in ER diagrams;42 explicit indexes and six retention triggers. Markdown links/fences/encoding and documentation-only scope were checked. Mermaid notation and relationship meaning were reviewed; diagrams were not rendered or compared against nonexistent Java source. The [completion report](PHASE02_COMPLETION_REPORT.md) summarizes current deliverables and the approval gate.
+
+Final review passed across 24 Markdown files and 85 local links, all 16 permanent academic rules, and FK child-index coverage. No persistent temporary database or implementation files remained. Git history/global configuration was unchanged; no commit or remote was created.
+
+## Phase 03 completion - 2026-12-10
+
+- Reviewed approved rules/designs, Git and existing files. User explicitly authorized backend-java; the empty backend scaffold and all existing history were preserved. No commits/remotes/global configuration were changed.
+- Established Maven Wrapper 3.3.4 only-script and SHA256-pinned Maven 3.9.11 (archive checked against official SHA512), UTF-8, compiler release21, Compiler 3.14.1, Surefire 3.5.4 and JUnit 5.12.2. Build/cache/temp output remains project-local through scripts/Test-JavaCore.ps1.
+- Implemented74 explicit production/demo Java source files: user/product/storage hierarchies and configurable requirements, owner associations, unit aggregation, requests/intake, inventory/capacity, quantity/time billing with immutable rates, invoice composition/receipts, releases/sale intents/sales/cost allocation, deterministic profit and typed local provider contracts.
+- Local CSV input, configured SIMULATED scenario and PROVIDER_UNAVAILABLE fallback are honest classroom implementations. No live market, production forecast, external AI, authentication/HTTP/SQL persistence, frontend, Swing or deployment was implemented.
+- First suite ran71 tests and found three defects: failed invoice issue timestamp mutation, unwrapped date parse error and display-name length mismatch. Fixed them, added further owner/allocation/sale-record regressions, then clean-verified78 tests: 0 failures,0 errors,0 skipped across six test classes.
+- Every console scenario ran through JUnit and directly through RunAllDemos. Observed worked billing2100.00 BDT, paid 1000.00, outstanding 1100.00; partial withdrawal1000->600kg; no duplicate sale deduction; synthetic file/scenario/fallback output; specific exception handling and real UTF-8 file round trip. Interactive Scanner was also tested with bad/400 piped input.
+- Inspected compiled classes: major 65 only, matching Java 21 target. jdeps reports only java.base. Tests/demos run on Microsoft JDK25.0.4.1; Java 21 runtime is not installed/configured in inspected locations and was not executed. Maven's bundled Guice emitted a non-failing deprecated Unsafe warning, separate from core dependencies.
+- Updated all six academic documents and added a short Java walkthrough. Mapping has38 real source/excerpt/test/viva records: 25 official lecture topics,8 related topics and 5 supplementary features. Java GUI objective and full multithreading example remain deferred; no full course sign-off is claimed.
+- Canonical UML now uses implemented class/member signatures and local provider realizations, with future Gemini/statistical strategy classes explicitly deferred. Source-text/relationship checks and local documentation links are verified by scripts/verify_academic_docs.py; visual Mermaid rendering is not claimed.
+
+Current limitations: trusted local in-memory operation boundary, no durable idempotency/recovery/database transactions or production authorization; invoice void/refund and batch-linked handling allocation deferred; no disposal/transfers; real environmental policies, market licenses, forecast evaluation and teacher/rubric/Swing decisions remain outstanding. [Full Phase 03 report](PHASE03_COMPLETION_REPORT.md).
+
+## Next authorized boundary
+
+Final academic verification passed: 74 production/demo source files,78 passing tests,38 source/test evidence records,25 explicit lecture topics,51 actual UML classes/members and 418 local links across 27 Markdown files. All 16 academic rules and all 15 report sections are present. Class-file major 65 and java.base-only dependencies are verified; Java 21 runtime execution and visual diagram rendering are not claimed.
+
+Historical Phase03 gate: Phase04 required explicit approval, which the subsequent user request supplied. Current gate: finish Phase04 acceptance, then await separate Phase05 approval.
+
+## Phase 04 work and blocked verification - 2026-12-10
+
+**Phase 04: incomplete.** Account REST/security/JDBC source and server packaging are implemented. All 78 unchanged original tests plus seven account unit tests pass; five core demos compile/run without a framework or JDBC classpath. Windows Code Integrity blocks the SQLite native DLL before database-backed startup. Full integration acceptance remains pending; Phase 05 has not started.
+
+Pinned Boot4.1.3, SQLite JDBC3.55.0.0, Bouncy Castle1.87; retained Java release21, Wrapper/Maven and JUnit5.12.2. Added account-only checksum migrations, parameterized JDBC, real user subtype restoration, safe DTOs, sessions/CSRF/CORS, Argon2id, revision invalidation, transactional audits/receipts and bounded abuse controls. Added Windows run/init/bootstrap/core-demo scripts, isolated synthetic smoke and policy diagnostics. No production database or global/security settings changed; no commits.
+
+The full test attempt failed during HTTP setup because Windows blocked SQLite. Current source has 121 test methods; compiled tests do not count as passes. Python SQL draft verification still passes39 checks/31 tables, separately from Java persistence. The original80 source/test files are byte-identical. [Report](PHASE04_COMPLETION_REPORT.md), [manual verification](PHASE04_MANUAL_VERIFICATION.md), [policy evidence](PHASE04_SQLITE_DIAGNOSTICS.md).
