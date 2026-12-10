@@ -151,3 +151,52 @@ python .\scripts\smoke_phase06.py
 ~~~
 
 Focused Phase07-only check: from backend-java run .\mvnw.cmd -B -ntp "-Dtest=BillingMonitoringTest" test with project-local MAVEN_USER_HOME/TEMP as in Test-JavaCore.ps1. Stop after Phase07; Phase08 requires approval. Java21 runtime and visual UML remain unverified.
+
+## Phase08 implementation complete - 2026-12-11; full verification PENDING
+
+User authorized Phase08 from verified aaa4f08/v0.7.0 and the 225-test baseline. Implemented persistent owned withdrawal requests/decisions/cancellation, partial/full physical releases, immutable movement/history, old-quantity billing segments, later exclusive manager invoicing, owner-confirmed atomic direct sales, partial/multiple release-linked later sales, residual product/storage cost allocation, actual profit/loss, previews and scoped paginated histories/summaries. Existing Java domain classes own the behavior. Sessions/CSRF/CORS, fresh scope/status checks, If-Match, IMMEDIATE transactions, audit and idempotency remain enforced.
+
+One package check passed; final focused compilation and WithdrawalSalesTest passed all9 methods with zero failures/errors/skips. Focused fixes covered authenticated route registration/If-Match CORS and whole-second sale-date fixtures. Tests include real competing releases, partial/full capacity and segment conservation, no duplicate inventory deduction, excessive sale rejection, direct-sale atomicity, ownership, ordinary/direct audit-failure rollback, fee uncertainty, populated V005 preservation and real authenticated HTTP flow. No full regression, previous smoke or console demonstration was executed. The existing225 methods are unchanged; expected full total234. The earlier package artifact predates final focused fixes; the manual clean verify below rebuilds the final deliverable.
+
+Static academic verification passed:145 production/demo files,74 unchanged pure core files,80 protected original hashes,38 existing evidence records,25 official topics,67 checked UML classes and785 local links. Existing suite reports are historical and explicitly stale: full_suite_passed=false. Verifier now requires234 tests without relaxing any previous check. Actual Java21 runtime, visual UML and GUI/rubric sign-off remain pending.
+
+Unresolved policies remain explicit: physical disposal/loss authorization and billing/cost treatment are insufficiently defined; no adjustment route added and observations never deduct inventory. Issued owner-level handling fees lack approved allocation: expose contextual fees/provisional profit and set final realizedProfitBdt=null until resolved. No refunds/voids/scheduling, market/AI, frontend or Phase09. All16 permanent academic rules continue. No Git commit/tag/push, dependency/global setting or Windows policy change.
+
+Manual verification from normal PowerShell (the first script rebuilds the final package, runs the full suite and console demos):
+
+```powershell
+Set-Location -LiteralPath 'D:\Academic curriculum\5th semester\OOP\Project'
+.\scripts\Test-JavaCore.ps1 -Clean
+python .\scripts\verify_academic_docs.py
+python .\scripts\smoke_phase04.py
+python .\scripts\smoke_phase05.py
+python .\scripts\smoke_phase06.py
+```
+
+Expected Maven total:234 tests,0 failures/errors/skips. No separate smoke script is added; the new focused integration suite includes the withdrawal-to-sale HTTP flow. Phase08 full acceptance awaits user verification; stop before Phase09.
+
+Changed/added files for this phase:
+
+- backend-java/src/main/java/bd/edu/diu/stockpilot/api/controller/ApiExceptionHandler.java
+- backend-java/src/main/java/bd/edu/diu/stockpilot/api/controller/WithdrawalSalesController.java
+- backend-java/src/main/java/bd/edu/diu/stockpilot/api/dto/WithdrawalSalesRequests.java
+- backend-java/src/main/java/bd/edu/diu/stockpilot/application/operations/BatchDomainLoader.java
+- backend-java/src/main/java/bd/edu/diu/stockpilot/application/operations/BillingApplicationService.java
+- backend-java/src/main/java/bd/edu/diu/stockpilot/application/operations/StaleBatchException.java
+- backend-java/src/main/java/bd/edu/diu/stockpilot/application/operations/WithdrawalSalesService.java
+- backend-java/src/main/java/bd/edu/diu/stockpilot/config/StorageOperationsConfiguration.java
+- backend-java/src/main/java/bd/edu/diu/stockpilot/config/WebSecurityConfiguration.java
+- backend-java/src/main/java/bd/edu/diu/stockpilot/infrastructure/persistence/JdbcInventoryRepository.java
+- backend-java/src/main/java/bd/edu/diu/stockpilot/infrastructure/persistence/JdbcReleaseSalesRepository.java
+- backend-java/src/main/java/bd/edu/diu/stockpilot/infrastructure/persistence/JdbcStorageOperationsRepository.java
+- backend-java/src/main/java/bd/edu/diu/stockpilot/infrastructure/persistence/SchemaMigrationRunner.java
+- backend-java/src/main/java/bd/edu/diu/stockpilot/repository/ReleaseSalesRepository.java
+- backend-java/src/main/java/bd/edu/diu/stockpilot/repository/StorageOperationsRepository.java
+- backend-java/src/main/resources/db/migration/V006__withdrawals_and_sales.sql
+- backend-java/src/test/java/bd/edu/diu/stockpilot/integration/WithdrawalSalesTest.java
+- documentation/API_DESIGN.md
+- documentation/ARCHITECTURE_DECISIONS.md
+- documentation/DATABASE_DESIGN.md
+- documentation/DEVELOPMENT_PROGRESS.md
+- documentation/academic/OOP_CONCEPT_MAPPING.md
+- scripts/verify_academic_docs.py

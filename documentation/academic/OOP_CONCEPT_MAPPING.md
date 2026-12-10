@@ -959,3 +959,20 @@ Exact new source paths:
 - backend-java/src/main/java/bd/edu/diu/stockpilot/config/StorageOperationsConfiguration.java
 - backend-java/src/main/java/bd/edu/diu/stockpilot/infrastructure/persistence/JdbcStorageOperationsRepository.java
 - backend-java/src/main/java/bd/edu/diu/stockpilot/repository/StorageOperationsRepository.java
+
+## Phase08 concise implementation evidence - full regression pending
+
+Concepts reused: encapsulation (StorageBatch.withdraw/withdrawForSale owns quantity/cost mutation), association (WithdrawalRequest links owner batch; SalesTransaction links StockRelease), composition (Invoice.addStorageCharge owns exclusive items), dependency (ProfitAnalysisService.analyze(SalesTransaction)), and interface abstraction (ReleaseSalesRepository implemented by JdbcReleaseSalesRepository). WithdrawalSalesService.request/decide/release/intent/sell coordinates these actual classes inside RecordedOperations transactions; BatchDomainLoader.batch reconstructs evidence without framework imports, persistence setters or reflection in the 74-file core. Explicit constructor injection separates persistence from Java business behavior. Purpose comments identify domain dependency and old-quantity billing responsibilities.
+
+Why/business purpose: release only approved owned stock, bill elapsed storage once, conserve quantity/residual costs across partial operations, and calculate actual release-linked profit. Simple viva explanation: "A request asks permission; only a physical release changes stock. A later sale consumes that release's eligible quantity/costs, so stock is not deducted twice." Question: "Why close storage before reducing quantity?" Answer: "The elapsed interval stored the old quantity; future intervals use the reduced balance." Question: "Why leave final profit blank when handling is unallocated?" Answer: "An owner fee exists but assigning it repeatedly to sales would invent policy and double count."
+
+Focused evidence: WithdrawalSalesTest.partialThenFullReleasePreservesCapacitySegmentsAndInvoiceClaims, saleAllocatesResidualCostsWithoutReducingStockAgain, concurrentAndDuplicateReleasesHaveOnePhysicalEffect, ownerConfirmedDirectSaleIsAtomicAndCannotBypassRelease, authorizationAndRequestTransitionsProtectCustomerFinancialData, auditFailureRollsBackReleaseBillingMovementAndReceipt, issuedBillingIsNotChargedAgainAndHandlingUncertaintyIsExplicit, populatedV005UpgradePreservesFinancialAndInventoryHistory and httpWithdrawalToSaleEnforcesCsrfVersionAndDtoAllowlist. Nine focused methods passed; 225 prior methods and all 38 academic records remain preserved. Java21 runtime, GUI/rubric decision, full regression and comprehensive Phase13 documentation remain pending.
+
+Exact new source inventory:
+
+- backend-java/src/main/java/bd/edu/diu/stockpilot/application/operations/WithdrawalSalesService.java
+- backend-java/src/main/java/bd/edu/diu/stockpilot/application/operations/StaleBatchException.java
+- backend-java/src/main/java/bd/edu/diu/stockpilot/repository/ReleaseSalesRepository.java
+- backend-java/src/main/java/bd/edu/diu/stockpilot/infrastructure/persistence/JdbcReleaseSalesRepository.java
+- backend-java/src/main/java/bd/edu/diu/stockpilot/api/controller/WithdrawalSalesController.java
+- backend-java/src/main/java/bd/edu/diu/stockpilot/api/dto/WithdrawalSalesRequests.java

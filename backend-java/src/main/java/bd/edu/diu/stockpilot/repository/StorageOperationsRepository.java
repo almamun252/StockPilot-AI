@@ -10,6 +10,7 @@ public interface StorageOperationsRepository {
     List<Map<String,Object>> items(String invoice);
     List<Map<String,Object>> payments(String invoice);
     List<Map<String,Object>> charges(String batch);
+    List<String> uninvoicedChargeIds(String batch);
     List<String> batchIds(String actor,boolean owner,String warehouse);
     void createRun(String id,String warehouse,Instant cutoff,String actor,Instant at);
     List<String> runInvoices(String run);

@@ -154,3 +154,11 @@ User-executed smoke: startup/health200; Farmer registration201/PENDING; administ
 - Each batch pins immutable rate ID and initial billed_until=deposit instant. Initial accepted-lot cost is explicit; estimate is not automatically prorated. No charging formula/invoice/payment added.
 - Deployed movement schema is DEPOSIT-only; full canonical target design retains future RELEASE references. Future approved migrations must extend guards; do not create withdrawn-stock tables prematurely.
 -217 clean tests, three packaged smokes and five demos pass. No global policy change or Git checkpoint. Phase07 requires explicit approval.
+
+## Phase08 implementation choices - 2026-12-11
+
+Approved workflow retained: one physical release executes the complete approved withdrawal quantity; partial withdrawal means requesting part of the batch. Request/approval reserve nothing. A pending owner-confirmed direct-sale intent blocks ordinary release; operator execution creates release plus sale atomically. Later sales allocate only released unsold quantity. Unpaid-release policy is retained.
+
+Operators do not impersonate managers to issue invoices. They persist the domain's closed old-quantity segment; an authorized billing run later claims it once. Batch If-Match plus IMMEDIATE transactions protect competing operations. Residual cost allocation and actual profit reuse unchanged Java domain behavior.
+
+Unresolved policy retained: owner-level handling fees lack batch/release allocation; disclose provisional profit and withhold final realized profit where they apply. No silent zero/allocation. Disposal authorization and billing/cost treatment remain undefined, so observation-only quality is unchanged. No refunds/voids, scheduler, market/AI or Phase09 work.

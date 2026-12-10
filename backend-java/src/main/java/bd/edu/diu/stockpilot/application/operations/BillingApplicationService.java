@@ -112,7 +112,7 @@ public final class BillingApplicationService {
             BigDecimal unbilled=new BillingService().estimate(batch,asOf); BigDecimal closed=new BigDecimal("0.00");
             for (Map<String,Object> c:repository.charges(batchId)) { closed=closed.add(money(c.get("amount_paisa"))); }
             return Map.of("batchId",batchId,"currency","BDT","asOf",asOf,"rateSnapshotId",row.getRateId(),
-                    "billedUntil",batch.getBilledUntil(),"accruedUnbilledBdt",unbilled.toPlainString(),"closedStorageChargesBdt",closed.toPlainString(),
+                    "billedUntil",batch.getBilledUntil(),"accruedUnbilledBdt",unbilled.add(closedUnclaimed(batchId)).toPlainString(),"closedStorageChargesBdt",closed.toPlainString(),
                     "estimatedTotalStorageBdt",Checks.money(closed.add(unbilled)).toPlainString(),"isEstimate",true);
         });
     }
@@ -137,18 +137,18 @@ public final class BillingApplicationService {
             WarehouseManager manager=manager(actor,warehouse);
             List<String> batchIds=repository.batchIds(actor,false,warehouse);
             for (String batchId:batchIds) {
-                StorageBatch batch=loader.batch(batchId).getBatch();
+                var loaded=loader.batch(batchId); StorageBatch batch=loaded.getBatch();
                 if (batch.getDeposit().getDepositedAt().isAfter(end)) { continue; }
                 Instant start=batch.getBilledUntil();
                 if (end.isBefore(start)) { conflict("Cutoff predates an already billed cursor"); }
+                List<StorageCharge> pending=new ArrayList<>();
+                for (String chargeId:repository.uninvoicedChargeIds(batchId)) { pending.add(loaded.charge(chargeId)); }
                 Optional<StorageCharge> charge=batch.closeCharge(end,new BillingService());
-                if (charge.isEmpty()) { continue; }
-                repository.saveCharge(charge.get()); repository.advanceCursor(batchId,start,end);
-                String owner=batch.getOwner().getId();
-                Invoice invoice=invoices.get(owner);
+                if (charge.isPresent()) { repository.saveCharge(charge.get()); repository.advanceCursor(batchId,start,end); pending.add(charge.get()); }
+                if (pending.isEmpty()) { continue; }
+                String owner=batch.getOwner().getId(); Invoice invoice=invoices.get(owner);
                 if (invoice==null) { invoice=new Invoice(UUID.randomUUID().toString(),batch.getOwner(),batch.getWarehouse()); invoices.put(owner,invoice); }
-                // Composition is preserved: only Invoice creates/claims its storage items.
-                invoice.addStorageCharge(charge.get());
+                for (StorageCharge segment:pending) { invoice.addStorageCharge(segment); }
             }
             for (Invoice invoice:invoices.values()) {
                 invoice.getWarehouse().assignStaff(manager); invoice.issue(manager,clock.instant());
@@ -192,6 +192,11 @@ public final class BillingApplicationService {
         },id,amount,reference);
         return invoice(actor,id);
     }
+    private BigDecimal closedUnclaimed(String batch) {
+        BigDecimal total=new BigDecimal("0.00"); Set<String> ids=new HashSet<>(repository.uninvoicedChargeIds(batch));
+        for (Map<String,Object> c:repository.charges(batch)) { if (ids.contains(c.get("id").toString())) { total=total.add(money(c.get("amount_paisa"))); } }
+        return total;
+    }
     public Map<String,Object> summary(String actor,String warehouse) {
         return transactions.execute(s->{
             User user=actor(actor);
@@ -205,7 +210,7 @@ public final class BillingApplicationService {
             if (user.getRole()!=Role.SYSTEM_ADMIN) {
                 BigDecimal accrued=new BigDecimal("0.00");
                 for (String batch:repository.batchIds(actor,user instanceof Customer,warehouse)) {
-                    accrued=Checks.money(accrued.add(new BillingService().estimate(loader.batch(batch).getBatch(),clock.instant())));
+                    accrued=Checks.money(accrued.add(new BillingService().estimate(loader.batch(batch).getBatch(),clock.instant()).add(closedUnclaimed(batch))));
                 }
                 out.put("accruedUnbilledBdt",accrued.toPlainString());
             }

@@ -12,8 +12,9 @@ public final class JdbcStorageOperationsRepository implements StorageOperationsR
     private final JdbcTemplate jdbc;
     public JdbcStorageOperationsRepository(JdbcTemplate jdbc) { this.jdbc=jdbc; }
     @Override public void complete(String actor,String operation,String key,String hash,String result,Instant at) {
-        jdbc.update("INSERT INTO audit_events VALUES (?,?,?,?,?,?,?,?)",UUID.randomUUID().toString(),actor,operation,"BILLING_QUALITY",result,at.toString(),UUID.randomUUID().toString(),"Authorized storage operation completed");
-        jdbc.update("INSERT INTO idempotency_requests VALUES (?,?,?,?,?,?,?,?)",UUID.randomUUID().toString(),actor,operation,key,hash,"BILLING_QUALITY",result,at.toString());
+        String entityType=operation.startsWith("P08_") ? "WITHDRAWAL_SALE" : "BILLING_QUALITY";
+        jdbc.update("INSERT INTO audit_events VALUES (?,?,?,?,?,?,?,?)",UUID.randomUUID().toString(),actor,operation,entityType,result,at.toString(),UUID.randomUUID().toString(),"Authorized storage operation completed");
+        jdbc.update("INSERT INTO idempotency_requests VALUES (?,?,?,?,?,?,?,?)",UUID.randomUUID().toString(),actor,operation,key,hash,entityType,result,at.toString());
     }
     @Override public Map<String,Object> financialTotals(String actor,String mode,String warehouse) {
         String scope=switch(mode) { case "CUSTOMER" -> "i.owner_id=?"; case "MANAGER" -> "EXISTS(SELECT 1 FROM warehouse_assignments a WHERE a.warehouse_id=i.warehouse_id AND a.user_id=?)"; case "ADMIN" -> "1=1"; default -> throw new IllegalArgumentException("Invalid summary scope"); };
@@ -38,6 +39,7 @@ public final class JdbcStorageOperationsRepository implements StorageOperationsR
     @Override public List<Map<String,Object>> items(String id) { return jdbc.queryForList("SELECT * FROM invoice_items WHERE invoice_id=? ORDER BY rowid",id); }
     @Override public List<Map<String,Object>> payments(String id) { return jdbc.queryForList("SELECT * FROM invoice_payments WHERE invoice_id=? ORDER BY paid_at,rowid",id); }
     @Override public List<Map<String,Object>> charges(String id) { return jdbc.queryForList("SELECT * FROM storage_charges WHERE batch_id=? ORDER BY starts_at,id",id); }
+    @Override public List<String> uninvoicedChargeIds(String batch) { return jdbc.query("SELECT c.id FROM storage_charges c WHERE c.batch_id=? AND NOT EXISTS(SELECT 1 FROM invoice_items it WHERE it.charge_id=c.id) ORDER BY c.starts_at,c.id",(r,n)->r.getString(1),batch); }
     @Override public List<String> batchIds(String actor,boolean owner,String warehouse) {
         String scope=owner ? "r.owner_id=?" : "EXISTS(SELECT 1 FROM warehouse_assignments a WHERE a.warehouse_id=r.warehouse_id AND a.user_id=?)";
         return jdbc.query("SELECT b.id FROM storage_batches b JOIN stock_deposits d ON d.id=b.deposit_id JOIN storage_requests r ON r.id=d.request_id WHERE "+scope+
@@ -56,7 +58,7 @@ public final class JdbcStorageOperationsRepository implements StorageOperationsR
     @Override public void saveItem(InvoiceItem item) {
         StorageCharge c=item.getCharge();
         jdbc.update("INSERT INTO invoice_items(id,invoice_id,charge_id,batch_id,description,amount_paisa,kind) VALUES (?,?,?,?,?,?,?)",
-                item.getId(),item.getInvoiceId(),c==null ? null : c.getId(),c==null ? null : c.getBatch().getId(),item.getDescription(),paisa(item.getAmount()),c==null ? "HANDLING" : "STORAGE");
+                item.getId(),item.getInvoiceId(),c==null ? null : jdbc.queryForObject("SELECT id FROM storage_charges WHERE batch_id=? AND starts_at=? AND ends_at=?",String.class,c.getBatch().getId(),c.getStart().toString(),c.getEnd().toString()),c==null ? null : c.getBatch().getId(),item.getDescription(),paisa(item.getAmount()),c==null ? "HANDLING" : "STORAGE");
     }
     private long paisa(BigDecimal value) { return value.movePointRight(2).longValueExact(); }
     @Override public void issue(String id,String actor,Instant at) {

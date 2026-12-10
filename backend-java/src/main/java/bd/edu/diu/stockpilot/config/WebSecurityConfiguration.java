@@ -78,7 +78,7 @@ public class WebSecurityConfiguration {
         CorsConfiguration cors=new CorsConfiguration();
         cors.setAllowedOrigins(new ArrayList<>(allowedOrigins(environment)));
         cors.setAllowedMethods(List.of("GET","POST","PUT","PATCH","DELETE","OPTIONS"));
-        cors.setAllowedHeaders(List.of("Content-Type","X-CSRF-TOKEN","Idempotency-Key","Accept"));
+        cors.setAllowedHeaders(List.of("Content-Type","X-CSRF-TOKEN","Idempotency-Key","If-Match","Accept"));
         cors.setExposedHeaders(List.of("X-Correlation-ID","Location"));
         cors.setAllowCredentials(true);
         cors.setMaxAge(600L);
@@ -101,6 +101,8 @@ public class WebSecurityConfiguration {
                         "/api/v1/batches","/api/v1/batches/**","/api/v1/stock-movements","/api/v1/stock-movements/**","/api/v1/inventory/summary").authenticated()
                 .requestMatchers("/api/v1/billing-runs","/api/v1/billing-preview","/api/v1/invoices","/api/v1/invoices/**",
                         "/api/v1/financial-summary","/api/v1/notifications","/api/v1/notifications/**").authenticated()
+                .requestMatchers("/api/v1/withdrawals","/api/v1/withdrawals/**","/api/v1/releases","/api/v1/releases/**",
+                        "/api/v1/sale-intents","/api/v1/sale-intents/**","/api/v1/sales","/api/v1/sales/**","/api/v1/sales-summary").authenticated()
                 .anyRequest().denyAll())
             .exceptionHandling(config -> config
                 .authenticationEntryPoint((request,response,error) -> errors.write(request,response,401,"AUTHENTICATION_REQUIRED","Authentication required"))

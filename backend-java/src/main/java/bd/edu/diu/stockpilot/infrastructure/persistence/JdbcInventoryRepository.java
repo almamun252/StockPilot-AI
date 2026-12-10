@@ -149,14 +149,17 @@ public final class JdbcInventoryRepository implements InventoryRepository {
         }
         out.put("quantityKg",BigDecimal.valueOf(r.getLong("quantity_grams"),3).toPlainString()); return out;
     }
-    private static final String MOVEMENT_FROM="FROM stock_movements m JOIN storage_batches b ON b.id=m.batch_id JOIN stock_deposits d ON d.id=m.deposit_id JOIN storage_requests r ON r.id=d.request_id";
+    private static final String MOVEMENT_FROM="FROM stock_movements m JOIN storage_batches b ON b.id=m.batch_id JOIN stock_deposits d ON d.id=b.deposit_id JOIN storage_requests r ON r.id=d.request_id";
     private static final String MOVEMENT_SELECT="SELECT m.id,m.batch_id AS batchId,m.deposit_id AS depositId,r.product_id AS productId,r.owner_id AS ownerId,r.warehouse_id AS warehouseId,b.storage_unit_id AS unitId,d.received_by AS operatorId,m.occurred_at AS occurredAt,m.kind,m.quantity_grams";
+    private String movementFrom() { return MOVEMENT_FROM+(hasReleases() ? " LEFT JOIN stock_releases sr ON sr.id=m.release_id" : ""); }
+    private boolean hasReleases() { return jdbc.queryForObject("SELECT COUNT(*) FROM sqlite_schema WHERE name='stock_releases' AND type='table'",Integer.class)>0; }
+    private String movementSelect() { return hasReleases() ? MOVEMENT_SELECT.replace("d.received_by AS operatorId","COALESCE(sr.released_by,d.received_by) AS operatorId") : MOVEMENT_SELECT; }
     @Override public CatalogPage<Map<String,Object>> movements(String actor,boolean customer,InventoryFilter f) {
         List<Object> args=new ArrayList<>(); String where=scope(actor,customer,f,args,"m.occurred_at","b.storage_unit_id");
         if (!f.getQuery().isEmpty()) { where+=" AND instr(m.batch_id,?)>0"; args.add(f.getQuery()); }
-        return page(MOVEMENT_SELECT,MOVEMENT_FROM,where,args,f,"m.occurred_at DESC,m.id",this::mapMovement);
+        return page(movementSelect(),movementFrom(),where,args,f,"m.occurred_at DESC,m.id",this::mapMovement);
     }
-    @Override public Map<String,Object> movement(String id) { return required(jdbc.query(MOVEMENT_SELECT+" "+MOVEMENT_FROM+" WHERE m.id=?",this::mapMovement,id)); }
+    @Override public Map<String,Object> movement(String id) { return required(jdbc.query(movementSelect()+" "+movementFrom()+" WHERE m.id=?",this::mapMovement,id)); }
     @Override public List<Map<String,Object>> summaries(String actor,boolean customer,InventoryFilter f,String group) {
         String column=switch(group) { case "product"->"r.product_id"; case "warehouse"->"r.warehouse_id"; case "unit"->"b.storage_unit_id"; case "customer"->"r.owner_id"; case "total"->"'ALL'"; default->throw new IllegalArgumentException("Invalid summary group"); };
         List<Object> args=new ArrayList<>(); String where=batchWhere(actor,customer,f,args);

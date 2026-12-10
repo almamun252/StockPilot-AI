@@ -111,3 +111,29 @@ All writes require CSRF and Idempotency-Key. Assigned active managers manage fin
 - GET /notifications?unread=false&page=0&size=20; GET /notifications/unread-count; POST /notifications/{id}/read: own-only.
 
 Manual monitoring checks/inspection writes emit inspection-required, deterioration, expiry/review and high-risk notifications; no unapproved scheduler or external provider. Configure stockpilot.quality.warning-days (default0: date reached) and stockpilot.quality.max-age-hours (default0: no assumed cadence). Risk is explainable configured rules, not validated prediction. Latest quality and review date are the first row in ordered inspection history; expiry remains the batch's configured expiresOn. Observed damage does not mean disposal or stock loss. Physical adjustments, batch-linked handling attribution, invoice void/refunds and external payments remain deferred. Money responses are decimal strings; lists/histories use explicit scoped fields.
+
+## Phase08 implemented API — full regression pending
+
+Base /api/v1. Session, fresh active account, CSRF, exact CORS and Idempotency-Key remain required. Customer identity, calculated allocations, timestamps of physical operations and status derive from the server. Unknown DTO fields are rejected. Money/quantity responses are strings; sale dates must be whole-second UTC instants, no later than now. GET histories accept warehouseId, batchId, page (default0), size (default20, max100); withdrawals also accept status. Scope applies before filters. Metadata in these new projections uses the documented database-style names (batch_id, owner_id, etc.).
+
+| Method and path | Body / behavior |
+| --- | --- |
+| POST /withdrawals | {batchId,quantityKg}; own positive partial/full request, no reservation or stock deduction |
+| GET /withdrawals; GET /withdrawals/{id} | Scoped list; detail includes immutable decision history |
+| POST /withdrawals/{id}/approve | Assigned manager approval; no stock deduction |
+| POST /withdrawals/{id}/reject | {reason}; assigned manager rejection |
+| POST /withdrawals/{id}/cancel | Owner cancellation before execution/rejection/cancellation; cancel pending intent first |
+| GET /withdrawals/{id}/billing-preview | Owner/assigned manager: accrued unbilled batch storage, issued owner/warehouse invoice totals, payments and outstanding balance; releaseRequiresPayment=false |
+| POST /withdrawals/{id}/release | {quantityKg}; assigned manager/staff physical release, exactly approved quantity |
+| POST /withdrawals/{id}/sale-intents | Owner-confirmed {revenueBdt,transportBdt,otherCostBdt,buyerReference} for approved withdrawal |
+| GET /sale-intents/{id}; POST /sale-intents/{id}/cancel | Owner/assigned-manager detail; owner cancellation while pending |
+| POST /withdrawals/{id}/direct-sale | {quantityKg}; assigned operator atomically executes confirmed intent, physical release and sale |
+| GET /releases; GET /releases/{id} | Operational history, eligibleUnsoldKg; only owner/assigned manager receives costs/sales |
+| POST /sales | Own {releaseId,quantityKg,revenueBdt,transportBdt,otherCostBdt,buyerReference,soldAt}; AFTER_WITHDRAWAL sale never changes inventory |
+| GET /sales; GET /sales/{id}; GET /sales-summary?warehouseId= | Owner/assigned manager financial history and realized revenue, allocated product/storage costs, transport, other costs and profit |
+
+Both release writes additionally require If-Match: "<batchVersion>" (quoted integer from batch/preview). Missing version428, stale412, invalid input400, business/duplicate conflict409, hidden foreign resources404. Idempotent replay with the same inputs precedes stale-version validation but follows current authorization. Actual quantity must match the approved request; cancel/re-request if it changes. Each withdrawal has at most one lifetime intent; a cancelled intent cannot be replaced on that withdrawal.
+
+revenueBdt is the actual total sale price, not a price forecast; averageSellingPriceBdtPerKg is the derived six-decimal average. Transport and other expenses must be explicit, including explicit zero. Revenue is separate from warehouse cash receipts and outstanding invoices. No unrealized forecast is fabricated (unrealizedProfitBdt=null). Issued owner-level handling fees have no approved per-batch/release allocation rule: disclose unallocatedOwnerHandlingBdt, profitBeforeUnallocatedHandlingBdt and costCompleteness=HANDLING_ALLOCATION_PENDING; realizedProfitBdt=null until allocation policy is resolved. The disclosed owner fee is contextual, never summed or deducted once per sale. With no such fees, profit uses COMPLETE_RECORDED_COSTS, which describes recorded inputs rather than independently audited expenses.
+
+Release closes the old remaining quantity's segment and retains it as unbilled; an assigned manager later invoices closed unclaimed segments and any new tail exactly once, including after full withdrawal. Full withdrawal is represented by remaining quantity zero. Outstanding payment does not block release under the approved policy. Physical disposal/loss, refunds/voids and automatic scheduling remain unsupported; observations still never deduct stock.

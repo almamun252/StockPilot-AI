@@ -18,6 +18,8 @@ import java.util.*;
 @RestControllerAdvice
 public class ApiExceptionHandler {
     private static final Logger LOG=LoggerFactory.getLogger(ApiExceptionHandler.class);
+    @ExceptionHandler(bd.edu.diu.stockpilot.application.operations.StaleBatchException.class)
+    public ResponseEntity<ApiError> stale(HttpServletRequest request) { return result(412,"STALE_BATCH","Batch version has changed",Map.of(),request); }
     @ExceptionHandler(AccountException.class)
     public ResponseEntity<ApiError> account(AccountException error,HttpServletRequest request) {
         int status=switch(error.getKind()) {

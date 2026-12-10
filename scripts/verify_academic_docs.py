@@ -47,7 +47,7 @@ def main():
                        'AccountInfrastructureTest': 7, 'AccountHttpIntegrationTest': 29,
                        'DatabaseInfrastructureTest': 6, 'SessionExpiryAndAbuseTest': 1,
                        'CatalogHttpIntegrationTest': 47, 'CatalogPersistenceTest': 6,
-                       'IntakeHttpIntegrationTest': 35, 'IntakePersistenceTest': 8, 'BillingMonitoringTest': 8}
+                       'IntakeHttpIntegrationTest': 35, 'IntakePersistenceTest': 8, 'BillingMonitoringTest': 8, 'WithdrawalSalesTest': 9}
     actual_counts = {suite.attrib['name'].split('.')[-1]: int(suite.attrib['tests']) for suite in suites}
     all_required_executed = all(actual_counts.get(name) == count for name, count in expected_counts.items())
     newest_source = max(p.stat().st_mtime for p in (BACKEND / "src").rglob("*") if p.is_file())
