@@ -289,6 +289,7 @@ export function Shell() {
             </strong>
           </div>
           <div className="header-actions">
+            <DemoIndicator />
             <button
               className="language-chip"
               onClick={() => setLanguage(language === "en" ? "bn" : "en")}
@@ -357,7 +358,6 @@ export function Shell() {
         </header>
         <main id="main" className="main-content" tabIndex={-1}>
           <ErrorPanel error={error} />
-          <DemoIndicator />
           <Outlet />
         </main>
         <footer className="app-footer">

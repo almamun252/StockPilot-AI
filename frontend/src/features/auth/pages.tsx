@@ -52,7 +52,7 @@ export function AuthPage({ register = false }: { register?: boolean }) {
     }
   }
   return (
-    <main className="auth-layout">
+    <main className={"auth-layout" + (register ? "" : " auth-login")}>
       <section className="auth-story">
         <Link to="/" className="brand">
           <span className="brand-mark">
@@ -97,6 +97,17 @@ export function AuthPage({ register = false }: { register?: boolean }) {
           {language === "en" ? "বাংলা" : "English"}
         </button>
         <div className="auth-inner">
+          {!register && (
+            <div className="login-brand-row">
+              <Link to="/" className="brand">
+                <span className="brand-mark">
+                  <Sprout />
+                </span>
+                StockPilot <small>AI</small>
+              </Link>
+              <DemoIndicator />
+            </div>
+          )}
           <span className="eyebrow">WELCOME TO STOCKPILOT</span>
           <h1>{t(register ? "Create account" : "Sign in")}</h1>
           <p className="muted">
@@ -122,8 +133,7 @@ export function AuthPage({ register = false }: { register?: boolean }) {
               </button>
             </div>
           )}
-          <DemoIndicator />
-          {!register && <QuickDemoAccess />}
+          {register && <DemoIndicator />}
           <form {...validation} onSubmit={submit}>
             {register && (
               <label>
@@ -198,6 +208,7 @@ export function AuthPage({ register = false }: { register?: boolean }) {
               <ArrowRight size={17} />
             </Button>
           </form>
+          {!register && <QuickDemoAccess />}
           <p className="auth-switch">
             {register ? "Already registered?" : "New to StockPilot?"}{" "}
             <Link to={register ? "/login" : "/register"}>

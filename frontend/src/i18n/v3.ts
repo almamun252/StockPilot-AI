@@ -1,4 +1,15 @@
 export const v3bn: Record<string, string> = {
+  "Demo Mode": "ডেমো মোড",
+  Close: "বন্ধ করুন",
+  "Warehouse Owner & Manager": "গুদামের মালিক ও ব্যবস্থাপক",
+  "Own products and warehouse operations": "নিজের পণ্য ও গুদামের কাজ",
+  "Choose a role to explore the synthetic university demo.":
+    "বিশ্ববিদ্যালয়ের কৃত্রিম তথ্যের ডেমো দেখতে একটি ভূমিকা বেছে নিন।",
+  "Synthetic demonstration data. Prices and transactions are invented.":
+    "প্রদর্শনীর কৃত্রিম তথ্য। মূল্য ও লেনদেন কাল্পনিক।",
+  "Older dataset: check observation dates.":
+    "পুরোনো তথ্য: পর্যবেক্ষণের তারিখ দেখুন।",
+
   "None recorded": "কিছু নথিভুক্ত নেই",
   "Cost Completeness": "খরচের তথ্য",
   "Storage Context": "সংরক্ষণের ব্যবস্থা",

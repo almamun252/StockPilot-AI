@@ -27,12 +27,15 @@ public final class DemoDataInitializer {
         jdbc=context.getBean(JdbcTemplate.class);clock=(DemoClock)context.getBean(Clock.class);now=clock.instant();day=now.atZone(ZoneId.of("Asia/Dhaka")).toLocalDate();
         context.getBean(TransactionTemplate.class).executeWithoutResult(transaction->{
             jdbc.execute("CREATE TABLE IF NOT EXISTS demo_seed(id INTEGER PRIMARY KEY CHECK(id=1),version INTEGER NOT NULL,initialized_on TEXT NOT NULL) STRICT");
-            if(jdbc.queryForObject("SELECT COUNT(*) FROM demo_seed",Integer.class)>0){return;}
+            if(jdbc.queryForObject("SELECT COUNT(*) FROM demo_seed",Integer.class)>0){polishDisplayNames();return;}
             if(jdbc.queryForObject("SELECT COUNT(*) FROM users",Integer.class)>0){throw new IllegalStateException("Refusing to adopt populated database without demo initialization marker");}
             accounts=context.getBean(AccountService.class);catalog=context.getBean(CatalogService.class);intake=context.getBean(IntakeService.class);
             billing=context.getBean(BillingApplicationService.class);sales=context.getBean(WithdrawalSalesService.class);quality=context.getBean(QualityMonitoringService.class);market=context.getBean(MarketApplicationService.class);
-            seed();jdbc.update("INSERT INTO demo_seed VALUES(1,1,?)",day.toString());
+            seed();jdbc.update("INSERT INTO demo_seed VALUES(1,1,?)",day.toString());polishDisplayNames();
         });
+    }
+    private void polishDisplayNames() {
+        new DemoDisplayNames(jdbc,jdbc.queryForObject("SELECT initialized_on FROM demo_seed WHERE id=1",String.class)).apply();
     }
     private String key(){return UUID.randomUUID().toString();}
     private BigDecimal number(String value){return new BigDecimal(value);}
@@ -42,18 +45,17 @@ public final class DemoDataInitializer {
     private void seed(){
         List<String> managers=new ArrayList<>(),staff=new ArrayList<>(),owners=new ArrayList<>(),products=new ArrayList<>(),warehouses=new ArrayList<>(),units=new ArrayList<>();
         try(var replay=clock.at(at(-30))){
-            admin=accounts.bootstrapAdministrator(EMAILS.get(0),PASSWORD,"Demo Administrator (Synthetic)").getId();
-            for(int i=0;i<2;i++){managers.add(accounts.createPrivileged(admin,i==0?EMAILS.get(1):"manager2@stockpilot.demo",PASSWORD,"Synthetic Manager "+(i+1),Role.WAREHOUSE_MANAGER).getId());}
-            for(int i=0;i<3;i++){staff.add(accounts.createPrivileged(admin,i==0?EMAILS.get(2):"staff"+(i+1)+"@stockpilot.demo",PASSWORD,"Synthetic Staff "+(i+1),Role.WAREHOUSE_STAFF).getId());}
-            String[] names={"Rahima","Karim","Ayesha","Hasan","Mina","Jamal","Salma","Rafiq","Nasima","Babul"};
-            for(int i=0;i<10;i++){owners.add(customer(i==0?EMAILS.get(3):"farmer"+(i+1)+"@stockpilot.demo",names[i]+" (Synthetic Farmer)",Role.FARMER));}
-            for(int i=0;i<5;i++){owners.add(customer(i==0?EMAILS.get(4):"trader"+(i+1)+"@stockpilot.demo","Synthetic Trader "+(i+1),Role.TRADER));}
-            List<String> categories=new ArrayList<>();for(String name:List.of("Cereals","Vegetables","Pulses","Fruit","Spices")){categories.add(catalog.saveCategory(admin,null,name+" (Demo)","Synthetic university dataset",true,key()).getDomain().getId());}
+            admin=accounts.bootstrapAdministrator(EMAILS.get(0),PASSWORD,"Nadia Rahman").getId();
+            for(int i=0;i<2;i++){managers.add(accounts.createPrivileged(admin,i==0?EMAILS.get(1):"manager2@stockpilot.demo",PASSWORD,DemoDisplayNames.MANAGERS.get(i),Role.WAREHOUSE_MANAGER).getId());}
+            for(int i=0;i<3;i++){staff.add(accounts.createPrivileged(admin,i==0?EMAILS.get(2):"staff"+(i+1)+"@stockpilot.demo",PASSWORD,DemoDisplayNames.STAFF.get(i),Role.WAREHOUSE_STAFF).getId());}
+            for(int i=0;i<10;i++){owners.add(customer(i==0?EMAILS.get(3):"farmer"+(i+1)+"@stockpilot.demo",DemoDisplayNames.FARMERS.get(i),Role.FARMER));}
+            for(int i=0;i<5;i++){owners.add(customer(i==0?EMAILS.get(4):"trader"+(i+1)+"@stockpilot.demo",DemoDisplayNames.TRADERS.get(i),Role.TRADER));}
+            List<String> categories=new ArrayList<>();for(String name:List.of("Cereals","Vegetables","Pulses","Fruit","Spices")){categories.add(catalog.saveCategory(admin,null,name,"Synthetic university dataset",true,key()).getDomain().getId());}
             String[] crops={"Rice","Potato","Onion","Garlic","Wheat","Maize","Lentils","Tomato","Mango","Ginger","Turmeric","Chilli","Cabbage","Eggplant","Chickpea"};
-            for(int i=0;i<crops.length;i++){products.add(catalog.saveProduct(admin,null,crops[i]+" (Demo)",categories.get(i%5),"SYNTHETIC: illustrative conditions, not agricultural safety guidance","KG",120,BigDecimal.ZERO,number("30"),false,Set.of(StorageType.GENERAL,StorageType.REFRIGERATED),true,key()).getDomain().getId());}
+            for(int i=0;i<crops.length;i++){products.add(catalog.saveProduct(admin,null,crops[i],categories.get(i%5),"SYNTHETIC: illustrative conditions, not agricultural safety guidance","KG",120,BigDecimal.ZERO,number("30"),false,Set.of(StorageType.GENERAL,StorageType.REFRIGERATED),true,key()).getDomain().getId());}
             String[] regions={"Tangail","Bogura","Rangpur"};
             for(int w=0;w<3;w++){
-                String warehouse=catalog.saveWarehouse(admin,null,managers.get(w%2),"Demo "+regions[w]+" Harvest Hub (Fictional)",regions[w],"SYNTHETIC university warehouse",true,key()).getDomain().getId();warehouses.add(warehouse);catalog.assignUser(admin,warehouse,staff.get(w),true,key());
+                String warehouse=catalog.saveWarehouse(admin,null,managers.get(w%2),regions[w]+" Harvest Hub",regions[w],"SYNTHETIC university warehouse",true,key()).getDomain().getId();warehouses.add(warehouse);catalog.assignUser(admin,warehouse,staff.get(w),true,key());
                 for(int u=0;u<4;u++){
                     StorageType type=u==2?StorageType.REFRIGERATED:u==3?StorageType.VENTILATED:StorageType.GENERAL;
                     String unit=catalog.saveUnit(admin,null,"DEMO-"+(w+1)+"-"+(u+1),type,number("20000"),warehouse,BigDecimal.ZERO,u==2?number("10"):number("30"),u==3,true,key()).getDomain().getId();units.add(unit);
@@ -108,7 +110,7 @@ public final class DemoDataInitializer {
         business.grant(admin,warehouse,Map.of("ownerId",manager),key());
         for(int index=0;index<2;index++) {
             String owner=owners.get(index==0?0:10);
-            var location=inventory.saveLocation(owner,null,Map.of("name",index==0?"Synthetic farm home storeroom":"Synthetic trader storeroom","storageType",index==0?"HOME":"STOREROOM","environment","DRY","capacityKg","1000","ventilation","UNKNOWN","dailyExpenseBdt","2.00","active",true),key());
+            var location=inventory.saveLocation(owner,null,Map.of("name",index==0?"Farm Home Storeroom":"Trader Storeroom","storageType",index==0?"HOME":"STOREROOM","environment","DRY","capacityKg","1000","ventilation","UNKNOWN","dailyExpenseBdt","2.00","active",true),key());
             var data=new LinkedHashMap<String,Object>();data.put("productId",products.get(index));data.put("locationId",location.get("id"));data.put("origin",index==0?"OWN_HARVEST":"PURCHASED");data.put("originOn",day.minusDays(4).toString());data.put("storedOn",day.minusDays(3).toString());data.put("quantityKg","100");data.put("acquisitionBdt","1000.01");data.put("transportBdt","20");data.put("handlingBdt","10");data.put("costsComplete",true);data.put("condition","NORMAL");data.put("variety","Unknown synthetic variety");
             var stock=inventory.register(owner,data,key());String stockId=stock.get("id").toString();
             inventory.condition(owner,stockId,Map.of("condition","NORMAL","notes","Synthetic observation; not food-safety evidence","reviewOn",day.plusDays(2).toString()),key());
@@ -126,7 +128,7 @@ public final class DemoDataInitializer {
         String[] cities={"Dhaka","Tangail","Bogura","Rangpur","Rajshahi","Dinajpur","Chattogram","Mymensingh"};
         int[] bases={50,35,60,110,42,30,95,55};
         for(int m=0;m<8;m++){
-            Location location=new Location();location.setName(cities[m]+" Demo Bazaar (Fictional)");location.setLocation("Synthetic demonstration location");location.setDistrict(cities[m]);String id=market.createLocation(admin,location,key()).get("id").toString();
+            Location location=new Location();location.setName(cities[m]+" Bazaar");location.setLocation("Synthetic demonstration location");location.setDistrict(cities[m]);String id=market.createLocation(admin,location,key()).get("id").toString();
             for(int i=0;i<180;i++){
                 BigDecimal price=number(String.valueOf(bases[m]));
                 if(m%4==0){price=price.add(number("0.12").multiply(BigDecimal.valueOf(i)));}

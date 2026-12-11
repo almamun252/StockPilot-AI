@@ -3250,3 +3250,142 @@ tbody tr:hover {
     padding: 16px;
   }
 }
+
+/* Compact demo access keeps ordinary sign-in first. */
+.auth-login {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 100vh;
+  padding: 28px 18px;
+  background: var(--background);
+}
+.auth-login .auth-story {
+  display: none;
+}
+.auth-login .auth-form {
+  width: 100%;
+  max-width: 470px;
+  padding: 32px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  box-shadow: 0 8px 30px #17251c08;
+  position: relative;
+  min-height: 0;
+}
+.auth-login .auth-inner {
+  width: 100%;
+  max-width: none;
+  margin: 0;
+  padding: 0;
+}
+.login-brand-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 32px;
+  padding-top: 16px;
+}
+.auth-login .language-chip {
+  position: absolute;
+  right: 18px;
+  top: 10px;
+}
+.auth-login .brand {
+  font-size: 21px;
+  margin: 0;
+}
+.auth-login .auth-inner > h1 {
+  font-size: 28px;
+  margin-top: 12px;
+}
+.auth-login .eyebrow {
+  display: none;
+}
+.auth-login form {
+  gap: 16px;
+}
+.auth-login .auth-switch {
+  margin-top: 18px;
+}
+.quick-demo-trigger {
+  width: 100%;
+  margin-top: 16px;
+}
+.demo-dialog {
+  max-width: 450px;
+  width: calc(100vw - 32px);
+  max-height: calc(100dvh - 40px);
+  overflow-y: auto;
+  padding: 26px;
+}
+.demo-dialog .demo-accounts {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 9px;
+  margin-top: 20px;
+}
+.demo-dialog .demo-account {
+  padding: 12px 14px !important;
+  min-height: 64px;
+  text-align: left;
+  white-space: normal;
+  justify-content: flex-start;
+  gap: 13px;
+}
+.demo-dialog .demo-account:last-child {
+  grid-column: auto;
+}
+.demo-dialog .demo-account span {
+  display: grid;
+  gap: 3px;
+}
+.demo-dialog .demo-account small {
+  font-size: 12px;
+  color: var(--muted);
+}
+.demo-mode-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 9px;
+  border: 1px solid #e9ca8c;
+  border-radius: 20px;
+  color: #85520b;
+  background: #fff8e8;
+  font-size: 11px;
+  line-height: 1.35;
+  font-weight: 600;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.dark .demo-mode-badge {
+  background: #302719;
+  color: #efcf8d;
+  border-color: #64502a;
+}
+@media (max-width: 640px) {
+  .auth-login .auth-form {
+    padding: 26px 22px;
+  }
+  .demo-dialog {
+    padding: 23px 20px;
+  }
+  .header-actions .demo-mode-badge {
+    white-space: normal;
+    max-width: 48px;
+    text-align: center;
+    font-size: 10px;
+    padding: 4px 6px;
+  }
+  .topbar:has(.demo-mode-badge) .breadcrumbs {
+    max-width: 65px;
+    overflow: hidden;
+  }
+  .topbar:has(.demo-mode-badge) .breadcrumbs strong {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
