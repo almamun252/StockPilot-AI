@@ -12,7 +12,7 @@ public final class JdbcStorageOperationsRepository implements StorageOperationsR
     private final JdbcTemplate jdbc;
     public JdbcStorageOperationsRepository(JdbcTemplate jdbc) { this.jdbc=jdbc; }
     @Override public void complete(String actor,String operation,String key,String hash,String result,Instant at) {
-        String entityType=operation.startsWith("P08_") ? "WITHDRAWAL_SALE" : "BILLING_QUALITY";
+        String entityType=operation.startsWith("P09_") ? "MARKET_FORECAST" : operation.startsWith("P08_") ? "WITHDRAWAL_SALE" : "BILLING_QUALITY";
         jdbc.update("INSERT INTO audit_events VALUES (?,?,?,?,?,?,?,?)",UUID.randomUUID().toString(),actor,operation,entityType,result,at.toString(),UUID.randomUUID().toString(),"Authorized storage operation completed");
         jdbc.update("INSERT INTO idempotency_requests VALUES (?,?,?,?,?,?,?,?)",UUID.randomUUID().toString(),actor,operation,key,hash,entityType,result,at.toString());
     }

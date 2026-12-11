@@ -137,3 +137,37 @@ Both release writes additionally require If-Match: "<batchVersion>" (quoted inte
 revenueBdt is the actual total sale price, not a price forecast; averageSellingPriceBdtPerKg is the derived six-decimal average. Transport and other expenses must be explicit, including explicit zero. Revenue is separate from warehouse cash receipts and outstanding invoices. No unrealized forecast is fabricated (unrealizedProfitBdt=null). Issued owner-level handling fees have no approved per-batch/release allocation rule: disclose unallocatedOwnerHandlingBdt, profitBeforeUnallocatedHandlingBdt and costCompleteness=HANDLING_ALLOCATION_PENDING; realizedProfitBdt=null until allocation policy is resolved. The disclosed owner fee is contextual, never summed or deducted once per sale. With no such fees, profit uses COMPLETE_RECORDED_COSTS, which describes recorded inputs rather than independently audited expenses.
 
 Release closes the old remaining quantity's segment and retains it as unbilled; an assigned manager later invoices closed unclaimed segments and any new tail exactly once, including after full withdrawal. Full withdrawal is represented by remaining quantity zero. Outstanding payment does not block release under the approved policy. Physical disposal/loss, refunds/voids and automatic scheduling remain unsupported; observations still never deduct stock.
+
+## Phase09 implementation - UNVERIFIED, acceptance deferred to Phase12
+
+Base /api/v1; existing session, active-account, CSRF, CORS and DTO allowlists remain. All persistent mutations require Idempotency-Key. Only SYSTEM_ADMIN creates/retracts trusted observations, creates market identities, imports CSV or requests evaluation. Active authenticated users read shared market data and generate forecasts. Inventory projections require the owning customer or currently assigned warehouse manager; staff/admin have no implicit private-finance access. Market metadata is shared, not private inventory.
+
+| Endpoint | Inputs / purpose |
+| --- | --- |
+| GET /markets; POST /markets; GET /markets/{id} | GET district/page/size; POST {name,location,district}, normalized to lowercase; immutable market identity |
+| POST /market-prices; GET /market-prices/{id} | {productId,marketId,priceType,provenance,observedOn,priceBdt,unit,source,sourceReference,verified} |
+| GET /market-prices | Required productId,marketId,priceType,provenance,from,to; optional includeRetracted=false,page=0,size=20 (max100) |
+| POST /market-prices/{id}/retract | {reason}; attributed retraction retains old values, permits a corrected replacement at that date |
+| POST /market-prices/import | multipart/form-data file; CSRF must be sent in header; UTF-8, max1MiB/1000 rows |
+| GET /market-prices/imports/{id} | Administrator-only accepted/rejected counts, row errors and content SHA256; raw upload is not retained |
+| GET /market-analysis | Same required series filters/from/to; observed chart series plus averages, extrema, changes and volatility; max3660 observations |
+| POST /forecasts | {productId,marketId,priceType,provenance,cutoff,horizonDays,windowDays,algorithm,maximumRatio} |
+| GET /forecasts; GET /forecasts/{id} | List requires productId,marketId,priceType,provenance with page/size; immutable history and input IDs/retraction warnings |
+| POST /forecast-evaluations?from=YYYY-MM-DD | Same forecast configuration body; actual-only chronological algorithm evaluation, max730 observations; no evaluation was executed in Phase09 |
+| POST /batches/{id}/profit-projection | {forecastId,transportBdt,handlingBdt,otherCostBdt,maxQualityAgeHours,maxMarketAgeDays}; read-only, no receipt/key required |
+
+priceType is WHOLESALE or RETAIL; provenance ACTUAL or SIMULATED is always explicit. Actual records require verified=true, an administrator's source attestation rather than independent source verification. Dates are ISO dates1900..today in Asia/Dhaka. Sources/references are mandatory; no invented datasets or external collection are supplied. Prices normalize to BDT/KG at scale6 (KG unchanged; GRAM multiplied1000; TONNE divided1000, HALF_UP scale6), positive and <=1000000 BDT/kg. Responses use decimal strings and BDT/KG labels. One active date per product/market/type/provenance prevents ambiguous daily inputs. Historical labels may coexist with ACTUAL/SIMULATED.
+
+CSV header (exact, ten unquoted fields; no embedded commas or multiline/quoted fields):
+
+```text
+productId,marketId,observedOn,priceBdt,unit,priceType,provenance,source,sourceReference,verified
+```
+
+UUIDs map only to existing products/market locations; unknown mappings are rejected per row. verified is true/false. Valid rows, rejection results, audit and idempotent receipt commit in one transaction; malformed headers/encoding/limits or database failures abort the import. Duplicate rows are rejected, including duplicates earlier in the same file.
+
+Algorithm values: SIMPLE_MOVING_AVERAGE, WEIGHTED_MOVING_AVERAGE, LINEAR_REGRESSION. Horizon7/14/30 calendar days after cutoff, window3..365 and >=horizon. Require a complete consecutive daily window ending on cutoff; reject missing/irregular/duplicate dates rather than filling observations. maximumRatio must be >1 and <=10: reject forecasts outside latestPrice/ratio..latestPrice*ratio or outside positive supported price bounds. This is an explicit numerical guard, not a validated economic plausibility model. Insufficient data returns status=INSUFFICIENT_DATA and forecastCreated=false; successful records retain NOT_EVALUATED and UNVERIFIED_PENDING_PHASE12. Historical-cutoff forecasts are generated now and never represented as predictions issued in the past.
+
+Trend direction uses first-to-last sign (exact equality=STABLE); percentage change uses first price; volatility is population standard deviation of observed price levels, not annualized return volatility. Means weight observations equally. SMA/WMA produce flat horizon estimates; WMA weights oldest1..newestN. OLS uses elapsed calendar-day x and price y. Evaluation refits with training dates <=target-horizon, requires an observation exactly on that cutoff, skips insufficient folds, and computes MAE/RMSE and MAPE excluding zero actuals. It evaluates the algorithm retrospectively, not historical issuance accuracy; metrics are returned only on explicit request and do not overwrite forecast history. No measured accuracy is claimed.
+
+Projection compares observed-price sale now with forecast-price sale at target Dhaka midnight, using actual remaining quantity/cost pools and pinned-rate billing. It separates accrued storage and additional future storage. Explicit cost zeros are accepted; missing costs/freshness limits, missing/stale or adverse quality, unresolved owner-fee allocation, retracted/simulated forecast inputs or unsuitable shelf-life dates return INCOMPLETE_ANALYSIS. Quality age1..168hours and market age0..30days are caller-declared freshness limits, not agricultural safety rules. Same supplied transport/handling/other expenses apply to both scenarios; payments are not another copy of storage expense. Results are potential estimates, never realized profit or guaranteed returns; they never execute a withdrawal or sale.

@@ -200,3 +200,13 @@ Changed/added files for this phase:
 - documentation/DEVELOPMENT_PROGRESS.md
 - documentation/academic/OOP_CONCEPT_MAPPING.md
 - scripts/verify_academic_docs.py
+
+## Phase09 implementation complete - UNVERIFIED; full acceptance pending Phase12
+
+2026-12-11: user supplied bf45f55/v0.8.0 and verified234-test baseline, and explicitly authorized Phase09 only. Implemented SQLite market locations and attributed actual/simulated wholesale/retail history, correction by retained retraction, bounded Java CSV imports with mapping/normalization/duplicates/results, immutable forecasts with source observation IDs, descriptive trends/chart series, walk-forward evaluation capability and inventory-aware current/future profit scenarios. V007 is the only new migration; earlier migrations,234 tests and protected core sources were not edited.
+
+Important new classes: SimpleMovingAverage, WeightedMovingAverage, LinearRegression, ForecastWindow, MarketAnalysis (framework-independent); MarketApplicationService, MarketCsvImporter, InventoryProfitProjectionService; MarketRepository/JdbcMarketRepository, PersistedMarketDataProvider, MarketController/MarketRequests and MarketConfiguration. Existing interfaces/domain profit/billing behavior are reused. New endpoints and formulas are documented in API_DESIGN.md; persistence in DATABASE_DESIGN.md.
+
+A compilation-only Maven invocation (-Dmaven.test.skip=true compile) succeeded with release21 on installed Java25 to resolve integration signatures. No tests were created, modified or executed; no smoke, console demo, manual verification, SQL migration execution or evaluation run was performed. No measured accuracy or runtime correctness is claimed. Final numerical bounds remain subject to Phase12 verification. Full academic reconciliation is deliberately deferred to Phase13; the source inventory verifier will need the new class evidence then, without weakening existing checks.
+
+Known limits: strict unquoted CSV max1MiB/1000 rows; source verification is manual administrator attestation; daily complete forecasting windows only; no external collector or fabricated dataset. Projections require explicit costs/freshness and adequate quality, and remain incomplete for unallocated owner handling fees or undefined loss models. Trend volatility is descriptive price-level standard deviation. Evaluation reports retrospective algorithm metrics only, never guaranteed forecast accuracy. No AI, frontend, Swing, deployment or Phase10. No dependencies/security/global configuration changed and no Git commit/tag/push was made. Stop after Phase09 pending further user approval.

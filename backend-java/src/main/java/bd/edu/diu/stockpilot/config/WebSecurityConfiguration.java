@@ -103,6 +103,8 @@ public class WebSecurityConfiguration {
                         "/api/v1/financial-summary","/api/v1/notifications","/api/v1/notifications/**").authenticated()
                 .requestMatchers("/api/v1/withdrawals","/api/v1/withdrawals/**","/api/v1/releases","/api/v1/releases/**",
                         "/api/v1/sale-intents","/api/v1/sale-intents/**","/api/v1/sales","/api/v1/sales/**","/api/v1/sales-summary").authenticated()
+                .requestMatchers("/api/v1/markets","/api/v1/markets/**","/api/v1/market-prices","/api/v1/market-prices/**",
+                        "/api/v1/market-analysis","/api/v1/forecasts","/api/v1/forecasts/**","/api/v1/forecast-evaluations").authenticated()
                 .anyRequest().denyAll())
             .exceptionHandling(config -> config
                 .authenticationEntryPoint((request,response,error) -> errors.write(request,response,401,"AUTHENTICATION_REQUIRED","Authentication required"))
