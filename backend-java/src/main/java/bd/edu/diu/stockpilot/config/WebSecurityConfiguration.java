@@ -91,7 +91,7 @@ public class WebSecurityConfiguration {
             .formLogin(config -> config.disable()).httpBasic(config -> config.disable())
             .requestCache(config -> config.disable())
             .authorizeHttpRequests(config -> config
-                .requestMatchers(HttpMethod.GET,"/api/v1/health","/api/v1/auth/csrf","/api/v1/auth/password-policy").permitAll()
+                .requestMatchers(HttpMethod.GET,"/api/v1/health","/api/v1/auth/csrf","/api/v1/auth/password-policy","/api/v1/demo/status").permitAll()
                 .requestMatchers(HttpMethod.POST,"/api/v1/auth/register","/api/v1/auth/login").permitAll()
                 .requestMatchers("/api/v1/users","/api/v1/users/**").hasRole("SYSTEM_ADMIN")
                 .requestMatchers("/api/v1/me","/api/v1/auth/me","/api/v1/auth/password").authenticated()
@@ -106,6 +106,7 @@ public class WebSecurityConfiguration {
                 .requestMatchers("/api/v1/markets","/api/v1/markets/**","/api/v1/market-prices","/api/v1/market-prices/**",
                         "/api/v1/market-analysis","/api/v1/forecasts","/api/v1/forecasts/**","/api/v1/forecast-evaluations").authenticated()
                 .requestMatchers("/api/v1/ai/availability","/api/v1/recommendations/**").authenticated()
+                 .requestMatchers("/api/v1/workspace/lookup").authenticated()
                 .requestMatchers("/api/v1/me/ai-settings","/api/v1/me/ai-settings/**").authenticated()
                 .anyRequest().denyAll())
             .exceptionHandling(config -> config

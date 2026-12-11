@@ -1,3 +1,12 @@
+import { RoleHome, HelpPage } from "@/features/workspace/home";
+import { StoreWizard, RequestTracking } from "@/features/workspace/storage";
+import {
+  MyProducts,
+  MarketPrices,
+  SmartAdvice,
+  SellJourney,
+  MoneyHub,
+} from "@/features/workspace/customer";
 import { lazy, Suspense, Component, type ReactNode } from "react";
 import {
   BrowserRouter,
@@ -160,7 +169,58 @@ export function App() {
             <Route path="/unauthorized" element={<NotFound denied />} />
             <Route element={<Protected />}>
               <Route element={<Shell />}>
-                <Route index element={<Dashboard />} />
+                <Route index element={<RoleHome />} />
+                <Route path="help" element={<HelpPage />} />
+                <Route path="reports" element={<Dashboard />} />
+                <Route
+                  path="store"
+                  element={
+                    <Access allow={customer(role)}>
+                      <StoreWizard />
+                    </Access>
+                  }
+                />
+                <Route
+                  path="my-requests"
+                  element={
+                    <Access allow={customer(role)}>
+                      <RequestTracking />
+                    </Access>
+                  }
+                />
+                <Route
+                  path="my-products"
+                  element={
+                    <Access allow={customer(role)}>
+                      <MyProducts />
+                    </Access>
+                  }
+                />
+                <Route
+                  path="sell"
+                  element={
+                    <Access allow={customer(role)}>
+                      <SellJourney />
+                    </Access>
+                  }
+                />
+                <Route
+                  path="bills"
+                  element={
+                    <Access allow={customer(role)}>
+                      <MoneyHub />
+                    </Access>
+                  }
+                />
+                <Route path="prices" element={<MarketPrices />} />
+                <Route
+                  path="advice"
+                  element={
+                    <Access allow={finance(role)}>
+                      <SmartAdvice />
+                    </Access>
+                  }
+                />
                 <Route path="profile" element={<ProfilePage />} />
                 <Route
                   path="settings/ai"

@@ -1,3 +1,4 @@
+import { FriendlyReference, kindFor, receipt } from "./lookup";
 import { useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import {
@@ -9,7 +10,7 @@ import {
   ChevronRight,
 } from "lucide-react";
 import { ApiError, rows } from "@/api/client";
-import { label, date, short } from "@/utils/format";
+import { label, date, short, amount } from "@/utils/format";
 import { useLocale } from "@/i18n/provider";
 import { Button } from "./ui/button";
 import type { Entity, Page } from "@/types/api";
@@ -28,7 +29,7 @@ export function PageHeading({
       <div>
         <div className="eyebrow">STOCKPILOT / WORKSPACE</div>
         <h1>{t(title)}</h1>
-        <p>{description}</p>
+        <p>{t(description)}</p>
       </div>
       {action}
     </div>
@@ -81,7 +82,7 @@ export function Empty({
     <div className="empty">
       <Inbox size={28} />
       <strong>{t(text)}</strong>
-      <p>{description}</p>
+      <p>{t(description)}</p>
     </div>
   );
 }
@@ -101,6 +102,7 @@ export function ErrorPanel({
   error: unknown;
   retry?: () => void;
 }) {
+  const { t } = useLocale();
   if (!error) return null;
   const e = error as Error;
   const api = error instanceof ApiError ? error : null;
@@ -109,22 +111,24 @@ export function ErrorPanel({
       <AlertCircle size={18} />
       <div>
         <strong>
-          {api?.status === 403
-            ? "Access restricted"
-            : api?.status === 412
-              ? "Inventory changed — refresh before releasing"
-              : api?.status === 429
-                ? "Request limit reached"
-                : api?.status === 401
-                  ? "Your session needs attention"
-                  : "Unable to complete request"}
+          {t(
+            api?.status === 403
+              ? "Access restricted"
+              : api?.status === 412
+                ? "Inventory changed — refresh before releasing"
+                : api?.status === 429
+                  ? "Request limit reached"
+                  : api?.status === 401
+                    ? "Your session needs attention"
+                    : "Unable to complete request",
+          )}
         </strong>
-        <p>{e.message}</p>
+        <p>{t(e.message)}</p>
         {api?.problem.fieldErrors && (
           <ul>
             {Object.entries(api.problem.fieldErrors).map(([k, v]) => (
               <li key={k}>
-                {label(k)}: {v}
+                {t(label(k))}: {t(v)}
               </li>
             ))}
           </ul>
@@ -200,6 +204,22 @@ export function ValueView({
     )
   )
     return <Badge value={value} />;
+  if (
+    typeof value === "string" &&
+    /^[a-f0-9]{8}-[a-f0-9-]{27}$/i.test(value) &&
+    !kindFor(name)
+  )
+    return <span>{receipt(value)}</span>;
+  if (
+    typeof value === "string" &&
+    /^[a-f0-9]{8}-[a-f0-9-]{27}$/i.test(value) &&
+    kindFor(name)
+  )
+    return <FriendlyReference kind={kindFor(name)} value={value} />;
+  if (/Id$|_id$/.test(name))
+    return <FriendlyReference kind={kindFor(name)} value={value} />;
+  if (/(Bdt|_bdt)$/.test(name)) return <span>{amount(value)}</span>;
+  if (/Kg$|_kg$/.test(name)) return <span>{amount(value, "kg")}</span>;
   if (/At$|_at$|On$|_on$/.test(name)) return <span>{date(value)}</span>;
   return (
     <span className={/id$|Id$/.test(name) ? "mono" : ""}>
@@ -219,7 +239,7 @@ export function Details({
   return (
     <dl className="details">
       {Object.entries(data)
-        .filter(([k]) => !omit.includes(k))
+        .filter(([k]) => !omit.includes(k) && k !== "id")
         .map(([k, v]) => (
           <div key={k}>
             <dt>{t(label(k))}</dt>
@@ -274,7 +294,7 @@ export function DataTable({
                     })
                   }
                 >
-                  {t(c.title || label(c.key))}
+                  {t(c.title || (c.key === "id" ? "Reference" : label(c.key)))}
                   {sort?.key === c.key ? (sort.desc ? " ↓" : " ↑") : ""}
                 </button>
               </th>
@@ -286,13 +306,22 @@ export function DataTable({
           {list.map((r, i) => (
             <tr key={String(r.id || i)}>
               {columns.map((c) => (
-                <td key={c.key}>
+                <td key={c.key} data-label={t(c.title || label(c.key))}>
                   {c.render ? (
                     c.render(r)
                   ) : /id$|Id$/.test(c.key) ? (
-                    <span className="mono" title={String(r[c.key] || "")}>
-                      {short(r[c.key])}
-                    </span>
+                    c.key === "id" ? (
+                      <span>
+                        {String(
+                          r.name || r.code || r.displayName || receipt(r.id),
+                        )}
+                      </span>
+                    ) : (
+                      <FriendlyReference
+                        value={r[c.key]}
+                        kind={kindFor(c.key)}
+                      />
+                    )
                   ) : (
                     <ValueView name={c.key} value={r[c.key]} />
                   )}
@@ -303,7 +332,7 @@ export function DataTable({
                   <button
                     className="table-action"
                     onClick={() => onSelect(r)}
-                    aria-label={`Open ${String(r.name || r.code || r.id || "record")}`}
+                    aria-label={`View Details ${String(r.name || r.code || receipt(r.id))}`}
                   >
                     <ArrowUpRight size={17} />
                   </button>

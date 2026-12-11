@@ -1,6 +1,9 @@
+import { useLocalizedValidation } from "@/hooks/validation";
 import { useState, type FormEvent } from "react";
 import { Link, Navigate, useNavigate } from "react-router-dom";
 import {
+  Eye,
+  EyeOff,
   Sprout,
   ShieldCheck,
   ArrowRight,
@@ -8,17 +11,20 @@ import {
   ChartNoAxesCombined,
 } from "lucide-react";
 import { api } from "@/api/client";
+import { DemoIndicator, QuickDemoAccess } from "@/features/demo/demo";
 import { useSession } from "./session";
 import { usePasswordPolicy } from "./password-policy";
 import { useLocale } from "@/i18n/provider";
 import { Button } from "@/components/ui/button";
-import { ErrorPanel, PageHeading, Card } from "@/components/common";
+import { ErrorPanel, PageHeading, Card, Details } from "@/components/common";
 import { ActionForm, field } from "@/components/forms";
 export function AuthPage({ register = false }: { register?: boolean }) {
   const { user, login } = useSession();
   const policy = usePasswordPolicy(register);
   const { t, language, setLanguage } = useLocale();
+  const validation = useLocalizedValidation();
   const navigate = useNavigate();
+  const [showPassword, setShowPassword] = useState(false);
   const [role, setRole] = useState("FARMER");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>();
@@ -55,14 +61,16 @@ export function AuthPage({ register = false }: { register?: boolean }) {
           StockPilot <small>AI</small>
         </Link>
         <div>
-          <span className="eyebrow">FROM STORAGE TO OPPORTUNITY</span>
+          <span className="eyebrow">{t("Store. Track. Decide.")}</span>
           <h1>
-            Better decisions.
+            {t("Your products.")}
             <br />
-            From the ground up.
+            {t("Your next step.")}
           </h1>
           <p>
-            A clear view of your harvest, your storage, and the market ahead.
+            {t(
+              "A simpler way to manage stored products, explore market prices and plan a sale.",
+            )}
           </p>
           <div className="auth-features">
             <span>
@@ -89,12 +97,14 @@ export function AuthPage({ register = false }: { register?: boolean }) {
           {language === "en" ? "বাংলা" : "English"}
         </button>
         <div className="auth-inner">
-          <span className="eyebrow">YOUR STOCK. YOUR NEXT MOVE.</span>
+          <span className="eyebrow">WELCOME TO STOCKPILOT</span>
           <h1>{t(register ? "Create account" : "Sign in")}</h1>
           <p className="muted">
-            {register
-              ? "Register as a product owner. Administrator activation is required."
-              : "Welcome back to your agricultural workspace."}
+            {t(
+              register
+                ? "Create your farmer or trader account. The administrator reviews new accounts."
+                : "Sign in to store products, follow your stock and plan your next step.",
+            )}
           </p>
           {register && (
             <div className="segmented">
@@ -112,7 +122,9 @@ export function AuthPage({ register = false }: { register?: boolean }) {
               </button>
             </div>
           )}
-          <form onSubmit={submit}>
+          <DemoIndicator />
+          {!register && <QuickDemoAccess />}
+          <form {...validation} onSubmit={submit}>
             {register && (
               <label>
                 {t("Display name")}
@@ -138,12 +150,21 @@ export function AuthPage({ register = false }: { register?: boolean }) {
               {t("Password")}
               <input
                 name="password"
-                type="password"
+                type={showPassword ? "text" : "password"}
                 required
                 minLength={register ? (policy.data?.minimumLength ?? 12) : 1}
                 maxLength={128}
                 autoComplete={register ? "new-password" : "current-password"}
               />
+              <button
+                type="button"
+                className="password-toggle"
+                aria-label={t(showPassword ? "Hide password" : "Show password")}
+                onClick={() => setShowPassword(!showPassword)}
+              >
+                {showPassword ? <EyeOff size={17} /> : <Eye size={17} />}{" "}
+                {t(showPassword ? "Hide password" : "Show password")}
+              </button>
             </label>
             {register && (
               <>
@@ -197,11 +218,11 @@ export function PendingPage() {
   return (
     <main className="standalone">
       <Sprout size={36} />
-      <h1>Account approval pending</h1>
+      <h1>{t("Account approval pending")}</h1>
       <p>
-        Your registration requires administrator activation. You can sign in
-        once your account is active. If already registered, contact your
-        warehouse administrator.
+        {t(
+          "Your registration requires administrator activation. You can sign in once your account is active. If already registered, contact your warehouse administrator.",
+        )}
       </p>
       <Button asChild>
         <Link to="/login">{t("Sign in")}</Link>
@@ -220,16 +241,7 @@ export function ProfilePage() {
       />
       <div className="two-col">
         <Card title="Account profile">
-          <dl className="details">
-            {Object.entries(user)
-              .filter(([, v]) => v !== null)
-              .map(([k, v]) => (
-                <div key={k}>
-                  <dt>{k}</dt>
-                  <dd>{v}</dd>
-                </div>
-              ))}
-          </dl>
+          <Details data={{ ...user }} omit={["id", "authenticationVersion"]} />
           <ActionForm
             title="Save"
             method="PATCH"

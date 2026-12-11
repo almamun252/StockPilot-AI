@@ -91,11 +91,7 @@ function WithdrawalActions({ r }: { r: Entity }) {
       <Card title="Existing direct-sale intent">
         <label>
           Intent reference
-          <input
-            value={intent}
-            onChange={(e) => setIntent(e.target.value)}
-            placeholder="Paste the confirmed intent ID"
-          />
+          <Reference path="/sale-intents" value={intent} onChange={setIntent}/>
         </label>
         {intent && (
           <>

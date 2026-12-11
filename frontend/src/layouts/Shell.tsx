@@ -1,3 +1,4 @@
+import { DemoIndicator } from "@/features/demo/demo";
 import { useState, useEffect } from "react";
 import { NavLink, Outlet, Link, useLocation } from "react-router-dom";
 import {
@@ -42,16 +43,13 @@ export function Shell() {
   const [mobile, setMobile] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
   const [dark, setDark] = useState(
-    () =>
-      localStorage.getItem("stockpilot.theme") === "dark" ||
-      (!localStorage.getItem("stockpilot.theme") &&
-        matchMedia("(prefers-color-scheme: dark)").matches),
+    () => localStorage.getItem("stockpilot.theme.v2") === "dark",
   );
   const [error, setError] = useState<unknown>();
   const path = useLocation();
   useEffect(() => {
     document.documentElement.classList.toggle("dark", dark);
-    localStorage.setItem("stockpilot.theme", dark ? "dark" : "light");
+    localStorage.setItem("stockpilot.theme.v2", dark ? "dark" : "light");
   }, [dark]);
   useEffect(() => {
     setMobile(false);
@@ -66,26 +64,88 @@ export function Shell() {
     "/notifications?size=5&page=0&unread=true",
     notices && !admin,
   );
-  const nav = [
-    ["/settings/ai", "AI Configuration", Sparkles, finance(role) || admin],
-    ["/", "Overview", LayoutDashboard, true],
-    ["/inventory", "Inventory", Boxes, !admin],
-    ["/requests", "Requests", ClipboardList, !admin],
-    ["/warehouses", "Warehouses", Warehouse, true],
-    ["/units", "Storage units", Layers, true],
-    ["/products", "Products", Package, true],
-    ["/categories", "Categories", Layers, admin],
-    ["/users", "Users", Users, admin],
-    ["/quality", "Quality", Activity, !admin],
-    ["/billing", "Billing", Receipt, finance(role) || admin],
-    ["/withdrawals", "Withdrawals", ArrowUpFromLine, !admin],
-    ["/releases", "Releases", ArrowLeftRight, !admin],
-    ["/sales", "Sales", ShoppingBasket, finance(role)],
-    ["/movements", "Movements", ArrowLeftRight, !admin],
-    ["/market", "Market", ChartNoAxesCombined, true],
-    ["/forecasting", "Forecasting", Activity, true],
-    ["/advisor", "AI Advisor", Sparkles, finance(role)],
+  const nav = (
+    admin
+      ? [
+          ["/", "System Overview", LayoutDashboard, true],
+          ["/users", "People & Approvals", Users, true],
+          ["/warehouses", "Warehouse Setup", Warehouse, true],
+          ["/units", "Storage Units", Layers, true],
+          ["/products", "Product Catalog", Package, true],
+          ["/market", "Market Management", ChartNoAxesCombined, true],
+          ["/billing", "Financial Reports", Receipt, true],
+        ]
+      : own
+        ? [
+            [
+              "/",
+              role === "TRADER" ? "Business Overview" : "Home",
+              LayoutDashboard,
+              true,
+            ],
+            ["/store", "Store Products", ClipboardList, true],
+            [
+              "/my-products",
+              role === "TRADER" ? "Manage Stock" : "My Products",
+              Boxes,
+              true,
+            ],
+            ["/prices", "Market Prices", ChartNoAxesCombined, true],
+            ["/sell", "Sell Products", ShoppingBasket, true],
+            [
+              "/bills",
+              role === "TRADER" ? "Bills & Payments" : "Bills & Profit",
+              Receipt,
+              true,
+            ],
+            ["/advice", "Smart Advice", Sparkles, true],
+          ]
+        : role === "WAREHOUSE_MANAGER"
+          ? [
+              ["/", "Today’s Tasks", LayoutDashboard, true],
+              [
+                "/requests?status=SUBMITTED",
+                "Incoming Requests",
+                ClipboardList,
+                true,
+              ],
+              ["/requests?status=APPROVED", "Receive & Store", Boxes, true],
+              ["/inventory", "Stock Management", Package, true],
+              ["/withdrawals", "Collection & Release", ArrowUpFromLine, true],
+              ["/quality", "Storage Quality", Activity, true],
+              ["/billing", "Billing & Payments", Receipt, true],
+              ["/warehouses", "Warehouse Capacity", Warehouse, true],
+            ]
+          : [
+              ["/", "Today’s Tasks", LayoutDashboard, true],
+              ["/requests?status=APPROVED", "Receive Products", Boxes, true],
+              [
+                "/requests?status=SUBMITTED",
+                "Inspect Products",
+                ClipboardList,
+                true,
+              ],
+              ["/inventory", "Stored Products", Package, true],
+              [
+                "/withdrawals?status=APPROVED",
+                "Give Products Back",
+                ArrowUpFromLine,
+                true,
+              ],
+              ["/movements", "Operation History", Activity, true],
+            ]
+  ) as readonly (readonly [string, string, typeof Boxes, boolean])[];
+  const secondary = [
+    ["/my-requests", "My Requests", ClipboardList, own],
+    ["/releases", "Released Products & Sales", ShoppingBasket, own],
+    ["/movements", "Product History", ArrowLeftRight, own],
+    ["/reports", "Detailed Reports", Activity, true],
+    ["/categories", "Product Categories", Layers, admin],
+    ["/forecasting", "Advanced Analysis", ChartNoAxesCombined, admin || op],
     ["/notifications", "Notifications", Bell, !admin],
+    ["/settings/ai", "AI Settings", Sparkles, finance(role) || admin],
+    ["/profile", "Profile", UserRound, true],
+    ["/help", "How to use StockPilot", Activity, true],
   ] as const;
   return (
     <div className={`app-shell ${collapsed ? "collapsed" : ""}`}>
@@ -126,15 +186,40 @@ export function Shell() {
           {nav
             .filter((n) => n[3])
             .map(([to, title, Icon]) => (
-              <NavLink key={to} end={to === "/"} to={to} title={t(title)}>
+              <NavLink
+                key={to}
+                end={to === "/"}
+                to={to}
+                title={t(title)}
+                className={({ isActive }) =>
+                  isActive &&
+                  (!to.includes("?") ||
+                    path.search === to.slice(to.indexOf("?")))
+                    ? "active"
+                    : ""
+                }
+              >
                 <Icon size={18} />
                 <span className="nav-label">{t(title)}</span>
-                {title === "AI Advisor" && (
+                {title === "Smart Advice" && (
                   <small className="nav-label nav-tag">ADVISORY</small>
                 )}
               </NavLink>
             ))}
         </nav>
+        <details className="secondary-nav">
+          <summary>{t("More & Settings")}</summary>
+          <nav>
+            {secondary
+              .filter((n) => n[3])
+              .map(([to, title, Icon]) => (
+                <NavLink key={to} to={to}>
+                  <Icon size={17} />
+                  <span className="nav-label">{t(title)}</span>
+                </NavLink>
+              ))}
+          </nav>
+        </details>
         <div className="sidebar-bottom">
           <div className="system-state">
             <span />
@@ -236,10 +321,11 @@ export function Shell() {
         </header>
         <main id="main" className="main-content" tabIndex={-1}>
           <ErrorPanel error={error} />
+          <DemoIndicator />
           <Outlet />
         </main>
         <footer className="app-footer">
-          StockPilot AI <span>Traceable storage. Explainable decisions.</span>
+          StockPilot AI <span>{t("Storage, markets and your next step.")}</span>
           <span>Business dates: Asia/Dhaka</span>
         </footer>
       </div>

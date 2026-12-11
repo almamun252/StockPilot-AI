@@ -215,3 +215,35 @@ To reset an **existing** administrator, stop StockPilot AI with Ctrl+C, then run
 ```
 
 The recovery script asks for the email and a hidden, confirmed new password. It uses the existing Argon2id encoder, updates only that administrator's password/session revision and appends an audit event. Old sessions are revoked; status and other records stay unchanged. Missing or non-administrator accounts are refused. Authorized local access to the computer and development database is required; there is no public recovery endpoint. An explicit absolute `-DatabasePath` can select an existing local database. Passwords travel only through stdin, never arguments, environment variables or logs. Recovery does not create, reset or migrate the database and never changes Windows policies.
+
+
+## Quick Start — University Demo
+
+```powershell
+.\scripts\Start-StockPilotDemo.ps1
+```
+
+Use Quick Demo Access on the login page, or sign in normally. Demo-only password: **`Demo@123`**.
+
+| Account | Email |
+| --- | --- |
+| Administrator | `admin@stockpilot.demo` |
+| Warehouse Manager | `manager@stockpilot.demo` |
+| Warehouse Staff | `staff@stockpilot.demo` |
+| Farmer | `farmer@stockpilot.demo` |
+| Trader | `trader@stockpilot.demo` |
+
+The explicitly enabled loopback demo uses `database/demo/stockpilot-demo.sqlite3`; normal development data stays separate. First launch initializes synthetic Bangladesh-oriented accounts, inventory, transactions and180 days of simulated prices. Later launches preserve edits. The Demo Mode banner identifies invented data; no prices are verified real-world observations. Only this guarded environment allows simulated inventory profit/advisor scenarios. Normal environments retain actual-data requirements and reject databases carrying the demo marker, including renamed copies.
+
+Demonstrate Farmer/Trader inventory and sales dashboards → market history/Java forecasts → AI Advisor (demo context is preselected) → Staff receiving/deposits/quality → Manager approvals/billing/payments → Administrator catalog/accounts. Operations persist through the actual Java REST API. Choose explicit costs, including zero, when generating advice. Local rules work offline. For Gemini, save and explicitly test your personal key under Settings → AI Configuration; initialization makes no provider calls and seeds no real keys.
+
+For a fresh date-relative dataset, stop the demo app with Ctrl+C and run:
+
+```powershell
+.\scripts\Reset-DemoData.ps1
+.\scripts\Start-StockPilotDemo.ps1
+```
+
+Reset requires typing `RESET`, refuses active-backend/unsafe-path targets, builds a replacement first, and retains the previous demo SQLite file as an ignored recovery copy (including its encrypted personal settings). Active demo edits and personal AI settings are removed; external encryption keys and other databases remain untouched. A stale-date banner recommends explicit reset; startup never silently refreshes or resets data. Ports and `-NoBrowser` are optional startup parameters. No global Maven or security-policy change is required; scripts need an already approved PowerShell5.1+ environment. Codex script execution was blocked by its existing policy; Java/HTTP/browser checks ran successfully without changing it.
+
+Focused checks: `frontend` → `npm run test:demo`; Java tests `DemoEnvironmentTest`, `MarketAlgorithmsTest`, `MarketAdvisorSystemTest`. These use isolated test databases.

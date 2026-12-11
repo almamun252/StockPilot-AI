@@ -1,3 +1,4 @@
+import {receipt} from "@/components/lookup";
 import { useState } from "react";
 import { useSession } from "@/features/auth/session";
 import { ResourcePage, QueryCard } from "@/components/resources";
@@ -23,7 +24,7 @@ function InvoiceView({ r }: { r: Entity }) {
           <strong>StockPilot AI</strong>
           <span>STORAGE INVOICE · BDT</span>
         </div>
-        <h2>Invoice {String(r.id)}</h2>
+        <h2>Invoice {receipt(r.id)}</h2>
         <Details data={r} omit={["items", "payments"]} />
         <h3>Invoice items</h3>
         <DataTable
@@ -99,7 +100,7 @@ export function BillingPage() {
               path="/invoices"
               fields={[
                 field("ownerId", {
-                  hint: "Assigned managers cannot list all users. Paste the owner ID from an authorized request or batch.",
+                  hint: "Choose a customer associated with your assigned warehouses.",
                 }),
                 reference("warehouseId", "/warehouses"),
               ]}

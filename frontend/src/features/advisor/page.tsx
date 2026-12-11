@@ -1,4 +1,6 @@
-import { useState } from "react";
+import { useDemo } from "@/features/demo/demo";
+import { useSession } from "@/features/auth/session";
+import { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
 import { useApi } from "@/hooks/data";
 import { params } from "@/api/client";
@@ -65,12 +67,26 @@ export function AdviceCard({ data }: { data: Recommendation }) {
   );
 }
 export function AdvisorPage() {
+  const demo = useDemo();
+  const { user } = useSession();
   const { language } = useLocale();
   const [batch, setBatch] = useState("");
   const [market, setMarket] = useState("");
   const [priceType, setType] = useState("WHOLESALE");
   const [selected, setSelected] = useState<string[]>([]);
   const [focused, setFocused] = useState<string>("");
+  useEffect(() => {
+    if (demo.data?.enabled) {
+      const scenario = demo.data.scenarios?.find(
+        (s) => s.ownerEmail === user?.email,
+      );
+      if (scenario) {
+        setBatch(scenario.batchId);
+        setMarket(scenario.marketId);
+        setSelected([scenario.forecastId]);
+      }
+    }
+  }, [demo.data?.enabled, user?.email]);
   const personal = useApi<Entity>("/me/ai-settings");
   const availability = useApi<Entity>("/ai/availability");
   const b = useApi<Entity>(batch ? `/batches/${batch}` : "", !!batch);
@@ -81,7 +97,7 @@ export function AdvisorPage() {
             productId: b.data.productId,
             marketId: market,
             priceType,
-            provenance: "ACTUAL",
+            provenance: demo.data?.enabled ? "SIMULATED" : "ACTUAL",
             size: 100,
           })
       : "",
@@ -203,9 +219,10 @@ export function AdvisorPage() {
               ))}
             </div>
             <p className="muted">
-              Only eligible 7/14/30-day targets and fresh actual inputs are
-              accepted. No forecasts may produce an explicit insufficient-data
-              result.
+              {demo.data?.enabled
+                ? "Demo scenarios use explicitly simulated prices and current synthetic quality evidence."
+                : "Only eligible 7/14/30-day targets and fresh actual inputs are accepted."}
+              No eligible forecasts can result in insufficient-data advice.
             </p>
           </>
         )}

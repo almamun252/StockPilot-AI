@@ -1,3 +1,5 @@
+import { useLocalizedValidation } from "@/hooks/validation";
+import { useOptions, pathKind, kindFor } from "./lookup";
 import { useRef, useState, useId, type FormEvent } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { api, params, rows, ApiError } from "@/api/client";
@@ -50,30 +52,15 @@ export function Reference({
 }) {
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(0);
-  const q = useApi<Page<Entity> | Entity[]>(
-    path +
-      params({
-        size: 100,
-        page,
-        ...([
-          "/products",
-          "/product-categories",
-          "/warehouses",
-          "/storage-units",
-          "/users",
-          "/batches",
-          "/storage-requests",
-        ].includes(path)
-          ? { q: search }
-          : {}),
-      }),
-  );
-  const list = rows(q.data);
+  const { t } = useLocale();
+  const q = useOptions(pathKind(path), search, page);
+  const selected = useOptions(value ? pathKind(path) : null, value);
+  const list = q.data || [];
   return (
     <div className="reference">
       <input
         aria-label="Search reference options"
-        placeholder="Search options…"
+        placeholder={t("Search by name…")}
         value={search}
         onChange={(e) => {
           setSearch(e.target.value);
@@ -87,25 +74,21 @@ export function Reference({
         value={value}
         onChange={(e) => onChange(e.target.value)}
       >
-        <option value="">Choose a record</option>
-        {value && !list.some((v) => v.id === value) && (
-          <option value={value}>{value}</option>
-        )}
-        {list
-          .filter(
-            (v) =>
-              !search ||
-              String(v.name || v.code || v.displayName || v.id)
-                .toLowerCase()
-                .includes(search.toLowerCase()),
-          )
-          .map((v) => (
-            <option key={String(v.id)} value={String(v.id)}>
-              {String(v.name || v.code || v.displayName || v.id)}
-              {v.status ? ` · ${v.status}` : ""}
-              {v.remainingQuantityKg ? ` · ${v.remainingQuantityKg} kg` : ""}
-            </option>
-          ))}
+        <option value="">{t("Choose a record")}</option>
+        {value &&
+          !list.some((v) => v.id === value) &&
+          selected.data
+            ?.filter((v) => v.id === value)
+            .map((v) => (
+              <option key={v.id} value={v.id}>
+                {v.label}
+              </option>
+            ))}
+        {list.map((v) => (
+          <option key={v.id} value={v.id}>
+            {v.label}
+          </option>
+        ))}
       </select>
       <div className="reference-footer">
         <button
@@ -124,16 +107,8 @@ export function Reference({
         </button>
       </div>
       {q.error && (
-        <small className="danger">
-          Options unavailable; paste an authorized reference below.
-        </small>
+        <small className="danger">{t("Options unavailable. Try again.")}</small>
       )}
-      <input
-        aria-label="Exact reference ID"
-        placeholder="Or paste exact reference ID"
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-      />
     </div>
   );
 }
@@ -159,11 +134,28 @@ export function Fields({
             {t(f.label || label(f.name))}
             {f.required !== false && " *"}
           </span>
-          {f.lookup ? (
+          {f.lookup || (kindFor(f.name) && /Id$/.test(f.name) && !f.type) ? (
             <Reference
               id={`${formId}-${f.name}`}
               label={t(f.label || label(f.name))}
-              path={f.lookup}
+              path={
+                f.lookup ||
+                (
+                  {
+                    person: "/users",
+                    product: "/products",
+                    warehouse: "/warehouses",
+                    unit: "/storage-units",
+                    batch: "/batches",
+                    release: "/releases",
+                    invoice: "/invoices",
+                    market: "/markets",
+                    forecast: "/forecasts",
+                    intent: "/sale-intents",
+                    request: "/storage-requests",
+                  } as Record<string, string>
+                )[kindFor(f.name) || ""]
+              }
               value={String(value[f.name] ?? "")}
               required={f.required !== false}
               onChange={(v) => setValue({ ...value, [f.name]: v })}
@@ -319,6 +311,7 @@ export function ActionForm({
   omitBody?: boolean;
 }) {
   const { t } = useLocale();
+  const validation = useLocalizedValidation();
   const [open, setOpen] = useState(false);
   const [confirm, setConfirm] = useState(false);
   const [value, setValue] = useState<Record<string, unknown>>(() =>
@@ -404,7 +397,7 @@ export function ActionForm({
         {result ? (
           <>
             <div className="success" role="status">
-              Request completed.
+              {t("Request completed.")}
             </div>
             <Details data={result} />
             <Button
@@ -414,11 +407,12 @@ export function ActionForm({
                 onDone?.(result);
               }}
             >
-              Done
+              {t("Done")}
             </Button>
           </>
         ) : (
           <form
+            {...validation}
             onSubmit={(e: FormEvent) => {
               e.preventDefault();
               setConfirm(true);
@@ -445,7 +439,7 @@ export function ActionForm({
                 )}
                 <div className="actions">
                   <Button disabled={pending} type="button" onClick={submit}>
-                    {pending ? "Processing…" : t("Confirm")}
+                    {pending ? t("Processing…") : t("Confirm")}
                   </Button>
                   <Button
                     type="button"

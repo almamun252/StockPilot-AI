@@ -1,3 +1,4 @@
+import {useLocale} from "@/i18n/provider";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { useApi } from "@/hooks/data";
@@ -16,6 +17,7 @@ import { date } from "@/utils/format";
 import { useSession, finance } from "@/features/auth/session";
 import type { Entity } from "@/types/api";
 export function NotificationsPage() {
+  const {t}=useLocale();
   const { user } = useSession();
   const [unread, setUnread] = useState(false);
   const [page, setPage] = useState(0);
@@ -62,7 +64,7 @@ export function NotificationsPage() {
                     <Badge value={n.event} />
                     <time>{date(n.created_at)}</time>
                   </div>
-                  <h3>{String(n.message)}</h3>
+                  <h3>{t(String(n.message))}</h3>
                   {!!n.batch_id && (
                     <Link
                       className="text-link"

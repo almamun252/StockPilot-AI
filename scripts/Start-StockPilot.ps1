@@ -1,10 +1,17 @@
-param([ValidateRange(1024,65535)][int]$BackendPort=8080,[ValidateRange(1024,65535)][int]$FrontendPort=5173,[switch]$NoBrowser,[string]$DatabasePath,[ValidateRange(0,86400)][int]$StopAfterSeconds=0)
+param([ValidateRange(1024,65535)][int]$BackendPort=8080,[ValidateRange(1024,65535)][int]$FrontendPort=5173,[switch]$NoBrowser,[switch]$DemoMode,[string]$DatabasePath,[ValidateRange(0,86400)][int]$StopAfterSeconds=0)
 # PowerShell5.1 compatible. Starts only project-owned processes and uses the retained development database.
 $ErrorActionPreference='Stop'
 . (Join-Path $PSScriptRoot 'Backend-Common.ps1')
 $projectRoot=Split-Path $backendRoot
 $frontendRoot=Join-Path $projectRoot 'frontend'
 if($DatabasePath){if(-not [IO.Path]::IsPathRooted($DatabasePath)){throw 'DatabasePath must be absolute'};$developmentDatabase=[IO.Path]::GetFullPath($DatabasePath)}
+if($DemoMode){
+    $demoDatabase=Join-Path $projectRoot 'database/demo/stockpilot-demo.sqlite3'
+    if($DatabasePath -and $developmentDatabase -ne [IO.Path]::GetFullPath($demoDatabase)){throw 'Demo mode requires the isolated demo database'}
+    $developmentDatabase=$demoDatabase
+}
+$oldAIEnabled=$env:STOCKPILOT_AI_ENABLED
+$oldFallback=$env:STOCKPILOT_AI_DEPLOYMENT_FALLBACK_ENABLED
 $backendProcess=$null
 $frontendProcess=$null
 $oldOrigins=$env:STOCKPILOT_ALLOWED_ORIGINS
@@ -36,10 +43,14 @@ try {
     $env:STOCKPILOT_ALLOWED_ORIGINS="http://127.0.0.1:$FrontendPort"
     $env:STOCKPILOT_DEV_PROXY_TARGET="http://127.0.0.1:$BackendPort"
     $backendArgs=@(Get-BackendArguments)+@('--stockpilot.database.migrations-enabled=true',"--server.port=$BackendPort")
+    if($DemoMode){
+        $backendArgs=@($backendArgs | Where-Object {$_ -notlike '--spring.profiles.active=*'})+@('--spring.profiles.active=dev,demo','--stockpilot.demo.enabled=true',"--stockpilot.demo.project-root=$projectRoot",'--stockpilot.bootstrap.enabled=true')
+        $env:STOCKPILOT_AI_ENABLED='false'
+        $env:STOCKPILOT_AI_DEPLOYMENT_FALLBACK_ENABLED='false'
+    }
     & $java @backendArgs '--stockpilot.command=initialize-db'
     if($LASTEXITCODE -ne 0){throw 'Safe database initialization/migration failed. Existing records were not reset.'}
-    & $java @backendArgs '--stockpilot.command=ensure-admin' '--stockpilot.bootstrap.enabled=true'
-    if($LASTEXITCODE -ne 0){throw 'Administrator setup did not complete; existing records were preserved. Restart to resume setup.'}
+    if(-not $DemoMode){& $java @backendArgs '--stockpilot.command=ensure-admin' '--stockpilot.bootstrap.enabled=true'; if($LASTEXITCODE -ne 0){throw 'Administrator setup did not complete; existing records were preserved. Restart to resume setup.'}}
     $logs=Join-Path $projectRoot 'logs';New-Item -ItemType Directory -Path $logs -Force | Out-Null
     $quotedArgs=($backendArgs | ForEach-Object {'"'+$_+'"'}) -join ' '
     $backendProcess=Start-Process -FilePath $java -ArgumentList $quotedArgs -WindowStyle Hidden -PassThru -RedirectStandardOutput (Join-Path $logs 'backend.out.log') -RedirectStandardError (Join-Path $logs 'backend.err.log')
@@ -57,4 +68,6 @@ try {
     foreach($child in @($frontendProcess,$backendProcess)){if($null -ne $child -and -not $child.HasExited){Stop-Process -Id $child.Id -ErrorAction SilentlyContinue}}
     $env:STOCKPILOT_ALLOWED_ORIGINS=$oldOrigins
     $env:STOCKPILOT_DEV_PROXY_TARGET=$oldProxy
+    $env:STOCKPILOT_AI_ENABLED=$oldAIEnabled
+    $env:STOCKPILOT_AI_DEPLOYMENT_FALLBACK_ENABLED=$oldFallback
 }

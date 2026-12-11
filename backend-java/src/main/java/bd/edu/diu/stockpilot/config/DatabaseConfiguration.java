@@ -15,9 +15,15 @@ import java.time.Clock;
 
 @Configuration
 public class DatabaseConfiguration {
-    @Bean public Clock accountClock() { return Clock.tickSeconds(java.time.ZoneOffset.UTC); }
+    @Bean public Clock accountClock(bd.edu.diu.stockpilot.infrastructure.demo.DemoEnvironment demo) { return demo.enabled()?new bd.edu.diu.stockpilot.infrastructure.demo.DemoClock():Clock.tickSeconds(java.time.ZoneOffset.UTC); }
     @Bean public UserFactory userFactory() { return new UserFactory(); }
-    @Bean public DataSource dataSource(Environment environment) throws java.io.IOException {
+    // Preserve the original non-Spring factory used by existing persistence tests.
+    public DataSource dataSource(Environment environment) throws java.io.IOException {
+        var demo=new bd.edu.diu.stockpilot.infrastructure.demo.DemoEnvironment(environment);
+        if(demo.enabled()){throw new IllegalStateException("Demo connections require the managed lifetime lease");}
+        return dataSource(environment,demo,null);
+    }
+    @Bean public DataSource dataSource(Environment environment,bd.edu.diu.stockpilot.infrastructure.demo.DemoEnvironment demo,bd.edu.diu.stockpilot.infrastructure.demo.DemoDatabaseLease lease) throws java.io.IOException {
         String configured=environment.getProperty("stockpilot.database.path","");
         if (configured.isBlank()) { throw new IllegalStateException("Set an explicit STOCKPILOT_DATABASE_PATH; no production DB is created by default"); }
         Path file=Path.of(configured).normalize();
@@ -27,6 +33,14 @@ public class DatabaseConfiguration {
         if (!Files.exists(file)) {
             if (!create) { throw new IllegalStateException("Database does not exist; explicit creation is disabled"); }
             Files.createDirectories(file.getParent());
+        }
+        // A copied/renamed demo database must never activate its public credentials in normal mode.
+        if(!demo.enabled() && Files.exists(file) && Files.size(file)>0) {
+            try(var connection=java.sql.DriverManager.getConnection("jdbc:sqlite:"+file);
+                var statement=connection.prepareStatement("SELECT COUNT(*) FROM sqlite_schema WHERE type='table' AND name='demo_seed'");
+                var result=statement.executeQuery()) {
+                if(result.next() && result.getInt(1)>0){throw new IllegalStateException("Demo database requires explicit isolated local demo mode");}
+            } catch(java.sql.SQLException error){throw new IllegalStateException("Cannot verify database environment",error);}
         }
         SQLiteConfig config=new SQLiteConfig();
         config.enforceForeignKeys(true);
@@ -59,6 +73,7 @@ public class DatabaseConfiguration {
     @Bean public TransactionTemplate accountTransactions(DataSource source) {
         return new TransactionTemplate(new DataSourceTransactionManager(source));
     }
+    @Bean public bd.edu.diu.stockpilot.repository.WorkspaceLookup workspaceLookup(JdbcTemplate jdbc) { return new JdbcWorkspaceLookup(jdbc); }
     @Bean public UserRepository userRepository(JdbcTemplate jdbc,UserFactory factory) { return new JdbcUserRepository(jdbc,factory); }
 }
 

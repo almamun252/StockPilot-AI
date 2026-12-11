@@ -27,7 +27,12 @@ public final class AdvisorContextBuilder {
     private final InventoryProfitProjectionService projections;
     private final BatchDomainLoader loader;
     private final Clock clock;
+    private final boolean simulatedDemo;
     public AdvisorContextBuilder(AccountService accounts,IntakeService intake,CatalogRepository catalog,MarketRepository markets,StorageOperationsRepository storage,InventoryProfitProjectionService projections,BatchDomainLoader loader,Clock clock) {
+        this(accounts,intake,catalog,markets,storage,projections,loader,clock,false);
+    }
+    public AdvisorContextBuilder(AccountService accounts,IntakeService intake,CatalogRepository catalog,MarketRepository markets,StorageOperationsRepository storage,InventoryProfitProjectionService projections,BatchDomainLoader loader,Clock clock,boolean simulatedDemo) {
+        this.simulatedDemo=simulatedDemo;
         this.accounts=accounts; this.intake=intake; this.catalog=catalog; this.markets=markets; this.storage=storage; this.projections=projections; this.loader=loader; this.clock=clock;
     }
     public String owner(String actor,String batch) {
@@ -47,8 +52,8 @@ public final class AdvisorContextBuilder {
         BigDecimal part=body.getPartialSaleKg();
         if (part!=null && (Checks.quantity(part).compareTo(stored.getRemainingKg())>=0 || body.getPartialAdditionalExpenseBdt()==null)) { throw new IllegalArgumentException("Partial scenario needs quantity below remaining stock and explicit additional combined-sale expense"); }
         LocalDate today=clock.instant().atZone(ZoneId.of("Asia/Dhaka")).toLocalDate();
-        Map<String,Object> facts=new LinkedHashMap<>(); facts.put("businessDate",today.toString()); facts.put("batchVersion",stored.getVersion()); facts.put("remainingKg",stored.getRemainingKg().toPlainString()); facts.put("configuredExpiryOn",stored.getExpiresOn().toString()); facts.put("provenance","ACTUAL_OBSERVATIONS_WITH_CALCULATED_FORECASTS");
-        List<String> limitations=new ArrayList<>(); limitations.add("PHASE09_AND_PHASE10_UNVERIFIED"); limitations.add("NO_GUARANTEED_PRICES_OR_PROFITS"); limitations.add("NO_UNMODELED_SHRINKAGE_ASSUMPTION");
+        Map<String,Object> facts=new LinkedHashMap<>(); facts.put("businessDate",today.toString()); facts.put("batchVersion",stored.getVersion()); facts.put("remainingKg",stored.getRemainingKg().toPlainString()); facts.put("configuredExpiryOn",stored.getExpiresOn().toString()); facts.put("provenance",simulatedDemo?"SIMULATED_DEMO_WITH_CALCULATED_FORECASTS":"ACTUAL_OBSERVATIONS_WITH_CALCULATED_FORECASTS");
+        List<String> limitations=new ArrayList<>(); limitations.add("PHASE09_AND_PHASE10_UNVERIFIED"); limitations.add("NO_GUARANTEED_PRICES_OR_PROFITS"); if(simulatedDemo){limitations.add("SYNTHETIC_DEMO_NOT_REAL_MARKET_DATA");} limitations.add("NO_UNMODELED_SHRINKAGE_ASSUMPTION");
         Map<String,Map<String,Object>> scenarios=new LinkedHashMap<>(); scenarios.put("NO_SALE",Map.of("targetOn",today.toString()));
         Set<String> reasonCodes=new HashSet<>(Set.of("MARKET_UNCERTAINTY","STORAGE_COSTS","DATA_LIMITATIONS"));
         var qualities=storage.quality(batchId); boolean unsafe=today.isAfter(stored.getExpiresOn());
@@ -80,7 +85,7 @@ public final class AdvisorContextBuilder {
             if (part!=null) { scenarios.put("PARTIAL_"+horizon,partial(batchId,part,body,current,future,result,target,financialAsOf)); }
         }
         if (market!=null) {
-            var series=markets.series(request.getProductId(),market,type,DataProvenance.ACTUAL,today.minusDays(30),today);
+            var series=markets.series(request.getProductId(),market,type,simulatedDemo?DataProvenance.SIMULATED:DataProvenance.ACTUAL,today.minusDays(30),today);
             facts.put("historicalTrends",new MarketAnalysis().trends(MarketApplicationService.domainRows(series)));
             List<Map<String,Object>> history=new ArrayList<>(); for (var row:series) { history.add(Map.of("date",row.get("observed_on"),"priceBdtPerKg",BigDecimal.valueOf(((Number)row.get("price_micro_bdt")).longValue(),6).toPlainString())); }
             facts.put("historicalPrices",history); facts.put("priceType",type);

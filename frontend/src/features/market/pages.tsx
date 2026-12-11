@@ -1,4 +1,5 @@
-import { useRef, useState } from "react";
+import { useDemo } from "@/features/demo/demo";
+import { useRef, useState, useEffect } from "react";
 import { useApi } from "@/hooks/data";
 import { api, params, rows } from "@/api/client";
 import { useSession, finance } from "@/features/auth/session";
@@ -57,7 +58,7 @@ export const forecastFields: Field[] = [
 ];
 export const projectionFields: Field[] = [
   reference("forecastId", "/forecasts", {
-    hint: "Paste an existing forecast ID from forecast history.",
+    hint: "Choose a saved price estimate from forecast history.",
   }),
   decimal("transportBdt", { required: false }),
   decimal("handlingBdt", { required: false }),
@@ -75,6 +76,7 @@ export function MarketFilters({
 }: {
   onApply: (v: Record<string, unknown>) => void;
 }) {
+  const demo = useDemo();
   const fields = [
     ...seriesFields,
     field("from", { type: "date" }),
@@ -85,6 +87,23 @@ export function MarketFilters({
     provenance: "ACTUAL",
     to: today(),
   });
+  useEffect(() => {
+    if (demo.data?.enabled) {
+      const scenario = demo.data.scenarios?.[0];
+      const defaults = {
+        priceType: "WHOLESALE",
+        provenance: "SIMULATED",
+        productId: scenario?.productId || "",
+        marketId: scenario?.marketId || "",
+        from: new Date(Date.parse(today() + "T00:00:00Z") - 179 * 86400000)
+          .toISOString()
+          .slice(0, 10),
+        to: today(),
+      };
+      set(defaults);
+      onApply(defaults);
+    }
+  }, [demo.data?.enabled]);
   return (
     <Card title="Observation series">
       <form
@@ -328,6 +347,7 @@ export function MarketPage() {
   );
 }
 export function ForecastingPage() {
+  const demo = useDemo();
   const { user } = useSession();
   const [filter, setFilter] = useState<Record<string, unknown> | null>(null);
   const [page, setPage] = useState(0);
@@ -374,7 +394,22 @@ export function ForecastingPage() {
           <ActionForm
             title="Generate forecast"
             path="/forecasts"
-            fields={forecastFields}
+            key={demo.data?.enabled ? "demo" : "normal"}
+            fields={forecastFields.map((f) =>
+              demo.data?.enabled
+                ? {
+                    ...f,
+                    initial:
+                      f.name === "provenance"
+                        ? "SIMULATED"
+                        : f.name === "productId"
+                          ? demo.data.scenarios?.[0]?.productId
+                          : f.name === "marketId"
+                            ? demo.data.scenarios?.[0]?.marketId
+                            : f.initial,
+                  }
+                : f,
+            )}
             onDone={setGenerated}
             confirmation="Generate and preserve a calculated forecast from existing observations. This does not collect live prices."
           />
@@ -434,7 +469,7 @@ export function ForecastingPage() {
                 f.name === "forecastId"
                   ? field("forecastId", {
                       initial: generated?.id,
-                      hint: "Paste a retained forecast ID from the table above.",
+                      hint: "Choose a saved price estimate.",
                     })
                   : f,
               )}
@@ -475,7 +510,22 @@ export function ForecastingPage() {
             <ActionForm
               title="Evaluate selected algorithm"
               path={"/forecast-evaluations" + params({ from: filter?.from })}
-              fields={forecastFields}
+              key={demo.data?.enabled ? "demo" : "normal"}
+              fields={forecastFields.map((f) =>
+                demo.data?.enabled
+                  ? {
+                      ...f,
+                      initial:
+                        f.name === "provenance"
+                          ? "SIMULATED"
+                          : f.name === "productId"
+                            ? demo.data.scenarios?.[0]?.productId
+                            : f.name === "marketId"
+                              ? demo.data.scenarios?.[0]?.marketId
+                              : f.initial,
+                    }
+                  : f,
+              )}
               onDone={setMetrics}
             />
           )}{" "}

@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useDemo } from "@/features/demo/demo";
+import { useState, useEffect } from "react";
 import { useQueries } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
 import {
@@ -209,7 +210,7 @@ export function DashboardPage() {
               icon={<Receipt />}
             />
             <Stat
-              title={money ? "Realized net profit" : "Request queue"}
+              title={money ? (user?.role==="WAREHOUSE_MANAGER"?"Customer realized profit":"Realized net profit") : "Request queue"}
               value={
                 money
                   ? sales.data?.realizedProfitBdt === null
@@ -221,7 +222,7 @@ export function DashboardPage() {
               }
               note={
                 money
-                  ? "Recorded sales only · excludes unrealized estimates"
+                  ? user?.role==="WAREHOUSE_MANAGER"?"Recorded customer sales, not warehouse revenue.":"Recorded sales only · excludes unrealized estimates"
                   : "Scoped storage requests"
               }
               icon={<TrendingUp />}
@@ -449,14 +450,12 @@ function ChartNoAxesCombinedIcon() {
 
 function OperationalEvidence({ batches }: { batches: Entity[] }) {
   const risks = useQueries({
-    queries: batches
-      .slice(0, 5)
-      .map((b) => ({
-        queryKey: ["api", `/batches/${b.id}/risk`],
-        queryFn: () => api<Entity>(`/batches/${b.id}/risk`),
-        retry: false,
-        staleTime: 30000,
-      })),
+    queries: batches.slice(0, 5).map((b) => ({
+      queryKey: ["api", `/batches/${b.id}/risk`],
+      queryFn: () => api<Entity>(`/batches/${b.id}/risk`),
+      retry: false,
+      staleTime: 30000,
+    })),
   });
   const withdrawals = useApi<Entity[]>("/withdrawals?size=5");
   const readings = risks.flatMap((q, i) =>
@@ -505,6 +504,7 @@ function OperationalEvidence({ batches }: { batches: Entity[] }) {
 }
 
 function DashboardMarket() {
+  const demo = useDemo();
   const [product, setProduct] = useState("");
   const [market, setMarket] = useState("");
   const to = new Intl.DateTimeFormat("en-CA", {
@@ -513,6 +513,15 @@ function DashboardMarket() {
   const from = new Date(Date.parse(to + "T00:00:00Z") - 30 * 86400000)
     .toISOString()
     .slice(0, 10);
+  useEffect(() => {
+    if (demo.data?.enabled) {
+      const s = demo.data.scenarios?.[0];
+      if (s) {
+        setProduct(s.productId);
+        setMarket(s.marketId);
+      }
+    }
+  }, [demo.data?.enabled]);
   const q = useApi<Entity>(
     product && market
       ? "/market-analysis" +
@@ -520,7 +529,7 @@ function DashboardMarket() {
             productId: product,
             marketId: market,
             priceType: "WHOLESALE",
-            provenance: "ACTUAL",
+            provenance: demo.data?.enabled ? "SIMULATED" : "ACTUAL",
             from,
             to,
           })

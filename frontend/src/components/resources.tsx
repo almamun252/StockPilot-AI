@@ -1,4 +1,7 @@
-import { useState, type ReactNode } from "react";
+import { useLocation } from "react-router-dom";
+import { Reference } from "./forms";
+import { kindFor } from "./lookup";
+import { useEffect, useState, type ReactNode } from "react";
 import { useApi } from "@/hooks/data";
 import { params, rows } from "@/api/client";
 import type { Entity, Page } from "@/types/api";
@@ -79,12 +82,29 @@ export function ResourcePage({
   array?: boolean;
 }) {
   const { t } = useLocale();
+  const route = useLocation();
   const [page, setPage] = useState(0);
-  const [filter, setFilter] = useState<Record<string, string>>({});
+  const [filter, setFilter] = useState<Record<string, string>>(() =>
+    Object.fromEntries(
+      filters.map((f) => [
+        f.name,
+        new URLSearchParams(location.search).get(f.name) || "",
+      ]),
+    ),
+  );
   const [selected, setSelected] = useState<Entity | null>(() => {
     const id = new URLSearchParams(location.search).get("record");
     return id ? { id } : null;
   });
+  useEffect(() => {
+    const query = new URLSearchParams(route.search);
+    setFilter(
+      Object.fromEntries(filters.map((f) => [f.name, query.get(f.name) || ""])),
+    );
+    const id = query.get("record");
+    setSelected(id ? { id } : null);
+    setPage(0);
+  }, [route.pathname, route.search]);
   const [term, setTerm] = useState("");
   const [search, setSearch] = useState("");
   const query = useApi<Page<Entity> | Entity[]>(
@@ -153,11 +173,23 @@ export function ResourcePage({
                   ))}
                 </select>
               ) : (
-                <input
-                  placeholder={`${f.label || f.name} ID`}
+                <Reference
+                  path={
+                    (
+                      {
+                        warehouse: "/warehouses",
+                        batch: "/batches",
+                        person: "/users",
+                        category: "/product-categories",
+                        product: "/products",
+                        unit: "/storage-units",
+                        market: "/markets",
+                      } as Record<string, string>
+                    )[kindFor(f.name) || "product"]
+                  }
                   value={filter[f.name] || ""}
-                  onChange={(e) => {
-                    setFilter({ ...filter, [f.name]: e.target.value });
+                  onChange={(value) => {
+                    setFilter({ ...filter, [f.name]: value });
                     setPage(0);
                   }}
                 />

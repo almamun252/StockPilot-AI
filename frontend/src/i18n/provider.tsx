@@ -1,3 +1,4 @@
+import { v2bn, friendly } from "./v2";
 import { createContext, useContext, useState, type ReactNode } from "react";
 import { label } from "@/utils/format";
 const bn: Record<string, string> = {
@@ -190,6 +191,12 @@ Object.assign(bn, {
   "Configuration saved": "কনফিগারেশন সংরক্ষিত",
   "Configuration removed": "কনফিগারেশন সরানো হয়েছে",
 });
+const friendlyCase = Object.fromEntries(
+  Object.entries(friendly).map(([k, v]) => [k.toLowerCase(), v]),
+);
+const v2Case = Object.fromEntries(
+  Object.entries(v2bn).map(([k, v]) => [k.toLowerCase(), v]),
+);
 const bnCase = Object.fromEntries(
   Object.entries(bn).map(([k, v]) => [k.toLowerCase(), v]),
 );
@@ -213,6 +220,7 @@ export function LocaleProvider({ children }: { children: ReactNode }) {
   const [language, set] = useState(() =>
     localStorage.getItem("stockpilot.language") === "bn" ? "bn" : "en",
   );
+  document.documentElement.lang = language;
   function setLanguage(s: string) {
     set(s);
     localStorage.setItem("stockpilot.language", s);
@@ -225,12 +233,20 @@ export function LocaleProvider({ children }: { children: ReactNode }) {
         setLanguage,
         t: (s) =>
           language === "bn"
-            ? bn[s] ||
+            ? v2bn[s] ||
+              v2Case[s.toLowerCase()] ||
+              v2bn[friendlyCase[s.toLowerCase()]] ||
+              v2bn[friendly[s]] ||
+              bn[s] ||
               bn[label(s)] ||
               bnCase[s.toLowerCase()] ||
               bnCase[label(s).toLowerCase()] ||
+              friendly[s] ||
               label(s)
-            : english[s] || (s.includes("_") ? label(s) : s),
+            : friendly[s] ||
+              friendlyCase[s.toLowerCase()] ||
+              english[s] ||
+              (s.includes("_") ? label(s) : s),
       }}
     >
       {children}

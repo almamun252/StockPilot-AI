@@ -6,21 +6,44 @@ export function label(value: string) {
 }
 export function amount(value: unknown, suffix = "BDT") {
   if (value === null || value === undefined || value === "")
-    return "Unavailable";
-  return `${String(value)} ${suffix}`;
+    return document.documentElement.lang === "bn" ? "তথ্য নেই" : "Unavailable";
+  const text = String(value);
+  if (!/^-?\d+(\.\d+)?$/.test(text))
+    return document.documentElement.lang === "bn" ? "তথ্য নেই" : "Unavailable";
+  const [whole, fraction = ""] = text.split(".");
+  const formatted = new Intl.NumberFormat(
+    document.documentElement.lang === "bn" ? "bn-BD" : "en-BD",
+  ).format(BigInt(whole));
+  const decimals = fraction.replace(/0+$/, "");
+  const digits =
+    document.documentElement.lang === "bn"
+      ? decimals.replace(/\d/g, (d) => "০১২৩৪৫৬৭৮৯"[Number(d)])
+      : decimals;
+  const number =
+    (whole === "-0" ? "-" : "") + formatted + (digits ? "." + digits : "");
+  return suffix === "BDT"
+    ? "৳" + number
+    : number +
+        " " +
+        (document.documentElement.lang === "bn" && suffix === "kg"
+          ? "কেজি"
+          : suffix);
 }
 export function date(value: unknown) {
   if (!value) return "—";
   const s = String(value);
-  if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
-  const d = new Date(s);
+  const dateOnly = /^\d{4}-\d{2}-\d{2}$/.test(s);
+  const d = new Date(dateOnly ? s + "T06:00:00Z" : s);
   return Number.isNaN(d.valueOf())
     ? s
-    : new Intl.DateTimeFormat("en-GB", {
-        timeZone: "Asia/Dhaka",
-        dateStyle: "medium",
-        timeStyle: "short",
-      }).format(d);
+    : new Intl.DateTimeFormat(
+        document.documentElement.lang === "bn" ? "bn-BD" : "en-GB",
+        {
+          timeZone: "Asia/Dhaka",
+          dateStyle: "medium",
+          ...(dateOnly ? {} : { timeStyle: "short" as const }),
+        },
+      ).format(d);
 }
 export const today = () =>
   new Intl.DateTimeFormat("en-CA", {

@@ -976,3 +976,14 @@ Exact new source inventory:
 - backend-java/src/main/java/bd/edu/diu/stockpilot/infrastructure/persistence/JdbcReleaseSalesRepository.java
 - backend-java/src/main/java/bd/edu/diu/stockpilot/api/controller/WithdrawalSalesController.java
 - backend-java/src/main/java/bd/edu/diu/stockpilot/api/dto/WithdrawalSalesRequests.java
+
+
+## UI/UX V2 supporting boundary (supplementary reuse)
+
+- **Concepts:** interface abstraction, polymorphism, encapsulation and constructor injection. No new syllabus-compliance claim.
+- **Sources/methods:** `backend-java/src/main/java/bd/edu/diu/stockpilot/repository/WorkspaceLookup.java` (`WorkspaceLookup.find`), `backend-java/src/main/java/bd/edu/diu/stockpilot/infrastructure/persistence/JdbcWorkspaceLookup.java` (`JdbcWorkspaceLookup.find`, `@Override`) and `backend-java/src/main/java/bd/edu/diu/stockpilot/application/account/WorkspaceLookupService.java` (constructor, `find`). Private final dependencies keep wiring controlled; the service calls the interface while JDBC implements parameterized, bounded queries.
+- **Purpose:** let users choose understandable product/customer/stock names without entering internal IDs. Current account and resource permissions still apply; the controller returns only authorized IDs and display labels. Domain business rules remain unchanged.
+- **Viva:** “The interface states what names can be looked up; the JDBC class provides how. The service verifies the current account before calling it.” Q: Why inject an interface? A: It separates authorization coordination from SQL and permits another adapter. Q: Does a displayed label grant access? A: No; every business operation independently checks permission.
+- **Evidence:** `WorkspaceLookupTest` verifies owned resources, unrelated-owner denial, administrator private-stock exclusion, assignment revocation, anonymous denial and bounded HTTP responses (2 focused tests passed). Existing academic/core evidence remains unchanged.
+
+HTTP source: `backend-java/src/main/java/bd/edu/diu/stockpilot/api/controller/WorkspaceLookupController.java` (`find`) delegates to the service; it owns no business rules.
