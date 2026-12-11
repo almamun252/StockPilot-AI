@@ -201,3 +201,26 @@ Personal credentials take precedence. Deployment fallback additionally requires 
 Historical V008 recommendation verification labels are retained as immutable storage history. The Phase12 execution record documents software verification; these labels never certify real-world forecast accuracy or live provider availability.
 
 Advisor responses expose `financialAsOf` for the saved financial snapshot. Elapsed storage billing is calculated at that time when validating the saved recommendation; clock ticks alone do not invalidate it. Fresh authorization, stock, quality, market, expense state, credential revision and TTL are still checked. Ordinary new profit projections continue to use the current time. No billing record is changed by advice.
+
+
+## V3 extension
+
+All `/api/v1/v3/**` routes require the existing authenticated session and CSRF for writes. Mutation routes require `Idempotency-Key`; unknown input fields are rejected. Current account/ownership/assignment checks precede replay and run inside IMMEDIATE transactions. Decimal inputs are strings, money is BDT, quantity is kg. Optional measurements/expenses remain null.
+
+| Route suffix under `/v3` | Behavior |
+| --- | --- |
+| GET `/workspace`, `/owned-units` | Explicit owned warehouses and their active units; no automatic manager ownership. |
+| GET/POST `/locations`; PUT `/locations/{id}` | Own personal locations; occupied locations cannot be deactivated or reduced below occupancy. |
+| GET/POST `/stocks`; GET `/stocks/{id}` | Paged owned stock and coherent product detail/history; registration records an opening movement. |
+| POST `/stocks/{id}/conditions`, `/expenses`, `/cost-attestation`, `/sales` | Append observations/expenses; explicitly confirm remaining-stock costs; atomic, idempotent partial/full direct sale. Reported spoilage/smell/pests block sales pending a new physical assessment. |
+| GET `/product-summary` | Directly managed product quantities, investment, revenue and realized result; incomplete sale costs keep aggregate profit unknown. |
+| POST `/stocks/{id}/projection`, `/market-comparison` | Saved Java sell-now/later and 2–5 market comparisons. Partial quantity supported; missing/stale data is not ranked as complete. |
+| POST `/storage-comparison` | Saved personal-versus-registered-unit estimate; known rates/expenses, capacity and compatibility with explicit limitations. |
+| POST `/warehouses/{id}/ownership` | Administrator grants explicit ownership to a currently assigned active manager; no role replacement or automatic grant. |
+| GET `/warehouses/{id}/business`; POST `/warehouses/{id}/expenses` | Owned warehouse receipts, issued bills, paid operating expenses, operational counts and active-unit occupancy. |
+| GET/POST `/guidance/{type}/{id}` | Own authorized history or explicit generation. Types: OWNED, WAREHOUSE_BATCH, BUSINESS, STORAGE_COMPARISON. Language en/bn; predefined purposes only. Selling/market interpretation requires an owned saved Java projection. |
+| POST `/alerts/evaluate` | Bounded deterministic on-demand alerts, deduplicated per subject/condition; retained alert history is not a real-time safety assessment. |
+
+`CatalogService.saveUnit` additionally permits an explicit owner/assigned manager to create or edit active units in their own warehouse. Administrator-only catalog privileges remain elsewhere; deactivation and historical environment restrictions are retained. Combined occupancy includes owned inventory and registered customer batches.
+
+Guidance snapshots are reserved transactionally, called outside the database transaction, and reauthorized/revalidated before saving. Shared hourly/daily quotas include old advisor jobs, new guidance jobs and connection tests. Timeouts, retries, output bounds, cache and personal encrypted credentials reuse existing infrastructure. Invalid/unsafe output and unavailable providers never create fabricated local care tips. No customer identities/credentials are included in care prompts; financial comparisons are supplied by Java.

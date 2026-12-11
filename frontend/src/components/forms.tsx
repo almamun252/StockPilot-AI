@@ -32,8 +32,8 @@ export interface Field {
   required?: boolean;
   initial?: unknown;
   hint?: string;
-  min?: number;
-  max?: number;
+  min?: number | string;
+  max?: number | string;
 }
 export function Reference({
   path,

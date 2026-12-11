@@ -1,3 +1,4 @@
+import { OwnedStockCards } from "@/features/owned/shared";
 import { useLocalizedValidation } from "@/hooks/validation";
 import { useState, useId, useEffect, lazy, Suspense } from "react";
 import { Link } from "react-router-dom";
@@ -69,11 +70,13 @@ export function Choice({
   path,
   value,
   onChange,
+  required = false,
 }: {
   label: string;
   path: string;
   value: string;
   onChange: (id: string) => void;
+  required?: boolean;
 }) {
   const id = useId();
   const { t } = useLocale();
@@ -81,6 +84,7 @@ export function Choice({
     <div className="named-choice">
       <label htmlFor={id}>{t(label)}</label>
       <Reference
+        required={required}
         id={id}
         label={t(label)}
         path={path}
@@ -137,6 +141,9 @@ function ProductCard({ batch }: { batch: Entity }) {
           {t("Check Market Price")}
         </Link>
         <Link to={"/advice?batch=" + batch.id}>{t("Get Selling Advice")}</Link>
+        <TextLink to={"/product-care/" + batch.id}>
+          {t("Product Care Assistant")}
+        </TextLink>
       </div>
     </article>
   );
@@ -150,6 +157,7 @@ export function MyProducts() {
   );
   return (
     <>
+      <OwnedStockCards />
       <PageHeading
         title="My Products"
         description="Your stored products, their condition and your next steps."

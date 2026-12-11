@@ -106,7 +106,7 @@ public class WebSecurityConfiguration {
                 .requestMatchers("/api/v1/markets","/api/v1/markets/**","/api/v1/market-prices","/api/v1/market-prices/**",
                         "/api/v1/market-analysis","/api/v1/forecasts","/api/v1/forecasts/**","/api/v1/forecast-evaluations").authenticated()
                 .requestMatchers("/api/v1/ai/availability","/api/v1/recommendations/**").authenticated()
-                 .requestMatchers("/api/v1/workspace/lookup").authenticated()
+                 .requestMatchers("/api/v1/workspace/lookup","/api/v1/v3/**").authenticated()
                 .requestMatchers("/api/v1/me/ai-settings","/api/v1/me/ai-settings/**").authenticated()
                 .anyRequest().denyAll())
             .exceptionHandling(config -> config

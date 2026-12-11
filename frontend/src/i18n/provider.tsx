@@ -1,3 +1,4 @@
+import { v3bn, v3en } from "./v3";
 import { v2bn, friendly } from "./v2";
 import { createContext, useContext, useState, type ReactNode } from "react";
 import { label } from "@/utils/format";
@@ -211,6 +212,9 @@ const english: Record<string, string> = {
   FARMER: "Farmer",
   TRADER: "Trader",
 };
+const v3Case = Object.fromEntries(
+  Object.entries(v3bn).map(([key, value]) => [key.toLowerCase(), value]),
+);
 const Context = createContext({
   language: "en",
   setLanguage: (_s: string) => {},
@@ -233,7 +237,10 @@ export function LocaleProvider({ children }: { children: ReactNode }) {
         setLanguage,
         t: (s) =>
           language === "bn"
-            ? v2bn[s] ||
+            ? v3bn[s] ||
+              v3Case[s.toLowerCase()] ||
+              v3bn[label(s)] ||
+              v2bn[s] ||
               v2Case[s.toLowerCase()] ||
               v2bn[friendlyCase[s.toLowerCase()]] ||
               v2bn[friendly[s]] ||
@@ -243,7 +250,8 @@ export function LocaleProvider({ children }: { children: ReactNode }) {
               bnCase[label(s).toLowerCase()] ||
               friendly[s] ||
               label(s)
-            : friendly[s] ||
+            : v3en[s] ||
+              friendly[s] ||
               friendlyCase[s.toLowerCase()] ||
               english[s] ||
               (s.includes("_") ? label(s) : s),

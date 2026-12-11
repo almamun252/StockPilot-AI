@@ -18,6 +18,7 @@ public interface CatalogRepository {
     void saveWarehouse(Facility warehouse,boolean create);
     void saveUnit(Unit unit,boolean create);
     void assignUnit(String unitId,String warehouseId);
+    default boolean ownedBy(String warehouseId,String userId) { return false; }
     boolean assigned(String warehouseId,String userId);
     void assignUser(String warehouseId,String userId,boolean assign);
     List<StorageRate> rates(String unitId);

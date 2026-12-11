@@ -3046,8 +3046,8 @@ tbody tr:hover {
   }
   .stats-grid {
     display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 18px;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
   }
   .v2-stats {
     gap: 10px;
@@ -3189,5 +3189,64 @@ tbody tr:hover {
   }
   .request-card .badge {
     font-size: 11px;
+  }
+}
+
+/* V3 care cards preserve the V2 identity. */
+.owned-stock-card h2 {
+  margin: 16px 0 6px;
+}
+.owned-stock-card .product-quantity {
+  display: block;
+  margin: 20px 0 0;
+}
+.quick-questions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin: 18px 0;
+}
+.quick-questions .button {
+  white-space: normal;
+  height: auto;
+  min-height: 48px;
+  text-align: left;
+  justify-content: flex-start;
+}
+.care-guide {
+  margin: 20px 0;
+  padding: 20px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
+}
+.care-guide ul {
+  padding-left: 22px;
+  display: grid;
+  gap: 12px;
+}
+.care-guide .notice p:last-child {
+  margin: 0;
+}
+.history-list {
+  list-style: none;
+  padding: 0;
+}
+.projection-result {
+  margin-top: 24px;
+  border-top: 1px solid var(--border);
+  padding-top: 24px;
+}
+#record-sale,
+#sell-comparison,
+#market-comparison {
+  scroll-margin-top: 110px;
+}
+@media (max-width: 640px) {
+  .quick-questions {
+    grid-template-columns: 1fr;
+  }
+  .care-guide {
+    padding: 16px;
   }
 }

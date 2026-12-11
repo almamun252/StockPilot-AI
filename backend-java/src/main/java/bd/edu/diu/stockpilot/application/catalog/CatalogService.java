@@ -184,7 +184,8 @@ public final class CatalogService {
                          BigDecimal min,BigDecimal max,boolean airflow,boolean active,String key) {
         String hash=fingerprint(id,code,String.valueOf(type),String.valueOf(capacity),warehouseId,
                 String.valueOf(min),String.valueOf(max),String.valueOf(airflow),String.valueOf(active));
-        String result=mutation(actorId,"P05_UNIT",key,hash,()->administrator(actorId),()->{
+        String result=mutation(actorId,"P05_UNIT",key,hash,()->{ if(actor(actorId).getRole()!=Role.WAREHOUSE_MANAGER || !catalog.ownedBy(warehouseId,actorId)) administrator(actorId); },()->{
+            if(actor(actorId).getRole()==Role.WAREHOUSE_MANAGER && !active) conflict("Owner unit configuration must remain active; an administrator handles deactivation");
             String target=identity(id);
             BigDecimal occupied=new BigDecimal("0.000");
             if (warehouseId!=null) {

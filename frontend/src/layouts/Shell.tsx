@@ -1,3 +1,4 @@
+import { useOwnedWorkspace } from "@/features/owned/shared";
 import { DemoIndicator } from "@/features/demo/demo";
 import { useState, useEffect } from "react";
 import { NavLink, Outlet, Link, useLocation } from "react-router-dom";
@@ -54,6 +55,7 @@ export function Shell() {
   useEffect(() => {
     setMobile(false);
   }, [path.pathname]);
+  const workspace = useOwnedWorkspace();
   const role = user!.role;
   const admin = role === "SYSTEM_ADMIN";
   const op = operational(role);
@@ -83,7 +85,7 @@ export function Shell() {
               LayoutDashboard,
               true,
             ],
-            ["/store", "Store Products", ClipboardList, true],
+            ["/add-products", "Add Products", ClipboardList, true],
             [
               "/my-products",
               role === "TRADER" ? "Manage Stock" : "My Products",
@@ -136,6 +138,30 @@ export function Shell() {
             ]
   ) as readonly (readonly [string, string, typeof Boxes, boolean])[];
   const secondary = [
+    [
+      "/add-products",
+      "Add Products",
+      Package,
+      own || !!workspace.data?.warehouses.length,
+    ],
+    [
+      "/storage-locations",
+      "My Storage Locations",
+      Warehouse,
+      own || !!workspace.data?.warehouses.length,
+    ],
+    [
+      "/my-stock",
+      "My Product Business",
+      Package,
+      !!workspace.data?.warehouses.length,
+    ],
+    [
+      "/warehouse-business",
+      "Warehouse Business",
+      Warehouse,
+      admin || !!workspace.data?.warehouses.length,
+    ],
     ["/my-requests", "My Requests", ClipboardList, own],
     ["/releases", "Released Products & Sales", ShoppingBasket, own],
     ["/movements", "Product History", ArrowLeftRight, own],
@@ -249,7 +275,17 @@ export function Shell() {
             <span>Workspace</span>
             <ChevronRight size={13} />
             <strong>
-              {t(nav.find((n) => n[0] === path.pathname)?.[1] || "Profile")}
+              {t(
+                nav.find((n) => n[0].split("?")[0] === path.pathname)?.[1] ||
+                  secondary.find(
+                    (n) => n[0].split("?")[0] === path.pathname,
+                  )?.[1] ||
+                  (path.pathname.startsWith("/owned/")
+                    ? "My Products"
+                    : path.pathname.startsWith("/product-care/")
+                      ? "Product Care Assistant"
+                      : "Workspace"),
+              )}
             </strong>
           </div>
           <div className="header-actions">

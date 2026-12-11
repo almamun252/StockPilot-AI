@@ -93,12 +93,34 @@ public final class DemoDataInitializer {
             sales.request(batchOwners.get(0),batches.get(0),number("50"),key());
             String approved=sales.request(batchOwners.get(1),batches.get(1),number("50"),key()).get("id").toString();sales.decide(managers.get(1),approved,"APPROVE",null,key());
             seedMarkets(products);
+            seedOwnedStorage(managers.get(0),owners,products,warehouses.get(0),units.get(0));
         }
     }
     private void bill(List<String> managers,List<String> warehouses,int days){
         try(var replay=clock.at(at(days))){int index=0;for(int w=0;w<3;w++){for(var invoice:billing.generate(managers.get(w%2),warehouses.get(w),at(days),key())){
             if(index%3!=0){BigDecimal total=new BigDecimal(invoice.get("totalBdt").toString());billing.pay(managers.get(w%2),invoice.get("id").toString(),index%3==1?total.divide(number("2"),2,RoundingMode.HALF_UP):total,"DEMO-RECEIPT-"+days+"-"+index,key());}index++;
         }}}
+    }
+    private void seedOwnedStorage(String manager,List<String> owners,List<String> products,String warehouse,String unit) {
+        if(jdbc.queryForObject("SELECT COUNT(*) FROM sqlite_schema WHERE type='table' AND name='warehouse_ownership'",Integer.class)==0) return; // Historical V009 test fixtures remain valid.
+        var inventory=context.getBean(bd.edu.diu.stockpilot.application.owned.OwnedInventoryService.class);
+        var business=context.getBean(bd.edu.diu.stockpilot.application.owned.WarehouseBusinessService.class);
+        business.grant(admin,warehouse,Map.of("ownerId",manager),key());
+        for(int index=0;index<2;index++) {
+            String owner=owners.get(index==0?0:10);
+            var location=inventory.saveLocation(owner,null,Map.of("name",index==0?"Synthetic farm home storeroom":"Synthetic trader storeroom","storageType",index==0?"HOME":"STOREROOM","environment","DRY","capacityKg","1000","ventilation","UNKNOWN","dailyExpenseBdt","2.00","active",true),key());
+            var data=new LinkedHashMap<String,Object>();data.put("productId",products.get(index));data.put("locationId",location.get("id"));data.put("origin",index==0?"OWN_HARVEST":"PURCHASED");data.put("originOn",day.minusDays(4).toString());data.put("storedOn",day.minusDays(3).toString());data.put("quantityKg","100");data.put("acquisitionBdt","1000.01");data.put("transportBdt","20");data.put("handlingBdt","10");data.put("costsComplete",true);data.put("condition","NORMAL");data.put("variety","Unknown synthetic variety");
+            var stock=inventory.register(owner,data,key());String stockId=stock.get("id").toString();
+            inventory.condition(owner,stockId,Map.of("condition","NORMAL","notes","Synthetic observation; not food-safety evidence","reviewOn",day.plusDays(2).toString()),key());
+            inventory.sell(owner,stockId,Map.of("quantityKg","10","priceBdtPerKg","20","transportBdt","0","handlingBdt","0","otherBdt","0","soldOn",day.toString(),"buyer","Synthetic buyer"),key());
+        }
+        String secondMarket=jdbc.queryForObject("SELECT id FROM market_locations WHERE name LIKE 'tangail%'",String.class);
+        for(int index=0;index<30;index++) {
+            Observation observation=new Observation();observation.setProductId(products.get(0));observation.setMarketId(secondMarket);observation.setObservedOn(day.minusDays(29-index));observation.setPriceBdt(number("68").add(number("0.05").multiply(BigDecimal.valueOf(index))));observation.setUnit("KG");observation.setPriceType("WHOLESALE");observation.setProvenance(DataProvenance.SIMULATED);observation.setSource("SYNTHETIC V3 MARKET COMPARISON");observation.setSourceReference("Invented university scenario, never a real quote");observation.setVerified(false);market.create(admin,observation,key());
+        }
+        var owned=bd.edu.diu.stockpilot.application.owned.OwnedValues.fields("productId",products.get(0),"unitId",unit,"origin","PURCHASED","originOn",day.minusDays(2).toString(),"storedOn",day.minusDays(1).toString(),"quantityKg","100","acquisitionBdt","5000","transportBdt","0","handlingBdt","0","costsComplete",true,"condition","NORMAL");
+        inventory.register(manager,owned,key());
+        business.expense(manager,warehouse,Map.of("category","ELECTRICITY","amountBdt","250","spentOn",day.toString(),"description","Synthetic recorded paid operating expense"),key());
     }
     private void seedMarkets(List<String> products){
         String[] cities={"Dhaka","Tangail","Bogura","Rangpur","Rajshahi","Dinajpur","Chattogram","Mymensingh"};

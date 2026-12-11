@@ -1407,3 +1407,16 @@ Short IMMEDIATE preparation transactions enforce actor/key uniqueness, single pe
 V001–V008 remain immutable. CURRENT_VERSION is9. V009 adds owner-keyed `user_ai_settings` (AES-GCM ciphertext, revision, update/test state), immutable single-row `credential_key_metadata` (SHA256 master-key identity only), and `user_ai_connection_tests` (owner/revision/time/safe status for quotas). Credential removal sets ciphertext to NULL and advances revision; audit/history survive. No plaintext key or master secret is stored in SQLite. Ciphertext authenticates the owner as additional data and uses a random nonce per write.
 
 The master key is supplied externally or generated once in owner-protected local storage outside the repository. It must accompany secure database recovery; automatic replacement/rotation is prohibited. Invalid/missing/wrong master keys return a safe storage error. Backups, logs and isolated browser/test databases remain ignored. Fresh initialization, populated V008 upgrade, restart persistence, migration checksum preservation and `PRAGMA foreign_key_check` are exercised by Phase12 integration tests.
+
+
+## V010 — owned storage and care
+
+The current migration target is **10**. V001–V009 are unchanged and checksum-verified. V010 adds `warehouse_ownership`, `personal_locations`, `owned_inventory`, `owned_conditions`, `owned_expenses`, `owned_sales`, `owned_movements`, `warehouse_expenses`, `v3_projections`, `v3_ai_jobs` and `v3_notifications`. Existing third-party tables and records remain unchanged.
+
+Owned inventory belongs to one user and exactly one personal location or commercial storage unit (exclusive foreign keys). Quantity is integer grams; money is integer paisa; selling price is integer micro-BDT; optional temperature/humidity use nullable centi-units. Unknown values are never silently zero. Remaining cost pools conserve residual paisa through partial/final sales. Expense allocations apply to remaining stock; incomplete historic profit is not silently rewritten. New observation, expense, sale, movement and projection history is immutable.
+
+Explicit warehouse ownership references an existing user/facility. Operational access also requires a current active manager assignment. Customer stock ownership is unchanged. Occupancy adds owned remaining grams to registered storage batches, including checks when receiving customer deposits and when changing unit capacity/configuration.
+
+Warehouse expenses record paid operating outflows only. Product investment, product sales and customer-owned product values do not enter warehouse storage revenue. Projections are separate immutable snapshots; care jobs retain context/language/source/status and bounded provider usage. Alerts have a uniqueness key to prevent duplicate condition notifications. No API credentials are added to these tables.
+
+An isolated populated V009 fixture upgrades to V010 with its original batch and foreign-key integrity intact. Existing demo data is migrated structurally without reseeding; only fresh initialization or the existing explicitly confirmed protected reset supplies V3 example records.

@@ -61,13 +61,17 @@ public final class JdbcCatalogRepository implements CatalogRepository {
         // No stock table exists in Phase05. If a later schema has stock, never invent empty occupancy.
         if (!tableExists("storage_batches")) { return new BigDecimal("0.000"); }
         Long grams=jdbc.queryForObject("SELECT COALESCE(SUM(remaining_grams),0) FROM storage_batches WHERE storage_unit_id=?",Long.class,id);
-        return BigDecimal.valueOf(Objects.requireNonNull(grams),3);
+        long owned = tableExists("owned_inventory") ? jdbc.queryForObject("SELECT COALESCE(SUM(remaining_grams),0) FROM owned_inventory WHERE unit_id=?",Long.class,id) : 0L;
+        return BigDecimal.valueOf(Math.addExact(Objects.requireNonNull(grams),owned),3);
+    }
+    @Override public boolean ownedBy(String warehouseId,String userId) {
+        return warehouseId!=null && tableExists("warehouse_ownership") && jdbc.queryForObject("SELECT COUNT(*) FROM warehouse_ownership o JOIN warehouse_assignments a ON a.warehouse_id=o.warehouse_id AND a.user_id=o.owner_id WHERE o.warehouse_id=? AND o.owner_id=?",Integer.class,warehouseId,userId)>0;
     }
     @Override public boolean unitHasHistory(String id) {
-        return tableExists("storage_batches") && jdbc.queryForObject("SELECT COUNT(*) FROM storage_batches WHERE storage_unit_id=?",Long.class,id)>0;
+        return tableExists("owned_inventory") && jdbc.queryForObject("SELECT COUNT(*) FROM owned_inventory WHERE unit_id=?",Long.class,id)>0 || tableExists("storage_batches") && jdbc.queryForObject("SELECT COUNT(*) FROM storage_batches WHERE storage_unit_id=?",Long.class,id)>0;
     }
     @Override public boolean productHasHistory(String id) {
-        return tableExists("storage_requests") && jdbc.queryForObject("SELECT COUNT(*) FROM storage_requests WHERE product_id=?",Long.class,id)>0;
+        return tableExists("owned_inventory") && jdbc.queryForObject("SELECT COUNT(*) FROM owned_inventory WHERE product_id=?",Long.class,id)>0 || tableExists("storage_requests") && jdbc.queryForObject("SELECT COUNT(*) FROM storage_requests WHERE product_id=?",Long.class,id)>0;
     }
     private <T> CatalogPage<T> page(String table,CatalogFilter filter,RowMapper<T> mapper,String nameColumn) {
         // Table and sort fragments are private server constants, never client SQL.

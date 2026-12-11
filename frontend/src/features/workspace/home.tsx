@@ -1,3 +1,8 @@
+import {
+  useOwnedWorkspace,
+  OwnedProductSummary,
+} from "@/features/owned/shared";
+import { OwnerWorkspace, AlertsPanel } from "@/features/owned/business";
 import { lazy } from "react";
 import { Link } from "react-router-dom";
 import {
@@ -29,6 +34,7 @@ const DashboardPage = lazy(() =>
 );
 export function RoleHome() {
   const { user } = useSession();
+  const workspace = useOwnedWorkspace();
   const { t } = useLocale();
   const own = customer(user!.role),
     admin = user!.role === "SYSTEM_ADMIN",
@@ -86,8 +92,8 @@ export function RoleHome() {
     : own
       ? [
           [
-            "/store",
-            user!.role === "TRADER" ? "Store more stock" : "Store Products",
+            "/add-products",
+            "Add Products",
             "Request storage for your agricultural products.",
             <Plus />,
           ],
@@ -138,6 +144,7 @@ export function RoleHome() {
         ];
   return (
     <>
+      {!!workspace.data?.warehouses.length && <OwnerWorkspace />}
       <section className={"role-welcome " + (own ? "customer-welcome" : "")}>
         <div>
           <p className="welcome-name">
@@ -183,6 +190,12 @@ export function RoleHome() {
           />
         ))}
       </div>
+      {own && (
+        <>
+          <OwnedProductSummary />
+          <h2>{t("Registered warehouse overview")}</h2>
+        </>
+      )}
       <div className="stats-grid v2-stats">
         {admin ? (
           <>
@@ -378,6 +391,7 @@ export function RoleHome() {
           </Link>
         </Card>
       )}
+      {own && <AlertsPanel />}
       <Advanced title="Reports and detailed overview">
         <DashboardPage />
       </Advanced>

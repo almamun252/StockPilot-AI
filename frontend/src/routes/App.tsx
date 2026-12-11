@@ -1,3 +1,13 @@
+import { AddProductPage, LocationsPage } from "@/features/owned/registration";
+import {
+  OwnedProductsPage,
+  OwnedProductPage,
+  RegisteredCarePage,
+} from "@/features/owned/products";
+import {
+  WarehouseBusinessPage,
+  StorageChoicePage,
+} from "@/features/owned/business";
 import { RoleHome, HelpPage } from "@/features/workspace/home";
 import { StoreWizard, RequestTracking } from "@/features/workspace/storage";
 import {
@@ -170,6 +180,19 @@ export function App() {
             <Route element={<Protected />}>
               <Route element={<Shell />}>
                 <Route index element={<RoleHome />} />
+                <Route path="add-products" element={<AddProductPage />} />
+                <Route path="storage-locations" element={<LocationsPage />} />
+                <Route path="my-stock" element={<OwnedProductsPage />} />
+                <Route path="owned/:id" element={<OwnedProductPage />} />
+                <Route
+                  path="product-care/:id"
+                  element={<RegisteredCarePage />}
+                />
+                <Route
+                  path="warehouse-business"
+                  element={<WarehouseBusinessPage />}
+                />
+                <Route path="storage-choice" element={<StorageChoicePage />} />
                 <Route path="help" element={<HelpPage />} />
                 <Route path="reports" element={<Dashboard />} />
                 <Route

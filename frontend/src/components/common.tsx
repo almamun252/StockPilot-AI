@@ -182,9 +182,10 @@ export function ValueView({
   value: unknown;
   name?: string;
 }) {
+  const { t } = useLocale();
   if (value === null || value === undefined)
-    return <span className="muted">Unavailable</span>;
-  if (typeof value === "boolean") return <span>{value ? "Yes" : "No"}</span>;
+    return <span className="muted">{t("Unavailable")}</span>;
+  if (typeof value === "boolean") return <span>{t(value ? "Yes" : "No")}</span>;
   if (typeof value === "object") {
     if (Array.isArray(value))
       return (
@@ -192,14 +193,14 @@ export function ValueView({
           {value.length ? (
             value.map((v, i) => <ValueView key={i} value={v} />)
           ) : (
-            <span className="muted">None recorded</span>
+            <span className="muted">{t("None recorded")}</span>
           )}
         </div>
       );
     return <Details data={value as Entity} />;
   }
   if (
-    /status|condition|provenance|action|origin|level|paymentState|storageType/.test(
+    /status|condition|provenance|action|origin|level|paymentState|storageType|storageContext|costCompleteness/.test(
       name,
     )
   )
@@ -218,9 +219,12 @@ export function ValueView({
     return <FriendlyReference kind={kindFor(name)} value={value} />;
   if (/Id$|_id$/.test(name))
     return <FriendlyReference kind={kindFor(name)} value={value} />;
+  if (/BdtPerKg$|_bdt_per_kg$/.test(name))
+    return <span>{amount(value)} / kg</span>;
   if (/(Bdt|_bdt)$/.test(name)) return <span>{amount(value)}</span>;
   if (/Kg$|_kg$/.test(name)) return <span>{amount(value, "kg")}</span>;
-  if (/At$|_at$|On$|_on$/.test(name)) return <span>{date(value)}</span>;
+  if (/At$|_at$|On$|_on$|Date$|_date$/.test(name))
+    return <span>{date(value)}</span>;
   return (
     <span className={/id$|Id$/.test(name) ? "mono" : ""}>
       {String(value)}
