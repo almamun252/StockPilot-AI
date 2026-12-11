@@ -132,3 +132,39 @@ Run the full suite with scripts/Test-JavaCore.ps1 -Clean, academic verification 
 ## Phase06 inventory
 
 [Completion report and changed files](documentation/PHASE06_COMPLETION_REPORT.md), [PowerShell5.1 verification guide](documentation/PHASE06_MANUAL_VERIFICATION.md), and [actual Java OOP evidence](documentation/academic/INVENTORY_OOP_EVIDENCE.md). Run scripts/Test-JavaCore.ps1 -Clean, python scripts/verify_academic_docs.py and python scripts/smoke_phase06.py. Request/approval reserves no capacity; the physical transaction checks latest accepted measurement, active scope, compatibility, rate and occupancy. Stock ownership stays with the customer. Billing/withdrawals/quality monitoring remain later phases.
+
+## Phase11 frontend - implemented, full verification deferred to Phase12
+
+The React/TypeScript application lives entirely in `frontend/`. It includes customer, warehouse operations and administration workspaces, session authentication, configuration/catalogue management, storage requests/receiving/deposits, inventory and quality, billing/printable invoices/manual receipts, withdrawals/releases/sales, market imports/history, Java forecasting/projections, advisor history/context and notifications. Deep emerald branding, responsive navigation, persistent light/dark preference and English/Bangla primary navigation/workflow labels are included. Longer explanatory copy remains primarily English.
+
+Prerequisite: Node22.12+ from the22.x line, or Node24+; build performed with installed Node26.13.0/npm11.20.0. Dependencies are pinned in package-lock.json. Java/SQLite remain authoritative and must already be initialized with the current V008 schema and accounts. If initialization or an upgrade is needed, follow the existing backend development-database procedure; never reset an existing database. No backend, database, browser or Gemini verification was run in this phase.
+
+Start the existing backend from the project root (normal PowerShell, process-local origin configuration):
+
+```powershell
+Set-Location -LiteralPath 'D:\Academic curriculum\5th semester\OOP\Project'
+$env:STOCKPILOT_ALLOWED_ORIGINS = 'http://127.0.0.1:5173'
+.\scripts\Run-Backend.ps1
+```
+
+In a second terminal:
+
+```powershell
+Set-Location -LiteralPath 'D:\Academic curriculum\5th semester\OOP\Project\frontend'
+npm ci --cache .npm-cache
+npm run dev
+```
+
+Open `http://127.0.0.1:5173`. The exact allowed origin matters; `localhost` is a different origin. Backend startup uses the existing loopback dev profile and secure-session development rules; no global security setting is changed. The Vite proxy forwards `/api` to `http://127.0.0.1:8080`. For a different development backend, set `STOCKPILOT_DEV_PROXY_TARGET`. Public browser configuration `VITE_API_BASE_URL` defaults to `/api/v1`; the optional [frontend example](frontend/.env.example) documents these two values. Root `.env` is not automatically loaded. Never put provider keys or secrets in Vite-prefixed variables or frontend files.
+
+Essential production bundle command (already passed during implementation):
+
+```powershell
+npm run build
+```
+
+The result is `frontend/dist/` (ignored). It is not automatically embedded in Spring Boot. A future host must serve SPA history fallback and route `/api` appropriately; deployment is outside Phase11. Cross-origin setups need an exact backend CORS allowlist and compatible cookie origin/site/HTTPS configuration. CSRF tokens stay in memory; authentication uses backend cookies, not localStorage or a frontend JWT authority. Only theme/language preferences are persisted in browser storage.
+
+Lists preserve server pagination; column sorting affects the displayed page. Monetary/quantity mutations use decimal strings. Recharts converts values only for plotting; no forecast, authorization, billing, inventory or profit rule is reimplemented in JavaScript. Missing values remain unavailable, and quality charts explicitly identify their sampled scope. Confirmed mutations invalidate queries; unknown submission outcomes preserve the same in-memory idempotency key for retry while that form remains mounted. After navigation/reload, inspect the record before resubmitting an unknown outcome.
+
+Backend limits remain visible: no existing-role reassignment, mark-unread notification mutation, disposal/refunds/voids, or live market feed. Warehouse catalogue visibility is not assignment membership; operational requests/inventory and actual mutations retain server scope checks. The backend has no assignment-membership listing endpoint, so catalogue counts are labeled visible facilities and are not advertised as assigned totals. Manual UUID entry remains available for references that the role cannot enumerate (for example invoice owner IDs). No unsupported actions or artificial production notifications/statistics are introduced. Forecast/AI functionality remains unverified from Phases09/10; advice generation is explicit and never triggered by opening a page.

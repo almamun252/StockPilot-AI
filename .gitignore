@@ -102,3 +102,8 @@ settings-local.xml
 
 # Windows temporary files
 *.tmp
+# Project-local frontend package cache
+frontend/.npm-cache/
+
+# Local npm cache
+.npm-cache/
