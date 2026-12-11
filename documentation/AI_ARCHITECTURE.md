@@ -1,6 +1,6 @@
 # Market forecasting and AI architecture
 
-Status: **full production pipeline planned**. Phase 03 implements only local CSV fixture input, a configured SIMULATED classroom scenario and an explicit unavailable-AI fallback; see the [current core report](PHASE03_COMPLETION_REPORT.md). No production statistical algorithm, live collection or external AI call exists. Planned forecasting is Java statistical code; AI is optional interpretation. Financial outputs remain deterministic Java calculations.
+Status: **Phases09/10 implemented but unverified; acceptance deferred to Phase12.** The sections below retain the earlier design baseline; the Phase10 implementation section records current behavior and limits. AI is optional interpretation, and Java owns all authoritative financial calculations.
 
 ## Separate stages
 
@@ -39,3 +39,34 @@ Request structured `{action, suggestedQuantityKg?, explanation, risks[]}` with s
 Plan10-second timeout and at most one retry for retryable transient errors, bounded per-user quotas and no retries for invalid/auth requests. Never hold a database write lock during provider calls. Snapshot first, call outside transaction, then save advice with captured batch version. If version/inputs have changed, mark stale on read and block its use as current evidence; recommendations never authorize mutations regardless.
 
 Gemini model/SDK, privacy approval, source licenses, evaluated data window/horizon thresholds, quotas/cost limits and retention remain implementation/deployment decisions. Initial numeric freshness/window choices above are explicit design defaults requiring later validation, not empirical performance claims.
+
+## Phase10 implemented provider boundary - UNVERIFIED
+
+Current implementation supersedes the earlier planning-only provider sections. Phase09 supplies three Java forecasting algorithms and deterministic projections but remains unverified. Phase10 adds GeminiProvider, AISettings, AdvisorContext/AdvisorDecision, AdvisorProvider, AIRecommendationService, AdvisorContextBuilder and MarketAdvisorService. AdvisorProvider extends the existing AIProvider interface with a richer overload; its historical RecommendationContext overload explicitly returns insufficient data. This preserves the original Phase03 AIRecommendation restriction and all protected academic source instead of hiding persistence/network concerns in the core.
+
+Official documentation consulted2026-12-11: [generateContent reference](https://aistudio.google.com/api-reference/generate-content), [structured outputs](https://aistudio.google.com/docs/structured-output), [API-key authentication](https://aistudio.google.com/docs/api-key). The Java HTTP adapter posts to https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent with x-goog-api-key, systemInstruction/contents and generationConfig containing responseMimeType=application/json, responseJsonSchema, maxOutputTokens and one candidate. Only a STOP-completed structured candidate is accepted; thought text is excluded. Model is externally configured (no default model), must support generateContent JSON-schema output and remains subject to provider availability/Phase12 compatibility verification. No additional provider, live call, external market collector or model discovery call was performed.
+
+AI selects validated scenarios and factual reason codes; it cannot author authoritative financial amounts or free-form prose. Strict schema, duplicate-field detection and Java action/quantity/date/fact checks reject fabricated financial fields and malformed responses. English/Bangla explanations are trusted templates for selected reasons; this deliberately limits narrative flexibility and prevents unvalidated financial claims. Java compares sell-now, available7/14/30-day holds and optional partial-now/remaining-later scenarios. Product configured requirements, stock/expiry, observed price/date/history/trends/volatility, forecast algorithm/target, cost pools/projected storage, conditions/review dates and potential outcomes are minimized into an allowlisted snapshot. No customer/product names, contact details, authentication data, source free text, internal owner/batch/forecast UUIDs or secrets are sent to Gemini.
+
+Unsafe/spoiled/expired goods cannot receive sale/hold advice. Missing/adverse/stale quality or required costs yield insufficient data; unsafe goods receive an explicit local no-sale/warehouse-review result. With sufficient inputs, disabled/missing-key/provider errors use a clearly labeled local rule choosing the strongest supported potential-profit scenario (ties prefer sell-now), never a guarantee. Imported text is never treated as instructions. Future provider replacements implement the same extended interface; no OpenAI/Claude adapter is added.
+
+Network safeguards: fixed HTTPS host, no redirects, bounded20KB request/64KB response, configured whole-call/connect timeout, bounded retries only for timeout/network and429/500/502/503/504. Authentication/request/schema failures are not retried. Prompt or provider bodies and raw exceptions are never logged/persisted. Provider requests happen outside write transactions; changed context/permissions/revision is rejected or marked stale before result persistence. Cache validity requires identical facts/expenses/forecasts/language/configuration, live freshness and TTL. Failed/local results cache at most60seconds; accepted AI results use configured TTL. All AI output is advisory; no mutation service is exposed to the adapter.
+
+Configuration is read from process environment or equivalent Spring external properties; root .env.example is illustrative and is not automatically loaded:
+
+| Variable | Default / bounds |
+| --- | --- |
+| STOCKPILOT_AI_ENABLED | false |
+| STOCKPILOT_AI_PROVIDER | gemini; unsupported names return local fallback |
+| GEMINI_API_KEY | empty; never requested during implementation |
+| STOCKPILOT_AI_MODEL | empty; operator chooses a supported JSON-output model |
+| STOCKPILOT_AI_LANGUAGE | en; en/bn |
+| STOCKPILOT_AI_TIMEOUT_SECONDS |10;1..30 |
+| STOCKPILOT_AI_MAX_OUTPUT_TOKENS |1024;128..4096 |
+| STOCKPILOT_AI_RETRY_ATTEMPTS |1;0..2 additional attempts |
+| STOCKPILOT_AI_USER_HOURLY_REQUESTS |10;1..100 new jobs per actor, including local jobs |
+| STOCKPILOT_AI_GLOBAL_DAILY_REQUESTS |100;1..10000 reserved external attempts per Dhaka day |
+| STOCKPILOT_AI_DAILY_TOKEN_BUDGET |1000000;1000..100000000 conservative reserved tokens |
+| STOCKPILOT_AI_CACHE_SECONDS |300;30..900 for accepted AI results |
+
+Each eligible external job reserves (20000 + maximumOutputTokens + 2048)*(retryAttempts+1) tokens and every allowed attempt before calling. This is an intentionally conservative input/output allowance, not measured tokens or guaranteed provider spend. Quotas and pending coalescing are SQLite-backed across restarts. Settings changes and cost accrual can invalidate cache; old advice stays immutable and displays current/stale status. Existing .env/private-property/cache/database ignore rules remain; no private configuration file was created. Complete security, concurrency, bilingual rendering, provider compatibility, SQL migrations and scenario correctness are deferred to Phase12; academic reconciliation remains Phase13.
