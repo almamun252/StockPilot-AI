@@ -37,6 +37,9 @@ public final class AdvisorContextBuilder {
     }
     private void optionalMoney(BigDecimal value) { if (value!=null) { Checks.money(value); } }
     public AdvisorContext build(String actor,String batchId,AdvisorRequest body) {
+        return build(actor,batchId,body,clock.instant());
+    }
+    public AdvisorContext build(String actor,String batchId,AdvisorRequest body,Instant financialAsOf) {
         owner(actor,batchId); var stored=intake.batch(actor,batchId); var request=intake.request(actor,stored.getRequestId());
         if (body.getForecastIds()==null || body.getForecastIds().size()>3 || new HashSet<>(body.getForecastIds()).size()!=body.getForecastIds().size()) { throw new IllegalArgumentException("Supply up to3 distinct forecasts"); }
         if (body.getMaxQualityAgeHours()==null || body.getMaxQualityAgeHours()<1 || body.getMaxQualityAgeHours()>24 || body.getMaxMarketAgeDays()==null || body.getMaxMarketAgeDays()<0 || body.getMaxMarketAgeDays()>7) { throw new IllegalArgumentException("Advisor freshness bounds are1..24hours and0..7days"); }
@@ -68,13 +71,13 @@ public final class AdvisorContextBuilder {
             LocalDate target=LocalDate.parse(forecast.get("target_on").toString()); long horizon=ChronoUnit.DAYS.between(today,target);
             if (!Set.of(7L,14L,30L).contains(horizon) || !forecast.get("cutoff_on").equals(today.toString()) || !horizons.add(horizon)) { limitations.add("UNSUPPORTED_OR_DUPLICATE_FORECAST_HORIZON"); continue; }
             var projected=new MarketRequests.Projection(); projected.setForecastId(forecastId); projected.setTransportBdt(body.getTransportBdt()); projected.setHandlingBdt(body.getHandlingBdt()); projected.setOtherCostBdt(body.getOtherCostBdt()); projected.setMaxQualityAgeHours(body.getMaxQualityAgeHours()); projected.setMaxMarketAgeDays(body.getMaxMarketAgeDays());
-            var result=projections.project(actor,batchId,projected);
+            var result=projections.project(actor,batchId,projected,financialAsOf);
             if (!result.get("status").equals("CALCULATED_UNVERIFIED_PENDING_PHASE12") || unsafe) { limitations.add("HORIZON_"+horizon+"_INCOMPLETE"); if (result.get("reasons") instanceof List<?> missing) { for (Object reason:missing) { limitations.add(reason.toString()); } } continue; }
             @SuppressWarnings("unchecked") var current=new LinkedHashMap<>((Map<String,Object>)result.get("currentSale")); current.put("targetOn",today.toString()); scenarios.put("SELL_NOW",current);
             @SuppressWarnings("unchecked") var future=new LinkedHashMap<>((Map<String,Object>)result.get("futureSale")); future.put("targetOn",target.toString()); scenarios.put("HOLD_"+horizon,future);
             facts.put("observedPriceBdtPerKg",result.get("currentObservedPriceBdtPerKg")); facts.put("observationDate",result.get("observedOn")); facts.put("existingAccruedStorageBdt",result.get("existingAccruedStorageBdt"));
             forecastFacts.add(Map.of("horizonDays",horizon,"targetOn",target.toString(),"cutoffOn",forecast.get("cutoff_on"),"algorithm",forecast.get("algorithm"),"predictedPriceBdtPerKg",result.get("forecastPriceBdtPerKg"),"additionalStorageBdt",result.get("additionalFutureStorageBdt"),"provenance",forecast.get("provenance"),"evaluationStatus",forecast.get("evaluation_status")));
-            if (part!=null) { scenarios.put("PARTIAL_"+horizon,partial(batchId,part,body,current,future,result,target)); }
+            if (part!=null) { scenarios.put("PARTIAL_"+horizon,partial(batchId,part,body,current,future,result,target,financialAsOf)); }
         }
         if (market!=null) {
             var series=markets.series(request.getProductId(),market,type,DataProvenance.ACTUAL,today.minusDays(30),today);
@@ -91,11 +94,11 @@ public final class AdvisorContextBuilder {
         }
         return new AdvisorContext(facts,reasonCodes,scenarios.keySet(),stored.getRemainingKg(),today,sufficient);
     }
-    private Map<String,Object> partial(String batchId,BigDecimal part,AdvisorRequest body,Map<String,Object> current,Map<String,Object> future,Map<String,Object> projection,LocalDate target) {
+    private Map<String,Object> partial(String batchId,BigDecimal part,AdvisorRequest body,Map<String,Object> current,Map<String,Object> future,Map<String,Object> projection,LocalDate target,Instant financialAsOf) {
         var batch=loader.batch(batchId).getBatch(); BigDecimal held=batch.getRemainingKg().subtract(part);
         BigDecimal currentPrice=new BigDecimal(projection.get("currentObservedPriceBdtPerKg").toString()),futurePrice=new BigDecimal(projection.get("forecastPriceBdtPerKg").toString());
         BigDecimal revenue=Checks.roundedMoney(part.multiply(currentPrice)).add(Checks.roundedMoney(held.multiply(futurePrice)));
-        var billing=new BillingService(); BigDecimal extra=billing.calculateCharge(batch.getUnit(),batch.getRate(),held,clock.instant(),target.atStartOfDay(ZoneId.of("Asia/Dhaka")).toInstant());
+        var billing=new BillingService(); BigDecimal extra=billing.calculateCharge(batch.getUnit(),batch.getRate(),held,financialAsOf,target.atStartOfDay(ZoneId.of("Asia/Dhaka")).toInstant());
         var profit=new ProfitAnalysis(revenue,batch.getRemainingInitialCost(),Checks.money(new BigDecimal(current.get("storageCostBdt").toString()).add(extra)),body.getTransportBdt(),Checks.money(body.getHandlingBdt().add(body.getOtherCostBdt()).add(body.getPartialAdditionalExpenseBdt())),"Combined partial-now/remainder-later, explicit additional expense, no shrinkage model");
         Map<String,Object> out=new LinkedHashMap<>(); out.put("targetOn",target.toString()); out.put("sellNowKg",part.toPlainString()); out.put("holdKg",held.toPlainString()); out.put("revenueBdt",profit.getRevenue().toPlainString()); out.put("initialCostBdt",profit.getInitialCost().toPlainString()); out.put("storageCostBdt",profit.getStorageCost().toPlainString()); out.put("transportBdt",profit.getTransportCost().toPlainString()); out.put("handlingAndOtherBdt",profit.getOtherCost().toPlainString()); out.put("potentialProfitBdt",profit.getNetProfit().toPlainString()); return out;
     }

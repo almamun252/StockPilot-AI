@@ -24,7 +24,7 @@ public final class JdbcAdvisorRepository implements AdvisorRepository {
     }
     @Override public void complete(String job,String result) { if (jdbc.update("UPDATE advisor_jobs SET status='COMPLETED',result_id=? WHERE id=? AND status='PENDING'",result,job)!=1) { throw new AccountException(AccountException.Kind.CONFLICT,"Advisor request no longer pending"); } }
     @Override public Map<String,Object> recommendation(String id) {
-        var rows=jdbc.queryForList("SELECT r.*,c.owner_id,c.batch_id,c.context_hash,c.request_json,c.facts_json,j.cache_key FROM advisor_recommendations r JOIN advisor_contexts c ON c.id=r.context_id JOIN advisor_jobs j ON j.result_id=r.id WHERE r.id=?",id);
+        var rows=jdbc.queryForList("SELECT r.*,c.owner_id,c.batch_id,c.context_hash,c.request_json,c.facts_json,c.created_at AS context_created_at,j.cache_key FROM advisor_recommendations r JOIN advisor_contexts c ON c.id=r.context_id JOIN advisor_jobs j ON j.result_id=r.id WHERE r.id=?",id);
         if (rows.isEmpty()) { throw new AccountException(AccountException.Kind.NOT_FOUND,"Recommendation not found"); } return rows.get(0);
     }
     @Override public List<String> history(String batch,int page,int size) { return jdbc.query("SELECT r.id FROM advisor_recommendations r JOIN advisor_contexts c ON c.id=r.context_id WHERE c.batch_id=? ORDER BY r.generated_at DESC,r.rowid DESC LIMIT ? OFFSET ?",(r,n)->r.getString(1),batch,size,page*size); }

@@ -35,6 +35,11 @@ public final class InventoryProfitProjectionService {
                 "transportBdt",profit.getTransportCost().toPlainString(),"handlingAndOtherBdt",profit.getOtherCost().toPlainString(),"totalCostBdt",profit.getTotalCost().toPlainString(),"potentialProfitBdt",profit.getNetProfit().toPlainString());
     }
     public Map<String,Object> project(String actor,String batchId,Projection body) {
+        return project(actor,batchId,body,clock.instant());
+    }
+    /** Freeze elapsed billing at the advisor snapshot; authorization and freshness remain current. */
+    public Map<String,Object> project(String actor,String batchId,Projection body,Instant financialAsOf) {
+        if(financialAsOf==null || financialAsOf.isAfter(clock.instant())) { throw new IllegalArgumentException("Invalid financial snapshot time"); }
         return transactions.execute(s->{
             User user=accounts.requireActive(actor).getUser(); var stored=intake.batch(actor,Checks.id(batchId)); var request=intake.request(actor,stored.getRequestId());
             if (!(user instanceof Customer && actor.equals(request.getOwnerId())) && !(user instanceof WarehouseManager && catalog.assigned(request.getWarehouseId(),actor))) {
@@ -72,7 +77,7 @@ public final class InventoryProfitProjectionService {
             if (!reasons.isEmpty()) { return incomplete(reasons); }
             BigDecimal transport=Checks.money(body.getTransportBdt()),handling=Checks.money(body.getHandlingBdt()),other=Checks.money(body.getOtherCostBdt());
             var batch=loader.batch(batchId).getBatch(); var billing=new BillingService();
-            BigDecimal nowStorage=Checks.money(batch.getRemainingStorageCost().add(billing.estimate(batch,clock.instant())));
+            BigDecimal nowStorage=Checks.money(batch.getRemainingStorageCost().add(billing.estimate(batch,financialAsOf)));
             BigDecimal currentPrice=BigDecimal.valueOf(((Number)current.get(current.size()-1).get("price_micro_bdt")).longValue(),6);
             BigDecimal futurePrice=BigDecimal.valueOf(((Number)forecast.get("price_micro_bdt")).longValue(),6);
             // Existing forecast-based profit behavior owns target timing and lifetime-rate expense.

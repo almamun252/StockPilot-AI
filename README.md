@@ -2,11 +2,42 @@
 
 **Smart Storage and Market Prediction System** is a university Java OOP project for farmers, traders, and warehouse operators. It will track product storage, inventory movements, charges, market prices, and advisory selling recommendations.
 
-**Phase06 complete and verified (2026-12-11):** customer requests, intake/receiving, atomic deposits, scoped batch inventory and movement history;217 passing tests and Phase04/05/06 packaged smokes PASS. Original174 tests and74 pure core files are preserved. Phase07 is not started and requires approval. Java21 runtime and visual UML remain unverified.
+**Phase12 partially verified (2026-12-11).** Personal Gemini configuration and encrypted persistence are implemented. All253 Java tests and3 Playwright scenarios pass; startup execution in Codex is blocked by its PowerShell policy. Detailed executed results and remaining limits are recorded in [development progress](documentation/DEVELOPMENT_PROGRESS.md). Phase13 is not started. Java21 remains the compiler/API target; tests execute on installed Microsoft OpenJDK25.
+
+## Start locally
+
+From the project root in PowerShell5.1 or newer:
+
+```powershell
+.\scripts\Start-StockPilot.ps1
+```
+
+The script checks Java/Node/npm and free ports, builds missing artifacts, migrates the retained development SQLite database, requests secure initial administrator setup only for a new database, and opens the application. No default password or database reset is used. Press Ctrl+C to stop its two owned processes. Use `-NoBrowser`, `-BackendPort` and `-FrontendPort` if needed. An explicit absolute `-DatabasePath` selects another database; `-StopAfterSeconds` supports bounded isolated startup checks.
+
+In **Settings → AI Configuration**, create a key through the linked Google AI Studio page, save it and explicitly test the connection. The backend manages the model; users do not type a model name or server environment variables. Save, replacement and removal take effect without restart. Keys are write-only and encrypted with AES-GCM, bound to their owner. They never enter browser storage. A personal credential takes precedence over an explicitly enabled deployment fallback; otherwise the advisor uses labeled local rules. Recommendations cannot execute sales or withdrawals.
+
+If PowerShell reports that scripts are disabled, preserve the policy. The Codex Windows PowerShell5.1 environment reports effective `Restricted`, so execution of the startup script there is blocked. Use an administrator-approved environment that already permits project scripts; do not use policy overrides or unblock commands. `Get-ExecutionPolicy` and `Get-ExecutionPolicy -List` are read-only diagnostics. Normal desktop policy has not been established by this sandbox result. See [Microsoft execution-policy documentation](https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.core/about/about_execution_policies?view=powershell-5.1).
+
+The encryption master key is separate from SQLite. By default Windows stores it with owner-only permissions at `%LOCALAPPDATA%\StockPilotAI\secrets\master.key`, outside the repository. Preserve it securely with database backups. Alternatively supply a base64-encoded32-byte `STOCKPILOT_CREDENTIAL_MASTER_KEY` externally. Missing, invalid or changed keys fail closed; never delete a key to resolve an error. `.env.example` documents optional process configuration and is not auto-loaded.
+
+## Automated system checks
+
+```powershell
+.\scripts\Test-JavaCore.ps1
+cd frontend
+npm ci --cache .npm-cache
+$env:PLAYWRIGHT_BROWSERS_PATH = Join-Path (Get-Location) '.playwright'
+npx playwright install chromium
+npm run build
+npm run test:e2e
+```
+
+The first command builds the packaged backend before browser tests. PowerShell scripts require an environment that already permits their execution. Browser setup creates a temporary SQLite database and synthetic accounts/market data, starts a loopback mock Gemini server plus real Java/Vite processes, and tears them down afterward. No real provider credential or market collection is used. Screenshots and logs stay in ignored `frontend/.e2e/`; credential tracing/video are disabled.
+
 
 ## Proposed stack
 
-Java 21 LTS, Spring Boot, Maven, SQLite, React with TypeScript, Tailwind CSS, shadcn/ui, Lucide, Recharts, REST, JUnit 5, and Gemini through a provider-independent Java interface. Backend versions are pinned in Phase 04; frontend dependency selection remains later work.
+Java 21 LTS, Spring Boot, Maven, SQLite, React with TypeScript, Tailwind CSS, shadcn/ui, Lucide, Recharts, REST, JUnit 5, and Gemini through a provider-independent Java interface. Backend versions are pinned in Phase 04; frontend dependencies are pinned in the lockfile.
 
 ## Environment inspected
 
@@ -15,7 +46,7 @@ Java 21 LTS, Spring Boot, Maven, SQLite, React with TypeScript, Tailwind CSS, sh
 | Java runtime | Microsoft OpenJDK 25.0.4.1 LTS | Available; project target remains Java 21 |
 | Java compiler | javac 25.0.4.1 | Java 21 JDK not found in inspected standard locations; runtime verification on Java 21 remains pending |
 | Maven | Global command absent; Maven 3.9.11 via Wrapper 3.3.4 verified | Project-local wrapper/cache; no global installation required |
-| Node.js | v26.13.0 | Available; frontend dependency engine compatibility remains to be verified |
+| Node.js | v26.13.0 | Build and browser verification use this runtime |
 | npm | 11.20.0 | Available and executable in PowerShell |
 | Git | Existing main checkpoint a0a0873 | v0.4.0/v0.5.0 preserved; no new commit/tag/push |
 
@@ -131,13 +162,13 @@ Run the full suite with scripts/Test-JavaCore.ps1 -Clean, academic verification 
 
 ## Phase06 inventory
 
-[Completion report and changed files](documentation/PHASE06_COMPLETION_REPORT.md), [PowerShell5.1 verification guide](documentation/PHASE06_MANUAL_VERIFICATION.md), and [actual Java OOP evidence](documentation/academic/INVENTORY_OOP_EVIDENCE.md). Run scripts/Test-JavaCore.ps1 -Clean, python scripts/verify_academic_docs.py and python scripts/smoke_phase06.py. Request/approval reserves no capacity; the physical transaction checks latest accepted measurement, active scope, compatibility, rate and occupancy. Stock ownership stays with the customer. Billing/withdrawals/quality monitoring remain later phases.
+[Completion report and changed files](documentation/PHASE06_COMPLETION_REPORT.md), [PowerShell5.1 verification guide](documentation/PHASE06_MANUAL_VERIFICATION.md), and [actual Java OOP evidence](documentation/academic/INVENTORY_OOP_EVIDENCE.md). Run scripts/Test-JavaCore.ps1 -Clean, python scripts/verify_academic_docs.py and python scripts/smoke_phase06.py. Request/approval reserves no capacity; the physical transaction checks latest accepted measurement, active scope, compatibility, rate and occupancy. Stock ownership stays with the customer. This historical Phase06 report predates the implemented billing, withdrawal and quality workflows.
 
-## Phase11 frontend - implemented, full verification deferred to Phase12
+## Frontend and existing workflows
 
 The React/TypeScript application lives entirely in `frontend/`. It includes customer, warehouse operations and administration workspaces, session authentication, configuration/catalogue management, storage requests/receiving/deposits, inventory and quality, billing/printable invoices/manual receipts, withdrawals/releases/sales, market imports/history, Java forecasting/projections, advisor history/context and notifications. Deep emerald branding, responsive navigation, persistent light/dark preference and English/Bangla primary navigation/workflow labels are included. Longer explanatory copy remains primarily English.
 
-Prerequisite: Node22.12+ from the22.x line, or Node24+; build performed with installed Node26.13.0/npm11.20.0. Dependencies are pinned in package-lock.json. Java/SQLite remain authoritative and must already be initialized with the current V008 schema and accounts. If initialization or an upgrade is needed, follow the existing backend development-database procedure; never reset an existing database. No backend, database, browser or Gemini verification was run in this phase.
+Prerequisite: Node22.12+ from the22.x line, or Node24+; build performed with installed Node26.13.0/npm11.20.0. Dependencies are pinned in package-lock.json. Java/SQLite remain authoritative and must already be initialized with the current V009 schema and accounts. If initialization or an upgrade is needed, follow the existing backend development-database procedure; never reset an existing database. The original Phase11 implementation record remains historical; Phase12 results are in development progress.
 
 Start the existing backend from the project root (normal PowerShell, process-local origin configuration):
 
@@ -167,4 +198,4 @@ The result is `frontend/dist/` (ignored). It is not automatically embedded in Sp
 
 Lists preserve server pagination; column sorting affects the displayed page. Monetary/quantity mutations use decimal strings. Recharts converts values only for plotting; no forecast, authorization, billing, inventory or profit rule is reimplemented in JavaScript. Missing values remain unavailable, and quality charts explicitly identify their sampled scope. Confirmed mutations invalidate queries; unknown submission outcomes preserve the same in-memory idempotency key for retry while that form remains mounted. After navigation/reload, inspect the record before resubmitting an unknown outcome.
 
-Backend limits remain visible: no existing-role reassignment, mark-unread notification mutation, disposal/refunds/voids, or live market feed. Warehouse catalogue visibility is not assignment membership; operational requests/inventory and actual mutations retain server scope checks. The backend has no assignment-membership listing endpoint, so catalogue counts are labeled visible facilities and are not advertised as assigned totals. Manual UUID entry remains available for references that the role cannot enumerate (for example invoice owner IDs). No unsupported actions or artificial production notifications/statistics are introduced. Forecast/AI functionality remains unverified from Phases09/10; advice generation is explicit and never triggered by opening a page.
+Backend limits remain visible: no existing-role reassignment, mark-unread notification mutation, disposal/refunds/voids, or live market feed. Warehouse catalogue visibility is not assignment membership; operational requests/inventory and actual mutations retain server scope checks. The backend has no assignment-membership listing endpoint, so catalogue counts are labeled visible facilities and are not advertised as assigned totals. Manual UUID entry remains available for references that the role cannot enumerate (for example invoice owner IDs). No unsupported actions or artificial production notifications/statistics are introduced. Phase12 checks forecasts and the mock-provider advisor; live Gemini and actual market accuracy remain unverified. Advice generation is explicit and never triggered by opening a page.

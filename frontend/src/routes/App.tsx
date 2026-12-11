@@ -17,6 +17,11 @@ import { Shell } from "@/layouts/Shell";
 import { Loading, ErrorPanel } from "@/components/common";
 import { Button } from "@/components/ui/button";
 import { AuthPage, PendingPage, ProfilePage } from "@/features/auth/pages";
+const AISettings = lazy(() =>
+  import("@/features/settings/AISettingsPage").then((m) => ({
+    default: m.AISettingsPage,
+  })),
+);
 const Dashboard = lazy(() =>
   import("@/features/dashboard/page").then((m) => ({
     default: m.DashboardPage,
@@ -157,6 +162,14 @@ export function App() {
               <Route element={<Shell />}>
                 <Route index element={<Dashboard />} />
                 <Route path="profile" element={<ProfilePage />} />
+                <Route
+                  path="settings/ai"
+                  element={
+                    <Access allow={finance(role) || admin}>
+                      <AISettings />
+                    </Access>
+                  }
+                />
                 <Route
                   path="users"
                   element={

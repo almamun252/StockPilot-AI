@@ -165,7 +165,7 @@ public final class JdbcInventoryRepository implements InventoryRepository {
         List<Object> args=new ArrayList<>(); String where=batchWhere(actor,customer,f,args);
         args.add(f.getSize()); args.add(Math.multiplyExact(f.getPage(),f.getSize()));
         return jdbc.query("SELECT "+column+" AS groupId,COUNT(*) AS batches,COALESCE(SUM(b.remaining_grams),0) AS grams FROM storage_batches b JOIN stock_deposits d ON d.id=b.deposit_id JOIN storage_requests r ON r.id=d.request_id"+
-                where+" GROUP BY "+column+" ORDER BY groupId LIMIT ? OFFSET ?",
+                where+(group.equals("total")?"":" GROUP BY "+column)+" ORDER BY groupId LIMIT ? OFFSET ?",
                 (r,n)->Map.of("groupId",r.getString("groupId"),"batchCount",r.getLong("batches"),"quantityKg",BigDecimal.valueOf(r.getLong("grams"),3).toPlainString()),args.toArray());
     }
 }

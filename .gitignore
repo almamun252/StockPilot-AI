@@ -107,3 +107,12 @@ frontend/.npm-cache/
 
 # Local npm cache
 .npm-cache/
+
+# Phase12 browser verification and private credentials
+frontend/.playwright/
+frontend/test-results/
+frontend/playwright-report/
+frontend/.e2e/
+*.master-key
+master.key
+master.key.lock

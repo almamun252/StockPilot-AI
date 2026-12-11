@@ -10,6 +10,9 @@ public final class AISettings {
         if (timeout<1 || timeout>30 || tokens<128 || tokens>4096 || retries<0 || retries>2 || userHourly<1 || userHourly>100 || globalDaily<1 || globalDaily>10000 || dailyTokens<1000 || dailyTokens>100000000 || cacheSeconds<30 || cacheSeconds>900 || !Set.of("en","bn").contains(language)) { throw new IllegalArgumentException("Invalid bounded AI configuration"); }
         this.timeout=timeout; this.tokens=tokens; this.retries=retries; this.userHourly=userHourly; this.globalDaily=globalDaily; this.dailyTokens=dailyTokens; this.cacheSeconds=cacheSeconds;
     }
+    private String scope="DEPLOYMENT";
+    public AISettings scoped(String value) { AISettings copy=withCredential(key,enabled);copy.scope=value;return copy; }
+    public AISettings withCredential(String value,boolean active) { return new AISettings(active,provider,value,model,language,timeout,tokens,retries,userHourly,globalDaily,dailyTokens,cacheSeconds); }
     public String availability() {
         if (!enabled) { return "DISABLED"; } if (!"gemini".equals(provider)) { return "UNSUPPORTED_PROVIDER"; }
         if (key==null || key.isBlank() || key.length()>512 || key.contains("\r") || key.contains("\n")) { return "MISSING_OR_INVALID_KEY"; }
@@ -27,6 +30,6 @@ public final class AISettings {
     public int dailyTokens() { return dailyTokens; }
     public int cacheSeconds() { return cacheSeconds; }
     public int reservedTokens() { return (20000+tokens+2048)*(retries+1); }
-    public String fingerprint() { return String.join("|",availability(),provider,model,String.valueOf(tokens),String.valueOf(retries),"advisor-v1"); }
+    public String fingerprint() { return String.join("|",availability(),provider,model,String.valueOf(tokens),String.valueOf(retries),"advisor-v1",scope); }
     public Map<String,Object> safeView() { return Map.of("status",availability(),"provider",provider,"model",model,"liveVerificationPerformed",false,"defaultLanguage",language,"timeoutSeconds",timeout,"maximumOutputTokens",tokens); }
 }

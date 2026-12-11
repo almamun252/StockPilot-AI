@@ -1,4 +1,4 @@
-import { useRef, useState, type FormEvent } from "react";
+import { useRef, useState, useId, type FormEvent } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { api, params, rows, ApiError } from "@/api/client";
 import { useApi } from "@/hooks/data";
@@ -37,11 +37,15 @@ export function Reference({
   value,
   onChange,
   required = false,
+  id,
+  label: accessibleLabel = "Choose record",
 }: {
   path: string;
   value: string;
   onChange: (v: string) => void;
   required?: boolean;
+  id?: string;
+  label?: string;
 }) {
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(0);
@@ -76,6 +80,8 @@ export function Reference({
         }}
       />
       <select
+        id={id}
+        aria-label={accessibleLabel}
         required={required}
         value={value}
         onChange={(e) => onChange(e.target.value)}
@@ -140,6 +146,7 @@ export function Fields({
   setValue: (v: Record<string, unknown>) => void;
 }) {
   const { t } = useLocale();
+  const formId = useId();
   return (
     <div className="form-grid">
       {fields.map((f) => (
@@ -150,6 +157,8 @@ export function Fields({
           </span>
           {f.lookup ? (
             <Reference
+              id={`${formId}-${f.name}`}
+              label={t(f.label || label(f.name))}
               path={f.lookup}
               value={String(value[f.name] ?? "")}
               required={f.required !== false}
@@ -157,6 +166,7 @@ export function Fields({
             />
           ) : f.type === "boolean" ? (
             <select
+              id={`${formId}-${f.name}`}
               value={String(value[f.name] ?? "")}
               required={f.required !== false}
               onChange={(e) => setValue({ ...value, [f.name]: e.target.value })}
@@ -167,6 +177,7 @@ export function Fields({
             </select>
           ) : f.type === "select" || f.type === "multi" ? (
             <select
+              id={`${formId}-${f.name}`}
               multiple={f.type === "multi"}
               required={f.required !== false}
               value={
@@ -195,6 +206,7 @@ export function Fields({
             </select>
           ) : f.type === "textarea" ? (
             <textarea
+              id={`${formId}-${f.name}`}
               required={f.required !== false}
               value={String(value[f.name] ?? "")}
               maxLength={1000}
@@ -202,6 +214,7 @@ export function Fields({
             />
           ) : (
             <input
+              id={`${formId}-${f.name}`}
               type={
                 f.type === "instant"
                   ? "datetime-local"
@@ -211,6 +224,7 @@ export function Fields({
                       ? "number"
                       : f.type || "text"
               }
+              step={f.type === "instant" ? 1 : undefined}
               inputMode={f.type === "decimal" ? "decimal" : undefined}
               pattern={
                 f.type === "decimal"
@@ -315,8 +329,11 @@ export function ActionForm({
       });
       setResult(response || { status: "COMPLETED" });
       setConfirm(false);
-      await client.invalidateQueries({ queryKey: ["api"] });
-      onDone?.(response);
+      // Keep the receipt mounted until dismissed, even when the action changes record status.
+      await client.invalidateQueries({
+        queryKey: ["api"],
+        refetchType: "none",
+      });
       key.current = "";
       fingerprint.current = "";
     } catch (e) {
@@ -349,7 +366,13 @@ export function ActionForm({
       <Modal
         open={open}
         onOpenChange={(v) => {
-          if (!pending) setOpen(v);
+          if (!pending) {
+            setOpen(v);
+            if (!v && result) {
+              void client.invalidateQueries({ queryKey: ["api"] });
+              onDone?.(result);
+            }
+          }
         }}
         title={t(title)}
         description={confirmation}
@@ -360,7 +383,15 @@ export function ActionForm({
               Request completed.
             </div>
             <Details data={result} />
-            <Button onClick={() => setOpen(false)}>Done</Button>
+            <Button
+              onClick={() => {
+                setOpen(false);
+                void client.invalidateQueries({ queryKey: ["api"] });
+                onDone?.(result);
+              }}
+            >
+              Done
+            </Button>
           </>
         ) : (
           <form

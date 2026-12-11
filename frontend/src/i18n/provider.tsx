@@ -175,6 +175,24 @@ Object.assign(bn, {
   EMPTY: "খালি",
   DEPOSITED: "জমা সম্পন্ন",
 });
+Object.assign(bn, {
+  "AI Configuration": "এআই কনফিগারেশন",
+  "Saved key": "সংরক্ষিত চাবি",
+  "Last successful test": "সর্বশেষ সফল পরীক্ষা",
+  "Replace API Key": "এপিআই চাবি বদলান",
+  "Gemini API key": "জেমিনি এপিআই চাবি",
+  "Save Configuration": "কনফিগারেশন সংরক্ষণ",
+  "Test Connection": "সংযোগ পরীক্ষা",
+  "Remove API Key": "এপিআই চাবি সরান",
+  "Confirm removal": "অপসারণ নিশ্চিত করুন",
+  Configured: "কনফিগার করা হয়েছে",
+  "Not configured": "কনফিগার করা হয়নি",
+  "Configuration saved": "কনফিগারেশন সংরক্ষিত",
+  "Configuration removed": "কনফিগারেশন সরানো হয়েছে",
+});
+const bnCase = Object.fromEntries(
+  Object.entries(bn).map(([k, v]) => [k.toLowerCase(), v]),
+);
 const english: Record<string, string> = {
   COLD: "Frozen storage",
   GENERAL: "General storage",
@@ -207,7 +225,11 @@ export function LocaleProvider({ children }: { children: ReactNode }) {
         setLanguage,
         t: (s) =>
           language === "bn"
-            ? bn[s] || bn[label(s)] || label(s)
+            ? bn[s] ||
+              bn[label(s)] ||
+              bnCase[s.toLowerCase()] ||
+              bnCase[label(s).toLowerCase()] ||
+              label(s)
             : english[s] || (s.includes("_") ? label(s) : s),
       }}
     >

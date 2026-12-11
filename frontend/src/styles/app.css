@@ -1785,3 +1785,18 @@ progress::-moz-progress-bar {
     margin: 15mm;
   }
 }
+
+.secret-input {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.secret-input input {
+  flex: 1;
+  min-width: 0;
+}
+.secret-input .icon-button {
+  border: 1px solid var(--border);
+  height: 41px;
+  width: 41px;
+}

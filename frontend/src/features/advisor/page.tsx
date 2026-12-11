@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Link } from "react-router-dom";
 import { useApi } from "@/hooks/data";
 import { params } from "@/api/client";
 import {
@@ -70,6 +71,7 @@ export function AdvisorPage() {
   const [priceType, setType] = useState("WHOLESALE");
   const [selected, setSelected] = useState<string[]>([]);
   const [focused, setFocused] = useState<string>("");
+  const personal = useApi<Entity>("/me/ai-settings");
   const availability = useApi<Entity>("/ai/availability");
   const b = useApi<Entity>(batch ? `/batches/${batch}` : "", !!batch);
   const forecasts = useApi<Entity[]>(
@@ -122,6 +124,14 @@ export function AdvisorPage() {
         <Badge value={availability.data?.status || "UNKNOWN"} />
       </div>
       <ErrorPanel error={availability.error} />
+      {personal.data?.configured === false && (
+        <p className="notice">
+          <Link className="text-link" to="/settings/ai">
+            Configure your personal Gemini key →
+          </Link>{" "}
+          Local recommendations remain available without a key.
+        </p>
+      )}
       <Card title="Build analysis context">
         <div className="form-grid">
           <label>

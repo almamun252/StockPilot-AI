@@ -24,6 +24,8 @@ public class ApiExceptionHandler {
     public ResponseEntity<ApiError> uploadSize(HttpServletRequest request) { return result(413,"UPLOAD_TOO_LARGE","CSV upload exceeds1MiB",Map.of(),request); }
     @ExceptionHandler({org.springframework.web.multipart.MultipartException.class,org.springframework.web.multipart.support.MissingServletRequestPartException.class,java.time.DateTimeException.class})
     public ResponseEntity<ApiError> malformedUpload(HttpServletRequest request) { return result(400,"INVALID_REQUEST","Invalid multipart file or date",Map.of(),request); }
+    @ExceptionHandler(bd.edu.diu.stockpilot.infrastructure.ai.CredentialStorageException.class)
+    public ResponseEntity<ApiError> credentialStorage(HttpServletRequest request) { return result(503,"CREDENTIAL_STORAGE_UNAVAILABLE","Restore the original master key or contact the administrator",Map.of(),request); }
     @ExceptionHandler(AccountException.class)
     public ResponseEntity<ApiError> account(AccountException error,HttpServletRequest request) {
         int status=switch(error.getKind()) {

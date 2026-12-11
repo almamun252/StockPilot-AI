@@ -67,6 +67,7 @@ export function Shell() {
     notices && !admin,
   );
   const nav = [
+    ["/settings/ai", "AI Configuration", Sparkles, finance(role) || admin],
     ["/", "Overview", LayoutDashboard, true],
     ["/inventory", "Inventory", Boxes, !admin],
     ["/requests", "Requests", ClipboardList, !admin],
