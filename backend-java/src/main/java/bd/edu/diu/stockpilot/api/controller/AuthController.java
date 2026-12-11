@@ -2,6 +2,7 @@ package bd.edu.diu.stockpilot.api.controller;
 
 import bd.edu.diu.stockpilot.api.dto.*;
 import bd.edu.diu.stockpilot.application.account.AccountService;
+import bd.edu.diu.stockpilot.application.account.PasswordPolicy;
 import bd.edu.diu.stockpilot.domain.user.User;
 import bd.edu.diu.stockpilot.security.*;
 import jakarta.servlet.http.*;
@@ -22,6 +23,7 @@ import java.util.Map;
 @ConditionalOnWebApplication(type=ConditionalOnWebApplication.Type.SERVLET)
 public class AuthController {
     private final AccountService accounts;
+    private final PasswordPolicy passwordPolicy;
     private final SessionAuthenticationService authentication;
     private final SessionEnder sessions;
     private final AuthThrottle throttle;
@@ -29,13 +31,16 @@ public class AuthController {
     private final int registrationLimit;
     private final int csrfLimit;
     public AuthController(AccountService accounts,SessionAuthenticationService authentication,SessionEnder sessions,
-                          AuthThrottle throttle,Environment environment) {
+                          AuthThrottle throttle,Environment environment,PasswordPolicy passwordPolicy) {
+        this.passwordPolicy=passwordPolicy;
         this.accounts=accounts; this.authentication=authentication; this.sessions=sessions; this.throttle=throttle;
         loginLimit=environment.getProperty("stockpilot.security.login-limit",Integer.class,20);
         registrationLimit=environment.getProperty("stockpilot.security.registration-limit",Integer.class,5);
         csrfLimit=environment.getProperty("stockpilot.security.csrf-limit",Integer.class,120);
         if (loginLimit<1 || registrationLimit<1 || csrfLimit<1) { throw new IllegalStateException("Authentication limits must be positive"); }
     }
+    @GetMapping("/password-policy")
+    public Map<String,Integer> passwordPolicy() { return passwordPolicy.publicView(); }
     @GetMapping("/csrf")
     public Map<String,String> csrf(CsrfToken token,HttpServletRequest request) {
         throttle.consume("csrf:"+request.getRemoteAddr(),csrfLimit,Duration.ofMinutes(1));

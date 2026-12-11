@@ -35,11 +35,11 @@ try {
     if(-not (Test-Path -LiteralPath (Join-Path $frontendRoot 'node_modules/vite/bin/vite.js'))){Push-Location -LiteralPath $frontendRoot;try{& $npm ci --cache .npm-cache;if($LASTEXITCODE -ne 0){throw 'Frontend dependency installation failed'}}finally{Pop-Location}}
     $env:STOCKPILOT_ALLOWED_ORIGINS="http://127.0.0.1:$FrontendPort"
     $env:STOCKPILOT_DEV_PROXY_TARGET="http://127.0.0.1:$BackendPort"
-    $wasNew= -not (Test-Path -LiteralPath $developmentDatabase)
     $backendArgs=@(Get-BackendArguments)+@('--stockpilot.database.migrations-enabled=true',"--server.port=$BackendPort")
     & $java @backendArgs '--stockpilot.command=initialize-db'
     if($LASTEXITCODE -ne 0){throw 'Safe database initialization/migration failed. Existing records were not reset.'}
-    if($wasNew){Write-Host 'Create the initial administrator securely. No default password is generated.';& $java @backendArgs '--stockpilot.command=bootstrap-admin' '--stockpilot.bootstrap.enabled=true';if($LASTEXITCODE -ne 0){throw 'Secure administrator setup is required before continuing.'}}
+    & $java @backendArgs '--stockpilot.command=ensure-admin' '--stockpilot.bootstrap.enabled=true'
+    if($LASTEXITCODE -ne 0){throw 'Administrator setup did not complete; existing records were preserved. Restart to resume setup.'}
     $logs=Join-Path $projectRoot 'logs';New-Item -ItemType Directory -Path $logs -Force | Out-Null
     $quotedArgs=($backendArgs | ForEach-Object {'"'+$_+'"'}) -join ' '
     $backendProcess=Start-Process -FilePath $java -ArgumentList $quotedArgs -WindowStyle Hidden -PassThru -RedirectStandardOutput (Join-Path $logs 'backend.out.log') -RedirectStandardError (Join-Path $logs 'backend.err.log')

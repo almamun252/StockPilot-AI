@@ -6,7 +6,7 @@ import bd.edu.diu.stockpilot.domain.enums.*;
 public final class CreateUserRequest {
     @NotBlank @Email @Size(max=254)
     private String email;
-    @NotBlank @Size(min=12,max=128)
+    @NotBlank @Size(max=128)
     private String password;
     @NotBlank @Size(max=120)
     private String displayName;

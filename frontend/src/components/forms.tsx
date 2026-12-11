@@ -2,6 +2,7 @@ import { useRef, useState, useId, type FormEvent } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { api, params, rows, ApiError } from "@/api/client";
 import { useApi } from "@/hooks/data";
+import { usePasswordPolicy } from "@/features/auth/password-policy";
 import { useLocale } from "@/i18n/provider";
 import { label, instant } from "@/utils/format";
 import type { Entity, Page } from "@/types/api";
@@ -146,6 +147,9 @@ export function Fields({
   setValue: (v: Record<string, unknown>) => void;
 }) {
   const { t } = useLocale();
+  const passwordPolicy = usePasswordPolicy(
+    fields.some((f) => f.type === "password"),
+  );
   const formId = useId();
   return (
     <div className="form-grid">
@@ -233,10 +237,24 @@ export function Fields({
                     : "[0-9]+([.][0-9]+)?"
                   : undefined
               }
+              minLength={
+                f.type === "password"
+                  ? f.name === "currentPassword"
+                    ? 1
+                    : (passwordPolicy.data?.minimumLength ?? 12)
+                  : undefined
+              }
+              maxLength={f.type === "password" ? 128 : undefined}
               min={f.min}
               max={f.max}
               required={f.required !== false}
-              autoComplete={f.type === "password" ? "new-password" : "off"}
+              autoComplete={
+                f.type === "password"
+                  ? f.name === "currentPassword"
+                    ? "current-password"
+                    : "new-password"
+                  : "off"
+              }
               value={String(value[f.name] ?? "")}
               onChange={(e) => setValue({ ...value, [f.name]: e.target.value })}
             />
@@ -244,6 +262,12 @@ export function Fields({
           {f.type === "instant" && (
             <small>
               Time zone: your device; converted to UTC whole seconds.
+            </small>
+          )}
+          {f.type === "password" && f.name !== "currentPassword" && (
+            <small>
+              {passwordPolicy.data?.minimumLength ?? 12}–128 characters;
+              validated by the Java backend.
             </small>
           )}
           {f.hint && <small>{f.hint}</small>}

@@ -4,7 +4,7 @@ Build-Backend
 $administratorEmail = Read-Host 'Local administrator email'
 $administratorName = Read-Host 'Display name'
 if ($administratorEmail.Contains("`n") -or $administratorName.Contains("`n")) { throw 'Use single-line values' }
-$securePassword = Read-Host 'Password (12-128 characters)' -AsSecureString
+$securePassword = Read-Host 'Password (6-128 characters in local development)' -AsSecureString
 $passwordPointer = [IntPtr]::Zero
 $process = $null
 try {

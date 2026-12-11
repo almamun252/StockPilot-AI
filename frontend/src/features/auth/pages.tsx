@@ -9,12 +9,14 @@ import {
 } from "lucide-react";
 import { api } from "@/api/client";
 import { useSession } from "./session";
+import { usePasswordPolicy } from "./password-policy";
 import { useLocale } from "@/i18n/provider";
 import { Button } from "@/components/ui/button";
 import { ErrorPanel, PageHeading, Card } from "@/components/common";
 import { ActionForm, field } from "@/components/forms";
 export function AuthPage({ register = false }: { register?: boolean }) {
   const { user, login } = useSession();
+  const policy = usePasswordPolicy(register);
   const { t, language, setLanguage } = useLocale();
   const navigate = useNavigate();
   const [role, setRole] = useState("FARMER");
@@ -138,7 +140,7 @@ export function AuthPage({ register = false }: { register?: boolean }) {
                 name="password"
                 type="password"
                 required
-                minLength={12}
+                minLength={register ? (policy.data?.minimumLength ?? 12) : 1}
                 maxLength={128}
                 autoComplete={register ? "new-password" : "current-password"}
               />
@@ -165,8 +167,10 @@ export function AuthPage({ register = false }: { register?: boolean }) {
                 </label>
               </>
             )}
-            <ErrorPanel error={error} />
-            <Button disabled={busy} type="submit">
+            <ErrorPanel
+              error={error || (register ? policy.error : undefined)}
+            />
+            <Button disabled={busy || (register && !policy.data)} type="submit">
               {busy
                 ? "Please wait…"
                 : t(register ? "Create account" : "Sign in")}
@@ -251,7 +255,6 @@ export function ProfilePage() {
               field("currentPassword", { type: "password" }),
               field("newPassword", {
                 type: "password",
-                hint: "12–128 characters; follow backend password requirements.",
               }),
             ]}
             onDone={() => {

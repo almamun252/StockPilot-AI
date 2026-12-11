@@ -20,9 +20,15 @@ public final class AccountService {
     private final TransactionTemplate transactions;
     private final Clock clock;
     private final boolean bootstrapEnabled;
+    private final PasswordPolicy passwordPolicy;
 
     public AccountService(UserRepository repository, UserFactory factory, PasswordEncoder passwords,
                           TransactionTemplate transactions, Clock clock, boolean bootstrapEnabled) {
+        this(repository,factory,passwords,transactions,clock,bootstrapEnabled,new PasswordPolicy(false));
+    }
+    public AccountService(UserRepository repository, UserFactory factory, PasswordEncoder passwords,
+                          TransactionTemplate transactions, Clock clock, boolean bootstrapEnabled, PasswordPolicy passwordPolicy) {
+        this.passwordPolicy=passwordPolicy;
         this.repository=repository; this.factory=factory; this.passwords=passwords;
         this.transactions=transactions; this.clock=clock; this.bootstrapEnabled=bootstrapEnabled;
     }
@@ -32,7 +38,7 @@ public final class AccountService {
         }
         User user=factory.create(UUID.randomUUID().toString(),normalizeEmail(email),name,role,AccountStatus.PENDING,
                 required(phone,"Phone"),required(address,"Address"));
-        validatePassword(password);
+        passwordPolicy.validate(password);
         String encoded=passwords.encode(password);
         return create(user,encoded,user.getId(),"ACCOUNT_CREATED");
     }
@@ -42,7 +48,7 @@ public final class AccountService {
             throw new AccountException(AccountException.Kind.FORBIDDEN,"Administrative creation permits staff or manager accounts only");
         }
         User user=factory.create(UUID.randomUUID().toString(),normalizeEmail(email),name,role,AccountStatus.ACTIVE,null,null);
-        validatePassword(password);
+        passwordPolicy.validate(password);
         String encoded=passwords.encode(password);
         try {
             return transactions.execute(status -> {
@@ -57,7 +63,7 @@ public final class AccountService {
     }
     public User bootstrapAdministrator(String email, String password, String name) {
         if (!bootstrapEnabled) { throw new AccountException(AccountException.Kind.FORBIDDEN,"Administrator bootstrap is explicitly disabled"); }
-        validatePassword(password);
+        passwordPolicy.validate(password);
         User user=factory.create(UUID.randomUUID().toString(),normalizeEmail(email),name,Role.SYSTEM_ADMIN,AccountStatus.ACTIVE,null,null);
         String hash=passwords.encode(password);
         return transactions.execute(status -> {
@@ -139,7 +145,7 @@ public final class AccountService {
         });
     }
     public void changePassword(String actorId,String currentPassword,String newPassword) {
-        validatePassword(newPassword);
+        passwordPolicy.validate(newPassword);
         StoredAccount snapshot=requireActive(actorId);
         if (currentPassword==null || !passwords.matches(currentPassword,snapshot.getPasswordHash())) {
             throw new AccountException(AccountException.Kind.UNAUTHENTICATED,"Authentication failed");
@@ -189,10 +195,9 @@ public final class AccountService {
     }
     public static String normalizeEmail(String value) { return required(value,"Email").toLowerCase(Locale.ROOT); }
     public static void validatePassword(String value) {
-        if (value==null || value.isBlank() || value.length()<12 || value.length()>128) {
-            throw new AccountException(AccountException.Kind.INVALID,"Password must contain 12 to 128 characters");
-        }
+        new PasswordPolicy(false).validate(value);
     }
+
     private static String required(String value,String field) {
         if (value==null) { throw new AccountException(AccountException.Kind.INVALID,field+" is required"); }
         return Checks.text(value,field);

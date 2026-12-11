@@ -91,7 +91,7 @@ public class WebSecurityConfiguration {
             .formLogin(config -> config.disable()).httpBasic(config -> config.disable())
             .requestCache(config -> config.disable())
             .authorizeHttpRequests(config -> config
-                .requestMatchers(HttpMethod.GET,"/api/v1/health","/api/v1/auth/csrf").permitAll()
+                .requestMatchers(HttpMethod.GET,"/api/v1/health","/api/v1/auth/csrf","/api/v1/auth/password-policy").permitAll()
                 .requestMatchers(HttpMethod.POST,"/api/v1/auth/register","/api/v1/auth/login").permitAll()
                 .requestMatchers("/api/v1/users","/api/v1/users/**").hasRole("SYSTEM_ADMIN")
                 .requestMatchers("/api/v1/me","/api/v1/auth/me","/api/v1/auth/password").authenticated()

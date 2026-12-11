@@ -199,3 +199,19 @@ The result is `frontend/dist/` (ignored). It is not automatically embedded in Sp
 Lists preserve server pagination; column sorting affects the displayed page. Monetary/quantity mutations use decimal strings. Recharts converts values only for plotting; no forecast, authorization, billing, inventory or profit rule is reimplemented in JavaScript. Missing values remain unavailable, and quality charts explicitly identify their sampled scope. Confirmed mutations invalidate queries; unknown submission outcomes preserve the same in-memory idempotency key for retry while that form remains mounted. After navigation/reload, inspect the record before resubmitting an unknown outcome.
 
 Backend limits remain visible: no existing-role reassignment, mark-unread notification mutation, disposal/refunds/voids, or live market feed. Warehouse catalogue visibility is not assignment membership; operational requests/inventory and actual mutations retain server scope checks. The backend has no assignment-membership listing endpoint, so catalogue counts are labeled visible facilities and are not advertised as assigned totals. Manual UUID entry remains available for references that the role cannot enumerate (for example invoice owner IDs). No unsupported actions or artificial production notifications/statistics are introduced. Phase12 checks forecasts and the mock-provider advisor; live Gemini and actual market accuracy remain unverified. Advice generation is explicit and never triggered by opening a page.
+
+
+## Local administrator setup and password recovery
+
+Local loopback `dev`/`demo` profiles accept new passwords of6–128 characters; production/default profiles require12–128. Production takes precedence if profiles are mixed. Login checks existing password hashes without enforcing the new-password minimum. React obtains the current policy from Java for registration, user creation and password changes.
+
+Startup now checks for an administrator even when the SQLite file already exists. If initial bootstrap failed, run `scripts/Start-StockPilot.ps1` again and complete setup with your chosen email (for this project, `admin@stockpilot.demo`). Invalid input can be corrected in the same setup process. No default password is supplied.
+
+To reset an **existing** administrator, stop StockPilot AI with Ctrl+C, then run from the project root in an already approved PowerShell5.1+ environment:
+
+```powershell
+.\scripts\Reset-AdminPassword.ps1
+.\scripts\Start-StockPilot.ps1
+```
+
+The recovery script asks for the email and a hidden, confirmed new password. It uses the existing Argon2id encoder, updates only that administrator's password/session revision and appends an audit event. Old sessions are revoked; status and other records stay unchanged. Missing or non-administrator accounts are refused. Authorized local access to the computer and development database is required; there is no public recovery endpoint. An explicit absolute `-DatabasePath` can select an existing local database. Passwords travel only through stdin, never arguments, environment variables or logs. Recovery does not create, reset or migrate the database and never changes Windows policies.
