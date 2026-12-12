@@ -1,3 +1,4 @@
+import { MobileTools } from "@/features/mobile/MobileTools";
 import { useOwnedWorkspace } from "@/features/owned/shared";
 import { DemoIndicator } from "@/features/demo/demo";
 import { useState, useEffect } from "react";
@@ -72,36 +73,12 @@ export function Shell() {
           ["/", "System Overview", LayoutDashboard, true],
           ["/users", "People & Approvals", Users, true],
           ["/warehouses", "Warehouse Setup", Warehouse, true],
-          ["/units", "Storage Units", Layers, true],
           ["/products", "Product Catalog", Package, true],
           ["/market", "Market Management", ChartNoAxesCombined, true],
           ["/billing", "Financial Reports", Receipt, true],
         ]
       : own
-        ? [
-            [
-              "/",
-              role === "TRADER" ? "Business Overview" : "Home",
-              LayoutDashboard,
-              true,
-            ],
-            ["/add-products", "Add Products", ClipboardList, true],
-            [
-              "/my-products",
-              role === "TRADER" ? "Manage Stock" : "My Products",
-              Boxes,
-              true,
-            ],
-            ["/prices", "Market Prices", ChartNoAxesCombined, true],
-            ["/sell", "Sell Products", ShoppingBasket, true],
-            [
-              "/bills",
-              role === "TRADER" ? "Bills & Payments" : "Bills & Profit",
-              Receipt,
-              true,
-            ],
-            ["/advice", "Smart Advice", Sparkles, true],
-          ]
+        ? [["/", "Home", LayoutDashboard, true], ["/my-products", "My Products", Boxes, true], ["/prices", "Market Prices", ChartNoAxesCombined, true], ["/bills", "My Accounts", Receipt, true]]
         : role === "WAREHOUSE_MANAGER"
           ? [
               ["/", "Today’s Tasks", LayoutDashboard, true],
@@ -165,8 +142,9 @@ export function Shell() {
     ["/my-requests", "My Requests", ClipboardList, own],
     ["/releases", "Released Products & Sales", ShoppingBasket, own],
     ["/movements", "Product History", ArrowLeftRight, own],
-    ["/reports", "Detailed Reports", Activity, true],
+    ["/reports", "Detailed Reports", Activity, admin || op],
     ["/categories", "Product Categories", Layers, admin],
+    ["/units", "Storage Units", Layers, admin],
     ["/forecasting", "Advanced Analysis", ChartNoAxesCombined, admin || op],
     ["/notifications", "Notifications", Bell, !admin],
     ["/settings/ai", "AI Settings", Sparkles, finance(role) || admin],
@@ -228,7 +206,7 @@ export function Shell() {
                 <Icon size={18} />
                 <span className="nav-label">{t(title)}</span>
                 {title === "Smart Advice" && (
-                  <small className="nav-label nav-tag">ADVISORY</small>
+                  <small className="nav-label nav-tag">{t("Advice")}</small>
                 )}
               </NavLink>
             ))}
@@ -360,6 +338,7 @@ export function Shell() {
           <ErrorPanel error={error} />
           <Outlet />
         </main>
+        <MobileTools onMenu={() => setMobile(true)} />
         <footer className="app-footer">
           StockPilot AI <span>{t("Storage, markets and your next step.")}</span>
           <span>Business dates: Asia/Dhaka</span>

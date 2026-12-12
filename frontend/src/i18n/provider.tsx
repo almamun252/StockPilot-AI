@@ -1,3 +1,4 @@
+import {v4bn,v4en} from "./v4";
 import { v3bn, v3en } from "./v3";
 import { v2bn, friendly } from "./v2";
 import { createContext, useContext, useState, type ReactNode } from "react";
@@ -237,7 +238,7 @@ export function LocaleProvider({ children }: { children: ReactNode }) {
         setLanguage,
         t: (s) =>
           language === "bn"
-            ? v3bn[s] ||
+            ? v4bn[s] || v4bn[label(s)] || v3bn[s] ||
               v3Case[s.toLowerCase()] ||
               v3bn[label(s)] ||
               v2bn[s] ||
@@ -250,7 +251,7 @@ export function LocaleProvider({ children }: { children: ReactNode }) {
               bnCase[label(s).toLowerCase()] ||
               friendly[s] ||
               label(s)
-            : v3en[s] ||
+            : v4en[s] || v3en[s] ||
               friendly[s] ||
               friendlyCase[s.toLowerCase()] ||
               english[s] ||

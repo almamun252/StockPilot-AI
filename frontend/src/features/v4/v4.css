@@ -1,0 +1,206 @@
+.v4-product-title {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.v4-product-title h2 {
+  margin: 0 0 8px;
+}
+.v4-product {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.v4-product .actions {
+  margin-top: auto;
+  flex-wrap: wrap;
+}
+.v4-price-ref {
+  display: grid;
+  gap: 5px;
+  padding: 12px;
+  border-radius: 12px;
+  background: var(--surface-muted, #f1f7f3);
+}
+.v4-price-ref small {
+  overflow-wrap: anywhere;
+}
+.v4-market-list,
+.v4-ledger,
+.v4-registration,
+.v4-questions {
+  display: grid;
+  gap: 14px;
+}
+.v4-market-row {
+  width: 100%;
+  text-align: start;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 15px;
+  cursor: pointer;
+  color: inherit;
+}
+.v4-market-row > span {
+  display: grid;
+  gap: 6px;
+}
+.v4-market-row > span:last-child {
+  text-align: end;
+}
+.v4-market-controls {
+  display: flex;
+  gap: 15px;
+  align-items: end;
+  flex-wrap: wrap;
+  margin: 14px 0;
+}
+.v4-market-controls > * {
+  flex: 1;
+  min-width: 160px;
+}
+.v4-product-choices {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(115px, 1fr));
+  gap: 10px;
+}
+.v4-product-choices button {
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  color: inherit;
+  min-height: 85px;
+}
+.v4-required-choice {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}
+.v4-check {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 16px 0;
+}
+.v4-check input {
+  width: 22px;
+  min-height: 22px;
+}
+.v4-timeline {
+  display: grid;
+  gap: 12px;
+  padding-left: 24px;
+}
+.v4-timeline li {
+  padding: 5px;
+}
+.v4-timeline .done {
+  color: #15803d;
+  font-weight: 600;
+}
+.v4-ledger summary {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  cursor: pointer;
+  min-height: 44px;
+}
+.v4-startup {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  gap: 20px;
+  background: #f7fbf8;
+  color: #25372c;
+  padding: 25px;
+  text-align: center;
+}
+.v4-spinner {
+  width: 36px;
+  height: 36px;
+  border: 4px solid #d3e8da;
+  border-top-color: #15803d;
+  border-radius: 50%;
+  animation: v4-spin 1s linear infinite;
+}
+@keyframes v4-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.dark .v4-price-ref {
+  background: #25342c;
+}
+.dark .v4-startup {
+  background: #1b211e;
+  color: #eef7f1;
+}
+.v4-questions button {
+  justify-content: start;
+  text-align: start;
+  white-space: normal;
+  min-height: 48px;
+}
+.v4-registration input,
+.v4-registration select {
+  min-height: 46px;
+}
+@media (max-width: 640px) {
+  .v4-market-row {
+    align-items: start;
+  }
+  .v4-market-row strong {
+    font-size: 1rem;
+  }
+  .v4-ledger summary {
+    flex-direction: column;
+  }
+  .v4-market-controls {
+    display: grid;
+    grid-template-columns: 1fr;
+  }
+  .v4-market-controls > * {
+    min-width: 0;
+  }
+  .actions > * {
+    min-height: 44px;
+  }
+  .page-tabs {
+    flex-wrap: wrap;
+  }
+  .product-grid {
+    grid-template-columns: 1fr;
+  }
+  .goal-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .goal-card {
+    min-width: 0;
+  }
+  .v4-price-ref {
+    font-size: 14px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .v4-spinner {
+    animation: none;
+  }
+}
+
+.dark .native-bottom {
+  background: #202723;
+  border-color: #34473b;
+}
+.dark .native-bottom a,
+.dark .native-bottom button {
+  color: #d4e6d9;
+}
+.dark .native-bottom .active {
+  color: #86efac;
+}

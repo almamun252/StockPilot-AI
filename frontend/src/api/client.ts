@@ -58,6 +58,18 @@ export async function api<T = Entity>(
   } = {},
 ): Promise<T> {
   const method = options.method || "GET";
+  if (import.meta.env.VITE_STOCKPILOT_MOBILE === "true") {
+    if (options.body instanceof FormData) throw new ApiError(501, {code:"MOBILE_UNSUPPORTED",message:"CSV upload is unavailable in the offline Android edition. Enter observations individually."});
+    const bridge = (window as unknown as {Capacitor?: {isNativePlatform(): boolean; nativePromise(plugin: string, method: string, data: unknown): Promise<{status: number; data: T & ApiProblem}>}}).Capacitor;
+    if (!bridge?.isNativePlatform()) throw new ApiError(503, {code:"NATIVE_REQUIRED",message:"Open the installed Android application."});
+    const response = await bridge.nativePromise("StockPilot", "request", {method, path, body: options.body, key: options.key || crypto.randomUUID(), version: options.version});
+    if (response.status >= 400) {
+      if (response.status === 401 && !path.startsWith("/auth/")) window.dispatchEvent(new Event("stockpilot:expired"));
+      throw new ApiError(response.status, response.data);
+    }
+    return response.data;
+  }
+
   const headers: Record<string, string> = { Accept: "application/json" };
   if (method !== "GET") {
     const c = await token();

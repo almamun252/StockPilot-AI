@@ -1,3 +1,4 @@
+import {HomeV4} from "@/features/v4/products";
 import {
   useOwnedWorkspace,
   OwnedProductSummary,
@@ -32,7 +33,8 @@ const DashboardPage = lazy(() =>
     default: m.DashboardPage,
   })),
 );
-export function RoleHome() {
+export function RoleHome() { const {user}=useSession(); return customer(user!.role)?<HomeV4/>:<OperationalHome/>; }
+function OperationalHome() {
   const { user } = useSession();
   const workspace = useOwnedWorkspace();
   const { t } = useLocale();

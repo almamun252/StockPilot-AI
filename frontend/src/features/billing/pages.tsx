@@ -40,9 +40,9 @@ function InvoiceView({ r }: { r: Entity }) {
         />
       </section>
       <div className="actions no-print">
-        <Button variant="secondary" onClick={() => window.print()}>
+        {import.meta.env.VITE_STOCKPILOT_MOBILE !== "true" && <Button variant="secondary" onClick={() => window.print()}>
           Print invoice
-        </Button>
+        </Button>}
         {manager && r.status === "DRAFT" && (
           <>
             <ActionForm

@@ -333,7 +333,7 @@ export function MarketPage() {
               ]}
             />
           </Card>
-          <CsvUpload />
+          {import.meta.env.VITE_STOCKPILOT_MOBILE !== "true" && <CsvUpload />}
         </>
       )}
       <Card title="Market locations">

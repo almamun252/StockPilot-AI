@@ -1,3 +1,4 @@
+import {useLocale} from "@/i18n/provider";
 import {
   ResponsiveContainer,
   LineChart,
@@ -34,17 +35,18 @@ export function Chart({
   kind?: "line" | "area" | "bar" | "donut";
   note?: string;
 }) {
+  const {t}=useLocale();
   const real = data.filter((r) => series.some((k) => plot(r[k]) !== null));
   const points = real.map((r) => ({
     ...r,
     ...Object.fromEntries(series.map((k) => [k, plot(r[k])])),
   }));
   return (
-    <Card title={title} aside={<span className="chart-key">API DATA</span>}>
+    <Card title={title} aside={<span className="chart-key">{t("Recorded data")}</span>}>
       {!real.length ? (
         <Empty
           text="No data available"
-          description="A chart appears only when the backend returns eligible numeric observations."
+          description="No recorded values are available for this chart."
         />
       ) : (
         <div className="chart" role="img" aria-label={title}>

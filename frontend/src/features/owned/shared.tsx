@@ -22,7 +22,7 @@ export function GuideView({ data }: { data: Entity }) {
   const guide = data.guide as Entity | undefined;
   return (
     <section className="care-guide" aria-live="polite">
-      <Badge value={data.status} />
+      <Badge value={data.status === "GENERATED" ? "Gemini suggestions" : data.status === "PENDING" ? "Preparing advice…" : "Advice unavailable"} />
       <p className="muted">
         {t("Unverified AI suggestions. Not a food-safety assessment.")} ·{" "}
         {date(data.generatedAt)}
@@ -36,13 +36,14 @@ export function GuideView({ data }: { data: Entity }) {
               : String(guide.duration)}
           </p>
           <ul>
-            {((guide.items as Entity[]) || []).map((item, index) => (
+            {((guide.items as Entity[]) || []).slice(0,5).map((item, index) => (
               <li key={index}>
                 <strong>{t(String(item.topic))}: </strong>
                 {String(item.text)}
               </li>
             ))}
           </ul>
+          <Advanced title="More guidance">{((guide.items as Entity[]) || []).slice(5).map((item,index)=><p key={index}>{String(item.text)}</p>)}</Advanced>
           <div className="notice">
             {((guide.uncertainty as string[]) || []).map((note, index) => (
               <p key={index}>{t(note)}</p>

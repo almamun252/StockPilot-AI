@@ -1,3 +1,11 @@
+import {ProductsV4,HomeV4,ProductDetailV4} from "@/features/v4/products";
+import {SellV4} from "@/features/v4/selling";
+import {AddV4} from "@/features/v4/registration";
+import {PricesV4} from "@/features/v4/market";
+import {AdviceV4} from "@/features/v4/advice";
+import {AccountsV4} from "@/features/v4/accounts";
+import {NativeStartup} from "@/features/v4/startup";
+import "@/features/v4/v4.css";
 import { AddProductPage, LocationsPage } from "@/features/owned/registration";
 import {
   OwnedProductsPage,
@@ -170,6 +178,7 @@ export function App() {
     privateAccess = customer(role) || operational(role);
   return (
     <Boundary>
+      <NativeStartup/>
       <BrowserRouter>
         <Suspense fallback={<Loading />}>
           <Routes>
@@ -180,9 +189,11 @@ export function App() {
             <Route element={<Protected />}>
               <Route element={<Shell />}>
                 <Route index element={<RoleHome />} />
-                <Route path="add-products" element={<AddProductPage />} />
+                <Route path="product/:context/:id" element={<ProductDetailV4/>}/>
+                <Route path="my-business" element={<HomeV4/>}/>
+                <Route path="add-products" element={<AddV4 />} />
                 <Route path="storage-locations" element={<LocationsPage />} />
-                <Route path="my-stock" element={<OwnedProductsPage />} />
+                <Route path="my-stock" element={<ProductsV4 />} />
                 <Route path="owned/:id" element={<OwnedProductPage />} />
                 <Route
                   path="product-care/:id"
@@ -214,33 +225,33 @@ export function App() {
                 <Route
                   path="my-products"
                   element={
-                    <Access allow={customer(role)}>
-                      <MyProducts />
+                    <Access allow={finance(role)}>
+                      <ProductsV4 />
                     </Access>
                   }
                 />
                 <Route
                   path="sell"
                   element={
-                    <Access allow={customer(role)}>
-                      <SellJourney />
+                    <Access allow={finance(role)}>
+                      <SellV4 />
                     </Access>
                   }
                 />
                 <Route
                   path="bills"
                   element={
-                    <Access allow={customer(role)}>
-                      <MoneyHub />
+                    <Access allow={finance(role)}>
+                      <AccountsV4 />
                     </Access>
                   }
                 />
-                <Route path="prices" element={<MarketPrices />} />
+                <Route path="prices" element={<PricesV4 />} />
                 <Route
                   path="advice"
                   element={
                     <Access allow={finance(role)}>
-                      <SmartAdvice />
+                      <AdviceV4 />
                     </Access>
                   }
                 />

@@ -1,0 +1,18 @@
+{
+  "appId": "com.almamun252.stockpilotai",
+  "appName": "StockPilot AI",
+  "webDir": "www",
+  "android": {
+    "allowMixedContent": false,
+    "captureInput": true
+  },
+  "server": {
+    "androidScheme": "https",
+    "allowNavigation": []
+  },
+  "plugins": {
+    "SystemBars": {
+      "insetsHandling": "disable"
+    }
+  }
+}

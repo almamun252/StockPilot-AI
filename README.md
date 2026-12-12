@@ -263,3 +263,10 @@ Start the retained development database with `.\scripts\Start-StockPilot.ps1`, o
 Fresh demo initialization/protected reset adds farmer home storage, trader storage, manager-owned commercial stock, sales, condition history, a paid warehouse expense and a second simulated rice market. The five existing demo accounts/password convention are unchanged; `manager@stockpilot.demo` also has explicit ownership in a fresh V3 fixture. No real API credentials are seeded. Existing populated demo records are preserved; use the existing protected reset only if you deliberately want new synthetic fixtures. Alternatively, assign ownership explicitly and add records normally.
 
 Focused checks: `frontend` → `npm run test:v3` (isolated fixture and clearly labeled loopback provider stub); backend → `OwnedStorageV3Test`. No live Gemini call is needed for automated verification. Agricultural accuracy, real market freshness and complete expense capture are not guaranteed by software tests.
+
+
+### Standalone Android demonstration
+
+Android project: [`mobile-android/`](mobile-android/README.md). Build with `.\scripts\Build-AndroidAPK.ps1` (PowerShell 5.1+); APK: `mobile-android/artifacts/StockPilot-AI-v0.13.2-demo.apk`. Android 13+; native Java/SQLite workflows run without the desktop backend. Use Quick Demo Access; personal Gemini is optional. See the mobile README for installation, local reset and device acceptance limitations.
+
+UI/UX V4 shares product cards, guided sale review, market price lists, product-specific advice and My Accounts between web and Android. Java calculates financial previews; existing transaction services remain authoritative. Android version code 1302 retains the application ID, signing key and database schema; the earlier APK is retained.

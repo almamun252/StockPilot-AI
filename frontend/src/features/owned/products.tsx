@@ -183,7 +183,7 @@ function Projection({
     </Card>
   );
 }
-function MarketComparison({ stock }: { stock: Entity }) {
+export function MarketComparison({ stock }: { stock: Entity }) {
   const { t, language } = useLocale();
   const validation = useLocalizedValidation();
   const [quantity, setQuantity] = useState(String(stock.quantityKg));

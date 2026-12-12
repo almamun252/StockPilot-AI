@@ -119,3 +119,22 @@ master.key.lock
 
 # Isolated generated university demo databases, leases and recovery copies
 database/demo/
+
+# Standalone Android build outputs and private machine configuration
+mobile-android/node_modules/
+mobile-android/www/
+mobile-android/artifacts/
+mobile-android/.gradle*/
+mobile-android/android/.gradle/
+mobile-android/android/**/build/
+mobile-android/android/local.properties
+mobile-android/android/captures/
+*.jks
+*.keystore
+mobile-android/.seed-source/
+
+mobile-android/.*.log
+mobile-android/android/app/src/main/assets/public/
+mobile-android/android/app/src/main/assets/capacitor*.json
+mobile-android/.tools/
+mobile-android/.test-repository/

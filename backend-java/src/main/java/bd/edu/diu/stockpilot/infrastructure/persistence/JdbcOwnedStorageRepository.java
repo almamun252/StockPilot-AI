@@ -76,6 +76,10 @@ public final class JdbcOwnedStorageRepository implements OwnedStorageRepository 
         }
         ;
     }
+    @Override public List<Map<String,Object>> ledgerHistory(String stock,String kind) {
+        // The kind-to-table allowlist is shared with the existing history adapter.
+        return jdbc.queryForList("SELECT * FROM "+table(kind)+" WHERE stock_id=? ORDER BY created_at DESC,rowid DESC",stock);
+    }
     @Override public List<Map<String,Object>> history(String stock,String kind) {
         if(!Set.of("conditions","expenses","sales","movements").contains(kind)) throw new IllegalArgumentException("Unknown history");
         return jdbc.queryForList("SELECT * FROM "+table(kind)+" WHERE stock_id=? ORDER BY "+(kind.equals("conditions")?"observed_at":"created_at")+" DESC,rowid DESC LIMIT 100",stock);

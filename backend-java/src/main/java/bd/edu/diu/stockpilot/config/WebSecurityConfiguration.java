@@ -108,6 +108,8 @@ public class WebSecurityConfiguration {
                 .requestMatchers("/api/v1/ai/availability","/api/v1/recommendations/**").authenticated()
                  .requestMatchers("/api/v1/workspace/lookup","/api/v1/v3/**").authenticated()
                 .requestMatchers("/api/v1/me/ai-settings","/api/v1/me/ai-settings/**").authenticated()
+                .requestMatchers(HttpMethod.GET,"/api/v1/v4/accounts","/api/v1/v4/market-prices").authenticated()
+                .requestMatchers(HttpMethod.POST,"/api/v1/v4/cost-preview","/api/v1/v4/sale-review").authenticated()
                 .anyRequest().denyAll())
             .exceptionHandling(config -> config
                 .authenticationEntryPoint((request,response,error) -> errors.write(request,response,401,"AUTHENTICATION_REQUIRED","Authentication required"))

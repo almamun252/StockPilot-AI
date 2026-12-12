@@ -33,8 +33,8 @@ export function OwnerWorkspace() {
   return (
     <Card title="Your two business areas">
       <div className="goal-grid">
-        <TextLink to="/my-stock">{t("My Product Business")}</TextLink>
-        <TextLink to="/warehouse-business">{t("Warehouse Business")}</TextLink>
+        <TextLink to="/my-business">{t("My Product Business")}</TextLink>
+        <TextLink to="/warehouse-business">{t("My Warehouse Business")}</TextLink>
         <TextLink to="/add-products">{t("Add Products")}</TextLink>
       </div>
       <p>
@@ -120,6 +120,7 @@ export function WarehouseBusinessPage() {
             </Card>
           )}
           <ErrorPanel error={data.error || workspace.error} />
+          {warehouse && <div className="goal-grid">{[["/requests?status=SUBMITTED&warehouseId="+warehouse,"Review Requests"],["/requests?status=APPROVED&warehouseId="+warehouse,"Receive Products"],["/withdrawals?status=APPROVED&warehouseId="+warehouse,"Release Products"],["/inventory?warehouseId="+warehouse,"View Stored Goods"],["#warehouse-expense","Record Expense"],["/billing?warehouseId="+warehouse,"Warehouse accounts"]].map(([to,label])=><TextLink key={label} to={to}>{t(label)}</TextLink>)}</div>}
           {summary && (
             <>
               <div className="stats-grid">
@@ -153,7 +154,7 @@ export function WarehouseBusinessPage() {
                     "Cash receipts minus recorded paid operating expenses. Expense completeness is not certified; this is not complete business profit.",
                   )}
                 </p>
-                <ActionForm
+                <div id="warehouse-expense"/><ActionForm
                   title="Record warehouse operating expense"
                   path={"/v3/warehouses/" + warehouse + "/expenses"}
                   fields={[

@@ -13,6 +13,7 @@ public interface OwnedStorageRepository {
     void insertStock(Map<String,Object> values);
     void updateStock(String id,long remaining,long cost,boolean complete);
     List<Map<String,Object>> history(String stock,String kind);
+    List<Map<String,Object>> ledgerHistory(String stock,String kind);
     void append(String kind,Map<String,Object> values);
     List<Map<String,Object>> warehouses(String owner);
     boolean owns(String owner,String warehouse);
