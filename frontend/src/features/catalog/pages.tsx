@@ -1,3 +1,6 @@
+import {ProductImage} from "@/features/v7/ProductImage";
+import { useLocale } from "@/i18n/provider";
+import { displayName } from "@/features/v5/names";
 import { useState } from "react";
 import { useSession } from "@/features/auth/session";
 import { ResourcePage, QueryCard } from "@/components/resources";
@@ -13,12 +16,14 @@ import {
 import { Card } from "@/components/common";
 import type { Entity } from "@/types/api";
 const category = [
-  field("name"),
+  field("nameEn", { label: "English name" }),
+  field("nameBn", { required: false, label: "Bangla name" }),
   field("description", { type: "textarea", required: false }),
   field("active", { type: "boolean", initial: true }),
 ];
 const product = [
-  field("name"),
+  field("nameEn", { label: "English name" }),
+  field("nameBn", { required: false, label: "Bangla name" }),
   reference("categoryId", "/product-categories"),
   field("description", { type: "textarea", required: false }),
   select("measurementUnit", ["KG"], { initial: "KG" }),
@@ -157,10 +162,11 @@ export function CatalogPage({
 }) {
   const { user } = useSession();
   const admin = user?.role === "SYSTEM_ADMIN";
+  const { language } = useLocale();
   const config = {
     products: {
       title: "Products",
-      path: "/products",
+      path: "/v5/catalog/products",
       fields: product,
       columns: [
         "name",
@@ -172,7 +178,7 @@ export function CatalogPage({
     },
     categories: {
       title: "Categories",
-      path: "/product-categories",
+      path: "/v5/catalog/product-categories",
       fields: category,
       columns: ["name", "description", "active"],
     },
@@ -212,7 +218,12 @@ export function CatalogPage({
           : "Configured definitions and operational state. Historical rules remain server controlled."
       }
       path={config.path}
-      columns={config.columns.map((key) => ({ key }))}
+      columns={config.columns.map((key) => ({
+        key,
+        ...(key === "name" && (kind === "products" || kind === "categories")
+          ? { render: (row: Entity) => displayName(row, language) }
+          : {}),
+      }))}
       fields={config.fields}
       canCreate={admin}
       canEdit={admin}
@@ -224,7 +235,10 @@ export function CatalogPage({
       ]}
       detail={(r) => (
         <>
-          {admin && <Status path={config.path} r={r} />}{" "}
+          {kind === "products" && <ProductImage productId={r.id} className="v7-advice-image"/>}
+          {admin && (
+            <Status path={config.path.replace("/v5/catalog", "")} r={r} />
+          )}{" "}
           {kind === "warehouses" && <WarehouseDetail r={r} />}{" "}
           {kind === "units" && <UnitDetail r={r} />}
         </>
@@ -233,37 +247,38 @@ export function CatalogPage({
   );
 }
 export function UsersPage() {
+  const marketAdmin = useSession().user?.role === "MARKET_ADMIN";
+  const {t} = useLocale();
+  const roles = marketAdmin
+    ? ["MARKET_REPRESENTATIVE"]
+    : [
+        "SYSTEM_ADMIN",
+        "MARKET_ADMIN",
+        "WAREHOUSE_MANAGER",
+        "WAREHOUSE_STAFF",
+        "MARKET_REPRESENTATIVE",
+      ];
   return (
     <ResourcePage
-      title="Users"
-      description="Approve pending customers and maintain active operational accounts. Existing roles cannot be reassigned through the current API."
+      title={marketAdmin ? "Manage Representatives" : "Users"}
+      description={marketAdmin ? "Create representatives and manage their access. Assign markets from Market assignments." : "Approve pending customers and maintain active operational accounts. Existing roles cannot be reassigned through the current API."}
       path="/users"
       canCreate
       fields={[
         field("email", { type: "email" }),
         field("password", { type: "password" }),
         field("displayName"),
-        select("role", [
-          "SYSTEM_ADMIN",
-          "WAREHOUSE_MANAGER",
-          "WAREHOUSE_STAFF",
-        ]),
+        select("role", roles),
       ]}
       filters={[
         { name: "status", options: ["PENDING", "ACTIVE", "SUSPENDED"] },
         {
           name: "role",
-          options: [
-            "FARMER",
-            "TRADER",
-            "WAREHOUSE_MANAGER",
-            "WAREHOUSE_STAFF",
-            "SYSTEM_ADMIN",
-          ],
+          options: marketAdmin ? roles : [...roles, "FARMER", "TRADER"],
         },
       ]}
       columns={["displayName", "email", "role", "status"].map((key) => ({
-        key,
+        key, ...(key === "role" ? {render:(r:Entity)=>t(String(r.role))} : {}),
       }))}
       detail={(r) => (
         <div className="actions">

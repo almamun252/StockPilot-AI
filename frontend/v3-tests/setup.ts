@@ -28,6 +28,55 @@ export default async function setup() {
   const stub = http.createServer(async (request, response) => {
     let text = "";
     for await (const chunk of request) text += chunk;
+    if (process.env.STOCKPILOT_V12_TEST === "true" && text.includes("You assist only with the authorized selected stock")) {
+      const contents=JSON.parse(text).contents;
+      const input=JSON.parse(contents.at(-1).parts[0].text);
+      const prior=contents.slice(0,-1);
+      const question=input.question as string;
+      const unrelated=question.includes("abstract geometry");
+      const updated=Number(input.facts.quantityKg)===40;
+      let topic=input.topicHint;
+      let answer=updated?"Review the updated stock quantity before making a storage decision.":"Review the selected product storage conditions.";
+      let cards=["STORAGE"];
+      let followUps:string[]=[];
+      if(question.includes("provider rejection")) {
+        response.writeHead(400,{"Content-Type":"application/json"});
+        response.end(JSON.stringify({error:{status:"INVALID_ARGUMENT",message:"Synthetic rejected request"}}));
+        return;
+      }
+      if(question==="আমার ফসলের রং পরিবর্তন হয়েছে") {
+        const minimal=input.facts.completeCosts===false && !("financial" in input.facts) && !("sales" in input.facts);
+        answer=minimal?"রং বদলানোর পেছনে আর্দ্রতা থাকতে পারে।":"Mock received unrelated financial context.";
+        cards=["VALUE","MARKET","STORAGE"];
+      } else if(question==="এখন কী করব?") {
+        const pair=prior.slice(-2);
+        const remembers=pair[0]?.role==="user" && pair[0]?.parts[0]?.text==="আমার ফসলের রং পরিবর্তন হয়েছে"
+          && pair[1]?.role==="model" && pair[1]?.parts[0]?.text.includes("আর্দ্রতা");
+        answer=remembers?"রং বদলানো অংশটি আলাদা রাখুন। ভেজাভাব আছে কি?":"Mock did not receive the previous exchange with correct roles.";
+        followUps=["স্যাঁতসেঁতে লাগছে","নিশ্চিত নই"];
+        topic="CARE";
+        cards=[];
+      } else if(question==="স্যাঁতসেঁতে লাগছে") {
+        const pair=prior.slice(-2);
+        answer=pair[0]?.parts[0]?.text==="এখন কী করব?" && pair[1]?.role==="model"
+          ?"ভেজাভাবের কারণ দেখতে বস্তা ও আশপাশ পরীক্ষা করুন।":"Mock received no follow-up context.";
+        cards=[];
+      } else if(question.includes("mustard bags")) {
+        answer="Keep the bags apart if either lot shows signs of dampness.";
+        cards=[];
+      } else if(topic==="MARKET") {
+        answer=input.facts.market?.priceBdtPerKg?"Compare the dated recorded prices before choosing a market.":"No market observation in fixture.";
+        cards=["MARKET","VALUE"];
+      } else if(topic==="INVENTORY") {
+        answer="Here is your current recorded quantity.";
+        cards=[];
+      }
+      const reply={scope:unrelated?"UNRELATED":"PRODUCT",topic,answer:unrelated?"":answer,
+        cards:unrelated?[]:cards,followUps};
+      response.setHeader("Content-Type","application/json");
+      response.end(JSON.stringify({candidates:[{finishReason:"STOP",content:{parts:[{text:JSON.stringify(reply)}]}}]}));
+      return;
+    }
     const bn = text.includes("Language=bn");
     const topics = [
       "ENVIRONMENT",
@@ -98,6 +147,7 @@ export default async function setup() {
     "--spring.profiles.active=dev,demo,test",
     `--stockpilot.ai.test-endpoint=${stubEndpoint}`,
     "--stockpilot.demo.enabled=true",
+    "--stockpilot.database.target-version=" + (process.env.STOCKPILOT_V12_TEST === "true" ? "14" : process.env.STOCKPILOT_V10_TEST === "true" ? "13" : process.env.STOCKPILOT_V6_TEST === "true" ? "12" : "11"),
     `--stockpilot.demo.project-root=${project}`,
     `--stockpilot.database.path=${path.join(project, "database/demo/stockpilot-demo.sqlite3")}`,
     "--stockpilot.bootstrap.enabled=true",
@@ -112,6 +162,7 @@ export default async function setup() {
         ...process.env,
         GEMINI_API_KEY: "",
         STOCKPILOT_AI_ENABLED: "false",
+        STOCKPILOT_AI_MODEL: process.env.STOCKPILOT_V12_TEST === "true" ? "gemini-fixture-flash" : "",
         STOCKPILOT_AI_DEPLOYMENT_FALLBACK_ENABLED: "false",
         STOCKPILOT_CREDENTIAL_MASTER_KEY: randomBytes(32).toString("base64"),
       },

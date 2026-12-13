@@ -20,9 +20,15 @@ final class LocalApi {
   final MarketOperations market;
   final NativeReports reports;
   final NativeCare care;
+  final NativeProductChat chats;
+  final NativeBooking bookings;
 
   LocalApi(Context context) {
-    store = new LocalStore(context);
+    this(context, 5);
+  }
+
+  LocalApi(Context context, int schemaVersion) {
+    store = new LocalStore(context, schemaVersion);
     auth = new LocalAuth(context, store);
     domain = new DomainBridge(store);
     owned = new OwnedOperations(store, domain);
@@ -30,6 +36,8 @@ final class LocalApi {
     market = new MarketOperations(store, domain, owned, warehouse);
     reports = new NativeReports(store);
     care = new NativeCare(store);
+    chats = new NativeProductChat(this);
+    bookings = new NativeBooking(store,domain,warehouse);
   }
 
   synchronized Object request(String method, String path, JSONObject body, String key, long version)
@@ -54,6 +62,23 @@ final class LocalApi {
       return new JSONObject();
     }
     Access actor = new Access(store, auth.current());
+    if (Set.of("MARKET_REPRESENTATIVE", "MARKET_ADMIN").contains(actor.role)
+        && !route.startsWith("/auth/")
+        && !route.startsWith("/v5/")
+        && !route.equals("/workspace")
+        && !route.startsWith("/workspace/lookup")
+        && !route.equals("/v4/market-prices")
+        && !route.equals("/v4/market-comparisons")
+        && !(actor.role.equals("MARKET_ADMIN") && route.startsWith("/users"))
+        && !route.equals("/market-analysis")
+        && !route.startsWith("/market-prices")
+        && !route.startsWith("/forecasts")
+        && !route.equals("/forecast-evaluations")
+        && !route.equals("/me")
+        && !route.startsWith("/products")
+        && !route.startsWith("/product-categories")
+        && !route.startsWith("/markets"))
+      throw new NativeFailure(403, "Market representative workspace only");
     if (route.equals("/auth/me")) return actor.user;
     if (route.equals("/auth/logout") && method.equals("POST")) {
       auth.logout();
@@ -67,7 +92,17 @@ final class LocalApi {
       auth.logout();
       return Json.obj("reset", true);
     }
-    if (method.equals("GET")) return read(actor, route, query);
+    if (route.startsWith("/v5/"))
+      return new NativeMarketApi(this).request(actor, method, route, query, body, key);
+    if (route.equals("/v12/chats") || route.startsWith("/v12/chats/")) return chats.request(actor,method,route,query,body);
+    if (method.equals("GET")) {
+      if (route.startsWith("/v10/product-overview/")) return new NativeProductOverview(this).read(actor,route,query);
+      if (route.startsWith("/v10/bookings/")) return bookings.read(actor,route,query);
+      if (route.startsWith("/notifications")) bookings.remind(actor);
+      return read(actor, route, query);
+    }
+    if (method.equals("POST") && route.equals("/v4/registration-cost-preview"))
+      return new NativeExperience(store).registrationCosts(body);
     // Gemini requests run outside SQLite write transactions. No offline workflow invokes these
     // implicitly.
     if (route.startsWith("/guidance/")) {
@@ -84,11 +119,9 @@ final class LocalApi {
               : route.endsWith("/business-insight") ? "BUSINESS" : "PROJECTION",
           route.split("/")[route.split("/").length - 2],
           body);
-    if (route.equals("/me/ai-settings/test")) {
-      care.status(actor);
-      care.call(actor, Json.obj("purpose", "Connection test; no personal data"), "en", false);
-      return Json.obj("status", "CONNECTED", "message", "Gemini responded");
-    }
+    if (method.equals("POST") && route.equals("/me/ai-settings/models")) return care.discover(actor,body);
+    if (method.equals("POST") && route.equals("/me/ai-settings/test")) return care.test(actor,body);
+    if (route.equals("/me/ai-settings")) return care.configure(actor,method,body);
     SQLiteDatabase db = store.getWritableDatabase();
     db.beginTransaction();
     try {
@@ -126,7 +159,7 @@ final class LocalApi {
     for (String name :
         List.of("batchId", "requestId", "releaseId", "stockId", "invoiceId", "intentId"))
       if (body.has(name) && !body.isNull(name)) actor.require(body.getString(name));
-    if (route.startsWith("/users")) actor.admin();
+    if (route.startsWith("/users")) actor.marketAdmin();
   }
 
   String normalize(String path) {
@@ -147,7 +180,14 @@ final class LocalApi {
       {"WAREHOUSE_MANAGER", "Warehouse Owner & Manager", "manager"},
       {"WAREHOUSE_STAFF", "Warehouse Staff", "staff"},
       {"FARMER", "Farmer", "farmer"},
-      {"TRADER", "Trader", "trader"}
+      {"TRADER", "Trader", "trader"},
+      {
+        store.getReadableDatabase().getVersion() >= 3 ? "MARKET_ADMIN" : "MARKET_REPRESENTATIVE",
+        store.getReadableDatabase().getVersion() >= 3
+            ? "Market Administrator"
+            : "Market Representative",
+        "market"
+      }
     };
     for (String[] row : roles)
       accounts.put(
@@ -172,7 +212,10 @@ final class LocalApi {
                 "manager@stockpilot.demo",
                 "staff@stockpilot.demo",
                 "farmer@stockpilot.demo",
-                "trader@stockpilot.demo")),
+                "trader@stockpilot.demo",
+                "market@stockpilot.demo")),
+        "marketRole",
+        store.getReadableDatabase().getVersion() >= 3 ? "MARKET_ADMIN" : "MARKET_REPRESENTATIVE",
         "demoMode",
         true,
         "accounts",
@@ -205,6 +248,8 @@ final class LocalApi {
   }
 
   Object read(Access actor, String route, JSONObject query) throws Exception {
+    if (route.equals("/v4/market-comparisons"))
+      return new NativeExperience(store).comparisons(actor, query);
     if (route.equals("/v4/market-prices")) return new NativeExperience(store).market(actor, query);
     if (route.equals("/v4/accounts")) return new NativeExperience(store).accounts(actor, query);
     String[] s = route.substring(1).split("/");
@@ -253,11 +298,18 @@ final class LocalApi {
           .put(Json.obj("quantityKg", Json.string(quantity), "batchCount", count));
     }
     if (resource.equals("users")) {
-      actor.admin();
+      actor.marketAdmin();
+      if (id != null) {
+        var person = store.user(id);
+        actor.manageUser(person.optString("role"));
+        return person;
+      }
       List<JSONObject> users = new ArrayList<>();
       try (Cursor cursor = store.getReadableDatabase().rawQuery("SELECT data FROM users", null)) {
         while (cursor.moveToNext()) {
           var user = new JSONObject(cursor.getString(0));
+          if (actor.role.equals("MARKET_ADMIN")
+              && !user.optString("role").equals("MARKET_REPRESENTATIVE")) continue;
           if ((!query.has("role") || query.getString("role").equals(user.optString("role")))
               && (!query.has("status")
                   || query.getString("status").equals(user.optString("status")))) users.add(user);
@@ -404,6 +456,7 @@ final class LocalApi {
 
   Object write(Access actor, String method, String route, JSONObject body, long version)
       throws Exception {
+    if (route.startsWith("/v10/bookings")) return bookings.write(actor,route,body);
     if (route.equals("/v4/cost-preview")) return new NativeExperience(store).cost(body);
     if (route.equals("/v4/sale-review")) return new NativeExperience(store).review(actor, body);
     String[] s = route.substring(1).split("/");
@@ -419,21 +472,22 @@ final class LocalApi {
       auth.update(actor.user);
       return actor.user;
     }
-    if (route.equals("/me/ai-settings")) {
-      care.status(actor);
-      if (method.equals("DELETE")) care.vault.remove(actor.id);
-      else care.vault.save(actor.id, Json.text(body, "apiKey"));
-      return care.status(actor);
-    }
     if (resource.equals("users")) {
-      actor.admin();
+      actor.marketAdmin();
       if (id == null) {
         String role = Json.text(body, "role");
-        if (!Set.of("SYSTEM_ADMIN", "WAREHOUSE_MANAGER", "WAREHOUSE_STAFF").contains(role))
-          throw new NativeFailure(400, "Invalid staff role");
+        if (!Set.of(
+                "SYSTEM_ADMIN",
+                "WAREHOUSE_MANAGER",
+                "WAREHOUSE_STAFF",
+                "MARKET_REPRESENTATIVE",
+                "MARKET_ADMIN")
+            .contains(role)) throw new NativeFailure(400, "Invalid staff role");
+        actor.manageUser(role);
         return auth.create(body, role, "ACTIVE");
       }
       var user = store.user(id);
+      actor.manageUser(user.optString("role"));
       if (action.equals("status")) {
         if (actor.id.equals(id))
           throw new NativeFailure(409, "Cannot suspend your own administrator account");
@@ -539,7 +593,7 @@ final class LocalApi {
       return alerts;
     }
     if (resource.equals("markets")) {
-      actor.admin();
+      actor.marketAdmin();
       JSONObject row = id == null ? new JSONObject() : store.get(id);
       for (String field : List.of("name", "district", "location", "active"))
         if (body.has(field)) row.put(field, body.get(field));
@@ -550,12 +604,21 @@ final class LocalApi {
       return row;
     }
     if (resource.equals("market-prices")) {
-      actor.admin();
+      actor.marketAdmin();
       if (id != null && action.equals("retract")) {
         var row = store.get(id);
         Json.text(body, "reason");
         row.put("status", "RETRACTED").put("retractionReason", body.getString("reason"));
-        store.update(row);
+        store
+            .getWritableDatabase()
+            .execSQL(
+                "UPDATE market_observations SET"
+                    + " status='RETRACTED',retracted_by=?,retracted_at=?,retraction_reason=? WHERE"
+                    + " id=? AND status='ACTIVE'",
+                new Object[] {actor.id, LocalStore.now(), body.getString("reason"), id});
+        android.content.ContentValues retained = new android.content.ContentValues();
+        retained.put("data", row.toString());
+        store.getWritableDatabase().update("entities", retained, "id=?", new String[] {id});
         return row;
       }
       if (id == null) {

@@ -5,6 +5,7 @@ import bd.edu.diu.stockpilot.domain.enums.Role;
 import bd.edu.diu.stockpilot.domain.owned.OwnedStock;
 import bd.edu.diu.stockpilot.repository.*;
 import bd.edu.diu.stockpilot.util.Checks;
+import bd.edu.diu.stockpilot.service.RegistrationCosts;
 import org.springframework.transaction.support.TransactionTemplate;
 import java.math.*;
 import java.time.*;
@@ -20,13 +21,15 @@ public final class OwnedInventoryService {
     private final RecordedOperations operations;
     private final TransactionTemplate transactions;
     private final Clock clock;
-    public OwnedInventoryService(AccountService accounts,OwnedStorageRepository repository,CatalogRepository catalog,RecordedOperations operations,TransactionTemplate transactions,Clock clock) {
+    private final BookingLedger bookings;
+    public OwnedInventoryService(AccountService accounts,OwnedStorageRepository repository,CatalogRepository catalog,RecordedOperations operations,TransactionTemplate transactions,Clock clock,BookingLedger bookings) {
         this.accounts=accounts;
         this.repository=repository;
         this.catalog=catalog;
         this.operations=operations;
         this.transactions=transactions;
         this.clock=clock;
+        this.bookings=bookings;
     }
     public LocalDate today() {
         return clock.instant().atZone(ZoneId.of("Asia/Dhaka")).toLocalDate();
@@ -58,8 +61,13 @@ public final class OwnedInventoryService {
         return date;
     }
     public Map<String,Object> workspace(String actor) {
-        accounts.requireActive(actor);
-        return transactions.execute(s->fields("warehouses",repository.warehouses(actor),"ownershipModel","Explicit ownership plus current manager assignment; managers are not owners by default"));
+        return transactions.execute(s -> {
+            Role role = accounts.requireActive(actor).getUser().getRole();
+            boolean operational = role == Role.WAREHOUSE_MANAGER || role == Role.WAREHOUSE_STAFF;
+            return fields("warehouses", repository.warehouses(actor),
+                "assignedWarehouses", operational ? repository.assignedWarehouses(actor) : List.of(), "role",role.name(),
+                "ownershipModel", "Explicit ownership plus current manager assignment; managers are not owners by default");
+        });
     }
     private Map<String,Object> locationView(Map<String,Object> row) {
         var result=new LinkedHashMap<>(row);
@@ -120,11 +128,22 @@ public final class OwnedInventoryService {
     private Map<String,Object> view(Map<String,Object> row) {
         var result=new LinkedHashMap<>(row);
         result.put("quantityKg",quantity(row,"remaining_grams").toPlainString());
+        long committed = bookings.committedGrams(row.get("id").toString(),null);
+        result.put("committedQuantityKg",BigDecimal.valueOf(committed,3).toPlainString());
+        result.put("availableQuantityKg",BigDecimal.valueOf(number(row,"remaining_grams")-committed,3).toPlainString());
         result.put("remainingInvestmentBdt",decimal(amount(row,"remaining_cost_paisa")));
         result.put("daysStored",ChronoUnit.DAYS.between(LocalDate.parse(row.get("stored_on").toString()),today()));
         result.put("storageContext",row.get("unit_id")==null?"PERSONAL":"OWN_COMMERCIAL");
         return result;
     }
+    public Map<String,Object> stockForConversation(String actor,String stock,boolean includeCondition) {
+        return transactions.execute(tx->{
+            var result=view(requireStock(actor,stock));
+            if(includeCondition) result.put("conditions",repository.history(stock,"conditions").stream().limit(3).toList());
+            return result;
+        });
+    }
+
     public Map<String,Object> detail(String actor,String stock) {
         return transactions.execute(s->{
             var row=requireStock(actor,stock);
@@ -183,12 +202,11 @@ public final class OwnedInventoryService {
             String origin=body.text("origin",20,true);
             if(!Set.of("OWN_HARVEST","PURCHASED","OTHER").contains(origin)) throw new IllegalArgumentException("Unknown product origin");
             if(!origin.equals("OTHER") && originOn==null) throw new IllegalArgumentException("Harvest or purchase date is required");
-            Long acquisition=money(body.decimal("acquisitionBdt")),transport=money(body.decimal("transportBdt")),handling=money(body.decimal("handlingBdt"));
-            boolean complete=body.flag("costsComplete");
-            if(complete && (acquisition==null || transport==null || handling==null)) throw new IllegalArgumentException("Complete costs require explicit acquisition, transport and handling values");
-            long investment=0;
-            for(Long cost:Arrays.asList(acquisition,transport,handling)) if(cost!=null) investment=Math.addExact(investment,cost);
-            money(BigDecimal.valueOf(investment,2));
+            BigDecimal acquisitionValue=body.decimal("acquisitionBdt"), transportValue=body.decimal("transportBdt"), handlingValue=body.decimal("handlingBdt");
+            var costs=new RegistrationCosts(acquisitionValue,transportValue,handlingValue);
+            boolean complete=costs.confirmedComplete(body.flag("costsComplete"));
+            Long acquisition=money(acquisitionValue),transport=money(transportValue),handling=money(handlingValue);
+            long investment=money(costs.totalKnown());
             String stock=id();
             repository.insertStock(fields("id",stock,"owner_id",actor,"product_id",product,"location_id",location,"unit_id",unitId,"origin",origin,"variety",body.text("variety",120,false),"origin_on",originOn==null?null:originOn.toString(),"stored_on",stored.toString(),"packaging",body.text("packaging",200,false),"original_grams",quantity,"remaining_grams",quantity,"acquisition_paisa",acquisition,"remaining_cost_paisa",investment,"costs_complete",complete?1:0,"created_at",clock.instant().toString()));
             repository.append("movements",fields("id",id(),"stock_id",stock,"actor_id",actor,"kind","REGISTER","quantity_grams",quantity,"sale_id",null,"created_at",clock.instant().toString()));
@@ -259,6 +277,9 @@ public final class OwnedInventoryService {
             BigDecimal quantity=body.decimal("quantityKg"),price=required(body.decimal("priceBdtPerKg"),"Sale price");
             if(price.signum()<0 || price.compareTo(Checks.MAX_MONEY_BDT)>0) throw new IllegalArgumentException("Invalid sale price");
             var domain=new OwnedStock(quantity(row,"remaining_grams"),amount(row,"remaining_cost_paisa"));
+            if (grams(quantity)>number(row,"remaining_grams")-bookings.committedGrams(stock,null)) {
+                throw new AccountException(AccountException.Kind.CONFLICT,"Some stock is committed to a pending warehouse transfer");
+            }
             BigDecimal allocated=domain.sell(quantity);
             BigDecimal revenue=Checks.roundedMoney(price.multiply(quantity));
             Long transport=money(body.decimal("transportBdt")),handling=money(body.decimal("handlingBdt")),other=money(body.decimal("otherBdt"));

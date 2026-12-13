@@ -1,27 +1,58 @@
 package bd.edu.diu.stockpilot.api.controller;
+
+import bd.edu.diu.stockpilot.advisor.ProviderFailure;
 import bd.edu.diu.stockpilot.application.advisor.UserAISettingsService;
-import bd.edu.diu.stockpilot.infrastructure.ai.AISettings;
+import bd.edu.diu.stockpilot.infrastructure.ai.GeminiProvider;
 import bd.edu.diu.stockpilot.security.AccountPrincipal;
-import jakarta.validation.Valid;
-import jakarta.validation.constraints.*;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 import java.util.Map;
-import java.util.function.Function;
+
 @RestController
 @RequestMapping("/api/v1/me/ai-settings")
 public final class UserAISettingsController {
     private final UserAISettingsService settings;
-    private final Function<AISettings,String> connection;
-    public UserAISettingsController(UserAISettingsService settings,Function<AISettings,String> connection){this.settings=settings;this.connection=connection;}
-    public static final class Save {
-        @NotBlank @Size(min=16,max=512) private String apiKey;
-        public Save() { }
-        public String getApiKey(){return apiKey;}
-        public void setApiKey(String value){apiKey=value;}
+    private final GeminiProvider.Factory providers;
+
+    public UserAISettingsController(UserAISettingsService settings,GeminiProvider.Factory providers) {
+        this.settings=settings;
+        this.providers=providers;
     }
-    @GetMapping public Map<String,Object> status(@AuthenticationPrincipal AccountPrincipal p){return settings.status(p.getUserId());}
-    @PutMapping(consumes="application/json") public Map<String,Object> save(@AuthenticationPrincipal AccountPrincipal p,@Valid @RequestBody Save body){return settings.save(p.getUserId(),body.getApiKey());}
-    @DeleteMapping public Map<String,Object> remove(@AuthenticationPrincipal AccountPrincipal p){return settings.remove(p.getUserId());}
-    @PostMapping("/test") public Map<String,Object> test(@AuthenticationPrincipal AccountPrincipal p){return settings.test(p.getUserId(),connection);}
+
+    public record Configuration(String apiKey,String mode,String model,Boolean refresh) { }
+
+    @GetMapping public Map<String,Object> status(@AuthenticationPrincipal AccountPrincipal principal) {
+        return settings.status(principal.getUserId());
+    }
+
+    @PutMapping(consumes="application/json")
+    public Map<String,Object> save(@AuthenticationPrincipal AccountPrincipal principal,@RequestBody Configuration body) {
+        return settings.save(principal.getUserId(),body.apiKey(),body.mode(),body.model());
+    }
+
+    @DeleteMapping public Map<String,Object> remove(@AuthenticationPrincipal AccountPrincipal principal) {
+        return settings.remove(principal.getUserId());
+    }
+
+    @PostMapping("/models")
+    public Map<String,Object> discover(@AuthenticationPrincipal AccountPrincipal principal,@RequestBody Configuration body) {
+        return settings.discover(principal.getUserId(),body.apiKey(),Boolean.TRUE.equals(body.refresh()),providers);
+    }
+
+    @PostMapping("/test")
+    public Map<String,Object> test(@AuthenticationPrincipal AccountPrincipal principal,@RequestBody(required=false) Configuration body) {
+        Configuration request=body==null?new Configuration(null,null,null,false):body;
+        return settings.test(principal.getUserId(),request.apiKey(),request.mode(),request.model(),selected->providers.create(selected).testConnection());
+    }
+
+    @ExceptionHandler(ProviderFailure.class)
+    public ResponseEntity<Map<String,String>> providerProblem(ProviderFailure failure) {
+        int status=switch(failure.getStatus()) {
+            case "AI_DISCOVERY_LIMITED","PROVIDER_RATE_LIMITED" -> 429;
+            case "PROVIDER_NETWORK_FAILURE","PROVIDER_TIMEOUT","PROVIDER_UNAVAILABLE","INVALID_RESPONSE" -> 503;
+            default -> 400;
+        };
+        return ResponseEntity.status(status).body(Map.of("code",failure.getStatus(),"message","Review your Gemini configuration"));
+    }
 }

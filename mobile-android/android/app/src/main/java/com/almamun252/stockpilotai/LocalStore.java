@@ -13,16 +13,48 @@ import org.json.*;
  */
 final class LocalStore extends SQLiteOpenHelper {
   private final Context context;
+  private final int schemaVersion;
+  private String marketThreshold;
+  private String recoveryBackup;
   java.util.function.Consumer<String> progress = stage -> {};
 
   LocalStore(Context context) {
-    super(context, "stockpilot-android.sqlite3", null, 1);
+    this(context, 5);
+  }
+
+  LocalStore(Context context, int version) {
+    super(context, "stockpilot-android.sqlite3", null, version);
+    schemaVersion = version;
     this.context = context;
+  }
+
+  String marketAnomalyThreshold() throws Exception {
+    // The bundled policy configures the same Java validator used by the web application.
+    if (marketThreshold == null) {
+      try (var input = context.getAssets().open("market-v5-catalog.json")) {
+        marketThreshold =
+            new JSONObject(new String(input.readAllBytes(), StandardCharsets.UTF_8))
+                .optString("anomalyThreshold", "0.5");
+      }
+    }
+    return marketThreshold;
   }
 
   @Override
   public void onConfigure(SQLiteDatabase db) {
     db.setForeignKeyConstraintsEnabled(true);
+    if (schemaVersion >= 3 && db.getVersion() > 0 && db.getVersion() < 3)
+      recoveryBackup = NativeV6Maintenance.backup(context, db);
+    if (schemaVersion >= 4 && db.getVersion() == 3) backupUpgrade(db,"v10");
+    if (schemaVersion >= 5 && db.getVersion() == 4) backupUpgrade(db,"v12");
+  }
+
+  private void backupUpgrade(SQLiteDatabase db,String release) {
+    var directory=new java.io.File(context.getFilesDir(),"recovery");
+    if (!directory.isDirectory() && !directory.mkdirs()) throw new IllegalStateException("Booking recovery directory unavailable");
+    var backup=new java.io.File(directory,"before-"+release+"-"+UUID.randomUUID()+".sqlite3");
+    db.execSQL("VACUUM INTO ?",new Object[]{backup.getAbsolutePath()});
+    if (!backup.isFile() || backup.length()==0) throw new IllegalStateException("Booking recovery backup failed");
   }
 
   @Override
@@ -66,6 +98,10 @@ final class LocalStore extends SQLiteOpenHelper {
             + " INTEGER NOT NULL)");
     try {
       seed(db);
+      if (schemaVersion >= 2) NativeMarketUpgrade.initialize(context, db, progress);
+      if (schemaVersion >= 3) NativeV6Maintenance.initialize(context, db, null);
+      if (schemaVersion >= 4) NativeBooking.initialize(db);
+      if (schemaVersion >= 5) NativeProductChat.initialize(db);
     } catch (Exception error) {
       throw new IllegalStateException("Local synthetic initialization failed", error);
     }
@@ -73,7 +109,16 @@ final class LocalStore extends SQLiteOpenHelper {
 
   @Override
   public void onUpgrade(SQLiteDatabase db, int oldVersion, int newVersion) {
-    throw new IllegalStateException("Unsupported local schema upgrade; existing data retained");
+    try {
+      if (oldVersion < 2 && newVersion >= 2) NativeMarketUpgrade.initialize(context, db, progress);
+      if (oldVersion < 3 && newVersion >= 3)
+        NativeV6Maintenance.initialize(context, db, recoveryBackup);
+      if (oldVersion < 4 && newVersion >= 4) NativeBooking.initialize(db);
+      if (oldVersion < 5 && newVersion >= 5) NativeProductChat.initialize(db);
+      if (newVersion > 5) throw new IllegalStateException("Unsupported schema upgrade");
+    } catch (Exception error) {
+      throw new IllegalStateException("Upgrade failed; existing data retained", error);
+    }
   }
 
   private String nullable(JSONObject object, String key) {
@@ -81,6 +126,53 @@ final class LocalStore extends SQLiteOpenHelper {
   }
 
   private void seed(SQLiteDatabase db) throws Exception {
+    if (schemaVersion < 3) {
+      seedLegacy(db);
+      return;
+    }
+    JSONObject data =
+        new JSONObject(
+            new String(
+                context.getAssets().open("stockpilot-demo.json").readAllBytes(),
+                StandardCharsets.UTF_8));
+    data =
+        (JSONObject)
+            shift(
+                data,
+                java.time.temporal.ChronoUnit.DAYS.between(
+                    LocalDate.parse(data.getString("initializedOn")), today()));
+    Set<String> emails =
+        Set.of(
+            "admin@stockpilot.demo",
+            "manager@stockpilot.demo",
+            "staff@stockpilot.demo",
+            "farmer@stockpilot.demo",
+            "trader@stockpilot.demo");
+    for (int i = 0; i < data.getJSONArray("users").length(); i++) {
+      JSONObject user = data.getJSONArray("users").getJSONObject(i);
+      if (emails.contains(user.getString("email")))
+        db.execSQL(
+            "INSERT INTO users(id,email,password_hash,data,revision) VALUES(?,?,?,?,0)",
+            new Object[] {
+              user.getString("id"),
+              user.getString("email"),
+              Passwords.hash("Demo@123"),
+              user.toString()
+            });
+    }
+    for (int i = 0; i < data.getJSONArray("entities").length(); i++) {
+      JSONObject row = data.getJSONArray("entities").getJSONObject(i);
+      if (Set.of("products", "product-categories", "markets").contains(row.getString("kind")))
+        db.execSQL(
+            "INSERT INTO entities(id,kind,data) VALUES(?,?,?)",
+            new Object[] {
+              row.getString("id"), row.getString("kind"), row.getJSONObject("data").toString()
+            });
+    }
+    db.execSQL("INSERT INTO metadata VALUES('initializedOn',?)", new Object[] {today().toString()});
+  }
+
+  private void seedLegacy(SQLiteDatabase db) throws Exception {
     progress.accept("DEMO");
     String text =
         new String(
@@ -134,7 +226,7 @@ final class LocalStore extends SQLiteOpenHelper {
     db.execSQL("INSERT INTO metadata VALUES('initializedOn',?)", new Object[] {today().toString()});
   }
 
-  private Object shift(Object value, long days) throws Exception {
+  static Object shift(Object value, long days) throws Exception {
     if (value instanceof JSONObject object) {
       for (String key : new ArrayList<>(keys(object)))
         object.put(key, shift(object.get(key), days));
@@ -176,8 +268,23 @@ final class LocalStore extends SQLiteOpenHelper {
 
   JSONObject get(String id) throws Exception {
     try (Cursor cursor =
-        getReadableDatabase().rawQuery("SELECT data FROM entities WHERE id=?", new String[] {id})) {
-      if (!cursor.moveToFirst()) throw new NativeFailure(404, "Record unavailable");
+        getReadableDatabase()
+            .rawQuery("SELECT data,kind FROM entities WHERE id=?", new String[] {id})) {
+      if (!cursor.moveToFirst()) {
+        try (Cursor observation =
+            getReadableDatabase()
+                .rawQuery("SELECT * FROM market_observations WHERE id=?", new String[] {id})) {
+          if (observation.moveToFirst()) return marketRow(observation);
+        }
+        throw new NativeFailure(404, "Record unavailable");
+      }
+      if (schemaVersion >= 2 && cursor.getString(1).equals("observations")) {
+        try (Cursor observation =
+            getReadableDatabase()
+                .rawQuery("SELECT * FROM market_observations WHERE id=?", new String[] {id})) {
+          if (observation.moveToFirst()) return marketRow(observation);
+        }
+      }
       return new JSONObject(cursor.getString(0));
     }
   }
@@ -185,7 +292,12 @@ final class LocalStore extends SQLiteOpenHelper {
   String kind(String id) {
     try (Cursor cursor =
         getReadableDatabase().rawQuery("SELECT kind FROM entities WHERE id=?", new String[] {id})) {
-      return cursor.moveToFirst() ? cursor.getString(0) : "";
+      if (cursor.moveToFirst()) return cursor.getString(0);
+      try (Cursor observation =
+          getReadableDatabase()
+              .rawQuery("SELECT 1 FROM market_observations WHERE id=?", new String[] {id})) {
+        return observation.moveToFirst() ? "observations" : "";
+      }
     }
   }
 
@@ -199,6 +311,57 @@ final class LocalStore extends SQLiteOpenHelper {
       while (cursor.moveToNext()) result.add(new JSONObject(cursor.getString(0)));
     }
     return result;
+  }
+
+  List<JSONObject> marketSeries(
+      String product, String market, String type, String provenance, String from, String to)
+      throws Exception {
+    List<JSONObject> result = new ArrayList<>();
+    String sql =
+        "SELECT o.*,r.verification,r.demo_environment FROM market_observations o LEFT JOIN"
+            + " market_reports r ON r.observation_id=o.id WHERE o.product_id=? AND o.market_id=?"
+            + " AND o.price_type=? AND o.provenance=? AND o.status='ACTIVE' AND o.observed_on>=?"
+            + " AND o.observed_on<=? ORDER BY o.observed_on DESC LIMIT 3661";
+    try (Cursor cursor =
+        getReadableDatabase()
+            .rawQuery(
+                sql,
+                new String[] {
+                  product,
+                  market,
+                  type,
+                  provenance,
+                  from == null ? "0000-01-01" : from,
+                  to == null ? "9999-12-31" : to
+                })) {
+      while (cursor.moveToNext()) result.add(marketRow(cursor));
+    }
+    java.util.Collections.reverse(result);
+    return result;
+  }
+
+  JSONObject marketRow(Cursor cursor) throws Exception {
+    JSONObject row = new JSONObject();
+    for (int i = 0; i < cursor.getColumnCount(); i++)
+      row.put(
+          cursor.getColumnName(i),
+          cursor.isNull(i)
+              ? JSONObject.NULL
+              : cursor.getType(i) == Cursor.FIELD_TYPE_INTEGER
+                  ? cursor.getLong(i)
+                  : cursor.getString(i));
+    row.put(
+        "priceBdtPerKg",
+        java.math.BigDecimal.valueOf(row.getLong("price_micro_bdt"), 6).toPlainString());
+    row.put("origin", row.getString("provenance").equals("SIMULATED") ? "GENERATED" : "REPORTED");
+    if (row.isNull("verification"))
+      row.put(
+          "verification",
+          row.getString("provenance").equals("SIMULATED")
+              ? "SIMULATED"
+              : row.optInt("verified", 0) == 1 ? "MANUALLY_ATTESTED" : "UNREVIEWED");
+    if (row.isNull("demo_environment")) row.put("demo_environment", 1);
+    return row;
   }
 
   JSONObject user(String id) throws Exception {
@@ -233,10 +396,48 @@ final class LocalStore extends SQLiteOpenHelper {
     values.put("parent", parent);
     values.put("data", data.toString());
     getWritableDatabase().insertOrThrow("entities", null, values);
+    if (kind.equals("observations")) mirrorObservation(data);
     return data;
   }
 
+  void mirrorObservation(JSONObject row) throws Exception {
+    String admin;
+    try (Cursor cursor =
+        getReadableDatabase()
+            .rawQuery("SELECT id FROM users WHERE email='admin@stockpilot.demo'", null)) {
+      cursor.moveToFirst();
+      admin = cursor.getString(0);
+    }
+    getWritableDatabase()
+        .execSQL(
+            "INSERT INTO"
+                + " market_observations(id,product_id,market_id,price_type,provenance,observed_on,price_micro_bdt,unit,source,source_reference,verified,created_by,created_at,status)"
+                + " VALUES(?,?,?,?,?,?,?,'KG',?,?,?,?,?,'ACTIVE')",
+            new Object[] {
+              row.getString("id"),
+              row.getString("product_id"),
+              row.getString("market_id"),
+              row.getString("price_type"),
+              row.getString("provenance"),
+              row.getString("observed_on"),
+              new java.math.BigDecimal(row.getString("priceBdtPerKg"))
+                  .movePointRight(6)
+                  .longValueExact(),
+              row.getString("source"),
+              row.optString("sourceReference"),
+              row.optBoolean("verified") ? 1 : 0,
+              admin,
+              now()
+            });
+  }
+
   void update(JSONObject data) throws Exception {
+    if ("RETRACTED".equals(data.optString("status"))
+        && kind(data.getString("id")).equals("observations"))
+      getWritableDatabase()
+          .execSQL(
+              "UPDATE market_observations SET status='RETRACTED',retraction_reason=? WHERE id=?",
+              new Object[] {data.optString("retractionReason"), data.getString("id")});
     ContentValues values = new ContentValues();
     values.put("data", data.toString());
     if (getWritableDatabase()
@@ -255,6 +456,23 @@ final class LocalStore extends SQLiteOpenHelper {
     try {
       db.execSQL("PRAGMA defer_foreign_keys=ON");
       db.execSQL("DROP TRIGGER audit_no_delete");
+      db.execSQL("DROP TRIGGER market_report_events_no_delete");
+      if (schemaVersion>=5) db.delete("product_conversations",null,null);
+      if (schemaVersion>=4) {
+        db.delete("booking_events",null,null);
+        db.delete("booking_plans",null,null);
+      }
+      for (String table :
+          List.of(
+              "market_reporting_receipts",
+              "market_report_events",
+              "market_reports",
+              "market_assignments",
+              "market_observations",
+              "catalog_localizations",
+              "market_seed_members",
+              "market_seed_versions")) db.delete(table, null, null);
+
       for (String table :
           List.of(
               "credentials",
@@ -266,7 +484,13 @@ final class LocalStore extends SQLiteOpenHelper {
               "entities",
               "users",
               "metadata")) db.delete(table, null, null);
+      if (schemaVersion >= 3) db.delete("local_maintenance_runs", null, null);
       seed(db);
+      NativeMarketUpgrade.initialize(context, db, progress);
+      if (schemaVersion >= 3) NativeV6Maintenance.initialize(context, db, null);
+      db.execSQL(
+          "CREATE TRIGGER market_report_events_no_delete BEFORE DELETE ON market_report_events"
+              + " BEGIN SELECT RAISE(ABORT,'Retained reporting audit');END");
       db.execSQL(
           "CREATE TRIGGER audit_no_delete BEFORE DELETE ON audit BEGIN SELECT RAISE(ABORT,'Retained"
               + " audit');END");

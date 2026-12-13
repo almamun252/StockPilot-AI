@@ -1,0 +1,313 @@
+{
+  "anomalyThreshold": "0.5",
+  "categories": [
+    {
+      "nameEn": "Cereals",
+      "nameBn": "খাদ্যশস্য"
+    },
+    {
+      "nameEn": "Vegetables",
+      "nameBn": "সবজি"
+    },
+    {
+      "nameEn": "Pulses",
+      "nameBn": "ডাল"
+    },
+    {
+      "nameEn": "Fruit",
+      "nameBn": "ফল"
+    },
+    {
+      "nameEn": "Spices",
+      "nameBn": "মসলা"
+    },
+    {
+      "nameEn": "Roots and tubers",
+      "nameBn": "মূল ও কন্দ"
+    },
+    {
+      "nameEn": "Oilseeds",
+      "nameBn": "তেলবীজ"
+    }
+  ],
+  "products": [
+    {
+      "nameEn": "Rice",
+      "nameBn": "চাল",
+      "category": "Cereals",
+      "basePaisa": 5500
+    },
+    {
+      "nameEn": "Potato",
+      "nameBn": "আলু",
+      "category": "Roots and tubers",
+      "basePaisa": 3000
+    },
+    {
+      "nameEn": "Onion",
+      "nameBn": "পেঁয়াজ",
+      "category": "Spices",
+      "basePaisa": 6000
+    },
+    {
+      "nameEn": "Garlic",
+      "nameBn": "রসুন",
+      "category": "Spices",
+      "basePaisa": 14000
+    },
+    {
+      "nameEn": "Wheat",
+      "nameBn": "গম",
+      "category": "Cereals",
+      "basePaisa": 4000
+    },
+    {
+      "nameEn": "Maize",
+      "nameBn": "ভুট্টা",
+      "category": "Cereals",
+      "basePaisa": 3200
+    },
+    {
+      "nameEn": "Lentils",
+      "nameBn": "মসুর",
+      "category": "Pulses",
+      "basePaisa": 11000
+    },
+    {
+      "nameEn": "Tomato",
+      "nameBn": "টমেটো",
+      "category": "Vegetables",
+      "basePaisa": 4500
+    },
+    {
+      "nameEn": "Mango",
+      "nameBn": "আম",
+      "category": "Fruit",
+      "basePaisa": 10000
+    },
+    {
+      "nameEn": "Ginger",
+      "nameBn": "আদা",
+      "category": "Spices",
+      "basePaisa": 16000
+    },
+    {
+      "nameEn": "Turmeric",
+      "nameBn": "হলুদ",
+      "category": "Spices",
+      "basePaisa": 15000
+    },
+    {
+      "nameEn": "Chilli",
+      "nameBn": "মরিচ",
+      "category": "Spices",
+      "basePaisa": 18000
+    },
+    {
+      "nameEn": "Cabbage",
+      "nameBn": "বাঁধাকপি",
+      "category": "Vegetables",
+      "basePaisa": 3000
+    },
+    {
+      "nameEn": "Eggplant",
+      "nameBn": "বেগুন",
+      "category": "Vegetables",
+      "basePaisa": 5000
+    },
+    {
+      "nameEn": "Chickpea",
+      "nameBn": "ছোলা",
+      "category": "Pulses",
+      "basePaisa": 8500
+    },
+    {
+      "nameEn": "Sweet Potato",
+      "nameBn": "মিষ্টি আলু",
+      "category": "Roots and tubers",
+      "basePaisa": 4000
+    },
+    {
+      "nameEn": "Taro",
+      "nameBn": "কচু",
+      "category": "Roots and tubers",
+      "basePaisa": 5500
+    },
+    {
+      "nameEn": "Elephant Foot Yam",
+      "nameBn": "ওল",
+      "category": "Roots and tubers",
+      "basePaisa": 6000
+    },
+    {
+      "nameEn": "Mukhi Taro",
+      "nameBn": "মুখিকচু",
+      "category": "Roots and tubers",
+      "basePaisa": 6500
+    },
+    {
+      "nameEn": "Paddy",
+      "nameBn": "ধান",
+      "category": "Cereals",
+      "basePaisa": 2800
+    },
+    {
+      "nameEn": "Barley",
+      "nameBn": "যব",
+      "category": "Cereals",
+      "basePaisa": 4500
+    },
+    {
+      "nameEn": "Mung Bean",
+      "nameBn": "মুগ",
+      "category": "Pulses",
+      "basePaisa": 12000
+    },
+    {
+      "nameEn": "Grass Pea",
+      "nameBn": "খেসারি",
+      "category": "Pulses",
+      "basePaisa": 7500
+    },
+    {
+      "nameEn": "Black Gram",
+      "nameBn": "মাষকলাই",
+      "category": "Pulses",
+      "basePaisa": 10000
+    },
+    {
+      "nameEn": "Mustard Seed",
+      "nameBn": "সরিষা",
+      "category": "Oilseeds",
+      "basePaisa": 8500
+    },
+    {
+      "nameEn": "Sesame",
+      "nameBn": "তিল",
+      "category": "Oilseeds",
+      "basePaisa": 13000
+    },
+    {
+      "nameEn": "Peanut",
+      "nameBn": "চিনাবাদাম",
+      "category": "Oilseeds",
+      "basePaisa": 11000
+    },
+    {
+      "nameEn": "Soybean",
+      "nameBn": "সয়াবিন",
+      "category": "Oilseeds",
+      "basePaisa": 7000
+    },
+    {
+      "nameEn": "Pumpkin",
+      "nameBn": "মিষ্টি কুমড়া",
+      "category": "Vegetables",
+      "basePaisa": 3000
+    },
+    {
+      "nameEn": "Dried Coconut",
+      "nameBn": "শুকনা নারিকেল",
+      "category": "Fruit",
+      "basePaisa": 12000
+    }
+  ],
+  "markets": [
+    {
+      "nameEn": "Kawran Bazar",
+      "nameBn": "কারওয়ান বাজার",
+      "regionEn": "Dhaka",
+      "regionBn": "ঢাকা"
+    },
+    {
+      "nameEn": "Shyambazar",
+      "nameBn": "শ্যামবাজার",
+      "regionEn": "Dhaka",
+      "regionBn": "ঢাকা"
+    },
+    {
+      "nameEn": "Moulvibazar",
+      "nameBn": "মৌলভীবাজার",
+      "regionEn": "Dhaka",
+      "regionBn": "ঢাকা"
+    },
+    {
+      "nameEn": "Badamtali",
+      "nameBn": "বাদামতলী",
+      "regionEn": "Dhaka",
+      "regionBn": "ঢাকা"
+    },
+    {
+      "nameEn": "Khatunganj",
+      "nameBn": "খাতুনগঞ্জ",
+      "regionEn": "Chattogram",
+      "regionBn": "চট্টগ্রাম"
+    },
+    {
+      "nameEn": "Reazuddin Bazar",
+      "nameBn": "রিয়াজউদ্দিন বাজার",
+      "regionEn": "Chattogram",
+      "regionBn": "চট্টগ্রাম"
+    },
+    {
+      "nameEn": "Chaktai",
+      "nameBn": "চাক্তাই",
+      "regionEn": "Chattogram",
+      "regionBn": "চট্টগ্রাম"
+    },
+    {
+      "nameEn": "Pahartali Market",
+      "nameBn": "পাহাড়তলী বাজার",
+      "regionEn": "Chattogram",
+      "regionBn": "চট্টগ্রাম"
+    },
+    {
+      "nameEn": "Mahasthangarh Market",
+      "nameBn": "মহাস্থানগড় বাজার",
+      "regionEn": "Bogura",
+      "regionBn": "বগুড়া"
+    },
+    {
+      "nameEn": "Baneshwar Market",
+      "nameBn": "বাণেশ্বর বাজার",
+      "regionEn": "Rajshahi",
+      "regionBn": "রাজশাহী"
+    },
+    {
+      "nameEn": "Rangpur City Bazar",
+      "nameBn": "রংপুর সিটি বাজার",
+      "regionEn": "Rangpur",
+      "regionBn": "রংপুর"
+    },
+    {
+      "nameEn": "Shathibari Hat",
+      "nameBn": "শঠিবাড়ী হাট",
+      "regionEn": "Rangpur",
+      "regionBn": "রংপুর"
+    },
+    {
+      "nameEn": "Park Bazar",
+      "nameBn": "পার্ক বাজার",
+      "regionEn": "Tangail",
+      "regionBn": "টাঙ্গাইল"
+    },
+    {
+      "nameEn": "Bahadur Bazar",
+      "nameBn": "বাহাদুর বাজার",
+      "regionEn": "Dinajpur",
+      "regionBn": "দিনাজপুর"
+    },
+    {
+      "nameEn": "Mechua Bazar",
+      "nameBn": "মেছুয়া বাজার",
+      "regionEn": "Mymensingh",
+      "regionBn": "ময়মনসিংহ"
+    },
+    {
+      "nameEn": "Boro Bazar",
+      "nameBn": "বড় বাজার",
+      "regionEn": "Jashore",
+      "regionBn": "যশোর"
+    }
+  ]
+}

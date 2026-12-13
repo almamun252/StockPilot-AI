@@ -38,6 +38,10 @@ async function token() {
           });
         return (csrf = await r.json());
       })
+      .catch(error => {
+        if (error instanceof ApiError) throw error;
+        throw new ApiError(0,{code:"NETWORK_UNAVAILABLE",message:"Connection unavailable"});
+      })
       .finally(() => {
         csrfPending = null;
       });
@@ -62,7 +66,7 @@ export async function api<T = Entity>(
     if (options.body instanceof FormData) throw new ApiError(501, {code:"MOBILE_UNSUPPORTED",message:"CSV upload is unavailable in the offline Android edition. Enter observations individually."});
     const bridge = (window as unknown as {Capacitor?: {isNativePlatform(): boolean; nativePromise(plugin: string, method: string, data: unknown): Promise<{status: number; data: T & ApiProblem}>}}).Capacitor;
     if (!bridge?.isNativePlatform()) throw new ApiError(503, {code:"NATIVE_REQUIRED",message:"Open the installed Android application."});
-    const response = await bridge.nativePromise("StockPilot", "request", {method, path, body: options.body, key: options.key || crypto.randomUUID(), version: options.version});
+    const response = await bridge.nativePromise("StockPilot", "request", {method, path, body: options.body, key: options.key || crypto.randomUUID(), version: options.version}).catch(() => { throw new ApiError(503,{code:"NATIVE_CONNECTION_FAILED",message:"Local connection unavailable"}); });
     if (response.status >= 400) {
       if (response.status === 401 && !path.startsWith("/auth/")) window.dispatchEvent(new Event("stockpilot:expired"));
       throw new ApiError(response.status, response.data);

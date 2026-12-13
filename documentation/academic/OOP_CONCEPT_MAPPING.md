@@ -987,3 +987,38 @@ Exact new source inventory:
 - **Evidence:** `WorkspaceLookupTest` verifies owned resources, unrelated-owner denial, administrator private-stock exclusion, assignment revocation, anonymous denial and bounded HTTP responses (2 focused tests passed). Existing academic/core evidence remains unchanged.
 
 HTTP source: `backend-java/src/main/java/bd/edu/diu/stockpilot/api/controller/WorkspaceLookupController.java` (`find`) delegates to the service; it owns no business rules.
+
+V6 supplementary evidence (no new syllabus sign-off): inheritance/polymorphism/overriding in `backend-java/src/main/java/bd/edu/diu/stockpilot/domain/user/MarketAdministrator.java` (`getRole`, `canPerform`) expresses market authority without system/finance authority. Encapsulation/composition in `service/demo/SeedCleanupPlanner.java` (`Record`, `Plan`, `plan`) models provenance and dependency retention for safe maintenance; shared `service/market/MarketPriceReportingService.java` reuses the `repository/MarketReportingRepository.java` interface for web/native transactions and throws `MarketReportingException` on unauthorized actions. `service/market/MarketPriceSelection.java` (`movement`) keeps precise price-change calculations in Java. Paths in this paragraph after the first are relative to `backend-java/src/main/java/bd/edu/diu/stockpilot/`.
+Purpose/viva: “A market administrator is a user with market responsibilities; repository implementations change persistence while Java permissions stay shared.” Why not inherit SystemAdmin? Its account/warehouse powers are inappropriate. Why preserve linked seed records? Removing their history would damage owner-created work. Why keep sources separate? A generated demonstration price must not become an actual observation. Focused evidence: `integration/V6MarketUpgradeTest.java` and Android `com/almamun252/stockpilotai/V6MarketTest.java` (under the respective test roots); verification status is recorded in DEVELOPMENT_PROGRESS.md.
+
+V7 reuses the market repository abstraction. `backend-java/src/main/java/bd/edu/diu/stockpilot/infrastructure/market/SqlMarketReportingRepository.java` (`decorate`) exposes the stable image key to both persistence adapters. Viva question: Why keep the image key separate from the product name? A translation or rename can change what the user sees without breaking the image association. `V7CatalogPresentationTest` and Android `V7PresentationTest` verify this presentation boundary. The core Java evidence is unchanged.
+
+V8 reuses the reporting repository interface for both platforms. The `MarketPriceReportingService.preview` method and native/web adapters call shared row validation, and `discardDraft` checks the reporting scope and draft owner before writing an audit entry. Viva question: Why validate preview and final submission in the same Java service? A report may change between preview and confirmation, so confirmation rechecks authorization and data before persisting. Focused evidence is in `V8MarketReviewTest` and the V8 browser journey.
+
+### V9 repository interface and encapsulation
+
+`OwnedStorageRepository.assignedWarehouses` exposes scoped warehouse reads. `JdbcOwnedStorageRepository.assignedWarehouses` implements the parameterized read, and `OwnedInventoryService.workspace` asks for it only after checking the current role. The interface keeps SQL out of the application service. In a viva, explain why using a repository implementation does not make its records visible to every caller. The service checks the role, and the query checks the account's assignments.
+
+### V10 shared booking behavior
+
+In backend-java/src/main/java/bd/edu/diu/stockpilot/service/BookingTerms.java, the constructor validates quantity, date, duration and storage type. The quote method composes StorageUnit, StorageRate and BillingService. The transferCost method calls OwnedStock.sell on an allocation model to reproduce the domain rounding rule while the persistence adapters record a transfer. In a viva, explain why preliminary consent does not reserve a warehouse unit, and why the final deposit must atomically reduce the source quantity. Booking plans record intent, while the existing inventory transaction records the physical movement.
+
+### V11 registration costs and validation
+
+In backend-java/src/main/java/bd/edu/diu/stockpilot/service/RegistrationCosts.java, the constructor validates the cost components, totalKnown totals known amounts, and confirmedComplete requires explicit values when the user declares a complete breakdown. Both applications reuse this class. In a viva, explain why a blank cost cannot be treated as an expense of zero and why recording a partial cost must preserve the known amounts.
+
+### V12 interfaces and encapsulation
+
+In backend-java/src/main/java/bd/edu/diu/stockpilot/service/ProductConversation.java, the constructor receives ContextLoader, Storage and Provider implementations. The send method validates the owner and the fixed stock binding before requesting an answer. The same orchestration runs with Spring and JDBC on web and private SQLite on Android. In a viva, explain how changing the storage adapter leaves ownership and message rules in one place, and why provider text cannot set a Java evidence value.
+
+### V12.1 shared provider policy
+
+In backend-java/src/main/java/bd/edu/diu/stockpilot/service/GeminiModels.java, discover receives a page-fetching function from the web or Android transport. Both use the same credential and model rules. In a viva, explain why listing a model and generating a response are separate checks.
+
+### V12.2 portable conversation guard
+
+ProductConversation.otherCrop uses Unicode letter and mark categories on both platforms. In a viva, explain why a desktop Java test may miss a runtime portability problem and how keeping explicit boundaries preserves crop-name checks.
+
+### V12.3 focused conversation evidence
+
+ProductConversation.Focus tells the web and Android ContextLoader implementations which details to retrieve. ConversationPrompt.payload preserves message roles for Gemini. In a viva, explain why chat output may select an evidence label while Java remains responsible for the displayed figures.

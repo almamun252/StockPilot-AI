@@ -9,7 +9,8 @@ import {
   ChevronLeft,
   ChevronRight,
 } from "lucide-react";
-import { ApiError, rows } from "@/api/client";
+import { rows } from "@/api/client";
+import { feedback, fieldMessage } from "@/api/feedback";
 import { label, date, short, amount } from "@/utils/format";
 import { useLocale } from "@/i18n/provider";
 import { Button } from "./ui/button";
@@ -18,17 +19,19 @@ export function PageHeading({
   title,
   description,
   action,
+  translateTitle = true,
 }: {
   title: string;
   description: string;
   action?: ReactNode;
+  translateTitle?: boolean;
 }) {
   const { t } = useLocale();
   return (
     <div className="page-heading">
       <div>
         <div className="eyebrow">STOCKPILOT / WORKSPACE</div>
-        <h1>{t(title)}</h1>
+        <h1>{translateTitle ? t(title) : title}</h1>
         <p>{t(description)}</p>
       </div>
       {action}
@@ -40,8 +43,10 @@ export function Card({
   children,
   aside,
   className = "",
+  translateTitle = true,
 }: {
   title?: string;
+  translateTitle?: boolean;
   children: ReactNode;
   aside?: ReactNode;
   className?: string;
@@ -51,7 +56,7 @@ export function Card({
     <section className={`card ${className}`}>
       {title && (
         <header className="card-heading">
-          <h2>{t(title)}</h2>
+          <h2>{translateTitle ? t(title) : title}</h2>
           {aside}
         </header>
       )}
@@ -98,50 +103,36 @@ export function Loading() {
 export function ErrorPanel({
   error,
   retry,
+  actions,
+  signIn = false,
+  fieldLabels,
 }: {
   error: unknown;
   retry?: () => void;
+  actions?: ReactNode;
+  signIn?: boolean;
+  fieldLabels?: Record<string,string>;
 }) {
   const { t } = useLocale();
   if (!error) return null;
-  const e = error as Error;
-  const api = error instanceof ApiError ? error : null;
+  const problem = feedback(error, signIn);
   return (
     <div className="error-panel" role="alert">
-      <AlertCircle size={18} />
+      <AlertCircle size={18} aria-hidden="true"/>
       <div>
-        <strong>
-          {t(
-            api?.status === 403
-              ? "Access restricted"
-              : api?.status === 412
-                ? "Inventory changed — refresh before releasing"
-                : api?.status === 429
-                  ? "Request limit reached"
-                  : api?.status === 401
-                    ? "Your session needs attention"
-                    : "Unable to complete request",
-          )}
-        </strong>
-        <p>{t(e.message)}</p>
-        {api?.problem.fieldErrors && (
-          <ul>
-            {Object.entries(api.problem.fieldErrors).map(([k, v]) => (
-              <li key={k}>
-                {t(label(k))}: {t(v)}
-              </li>
-            ))}
-          </ul>
-        )}
-        {api?.problem.correlationId && (
-          <small>Reference: {api.problem.correlationId}</small>
-        )}
-        {retry && (
-          <Button variant="ghost" onClick={retry}>
-            <RefreshCw size={14} />
-            Retry
-          </Button>
-        )}
+        <strong>{t(problem.title)}</strong>
+        <p>{t(problem.detail)}</p>
+        {!!Object.keys(problem.fields).length && <ul>
+          {Object.entries(problem.fields).map(([key, code]) => <li key={key}>
+            {t(fieldLabels?.[key] || label(key))} · {t(fieldMessage(code))}
+          </li>)}
+        </ul>}
+        {(actions || retry) && <div className="actions">
+          {actions}
+          {retry && <Button type="button" variant="ghost" onClick={retry}>
+            <RefreshCw size={14} aria-hidden="true"/> {t("Retry")}
+          </Button>}
+        </div>}
       </div>
     </div>
   );
@@ -178,11 +169,29 @@ export function Stat({
 export function ValueView({
   value,
   name = "",
+  record,
 }: {
   value: unknown;
   name?: string;
+  record?: Entity;
 }) {
   const { t } = useLocale();
+  const namedCatalog = name
+    .replace(/_/g, "")
+    .match(/^(product|market|category)name$/i);
+  if (record && namedCatalog) {
+    const kind = namedCatalog[1].toLowerCase();
+    const id = record[kind + "Id"] || record[kind + "_id"];
+    if (typeof id === "string")
+      return <FriendlyReference kind={kind} value={id} />;
+  }
+  if (
+    typeof value === "string" &&
+    /^(name(?:En|Bn)?|(?:product|market|category|display|operator|warehouse)_?name)$/i.test(
+      name,
+    )
+  )
+    return <span>{value}</span>;
   if (value === null || value === undefined)
     return <span className="muted">{t("Unavailable")}</span>;
   if (typeof value === "boolean") return <span>{t(value ? "Yes" : "No")}</span>;
@@ -248,7 +257,7 @@ export function Details({
           <div key={k}>
             <dt>{t(label(k))}</dt>
             <dd>
-              <ValueView name={k} value={v} />
+              <ValueView name={k} value={v} record={data} />
             </dd>
           </div>
         ))}
@@ -327,7 +336,7 @@ export function DataTable({
                       />
                     )
                   ) : (
-                    <ValueView name={c.key} value={r[c.key]} />
+                    <ValueView name={c.key} value={r[c.key]} record={r} />
                   )}
                 </td>
               ))}

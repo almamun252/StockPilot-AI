@@ -1,10 +1,30 @@
-import {ProductsV4,HomeV4,ProductDetailV4} from "@/features/v4/products";
-import {SellV4} from "@/features/v4/selling";
-import {AddV4} from "@/features/v4/registration";
-import {PricesV4} from "@/features/v4/market";
-import {AdviceV4} from "@/features/v4/advice";
-import {AccountsV4} from "@/features/v4/accounts";
-import {NativeStartup} from "@/features/v4/startup";
+import { WarehouseHome, TaskCenter, WarehouseRequestDetail, WarehouseWithdrawalDetail } from "@/features/v9/tasks";
+import { WarehouseInventory, WarehouseBatchDetail, WarehouseQuality, WarehouseFacilities, WarehouseFacilityDetail } from "@/features/v9/inventory";
+import { WarehouseAccounts, WarehouseInvoice } from "@/features/v9/accounts";
+import {
+  MarketHome,
+  MarketsPage,
+  MarketDetails,
+  MarketEditor,
+} from "@/features/v8/markets";
+import { PriceEntry } from "@/features/v8/prices";
+import { ReportHistory, ReportDetails } from "@/features/v8/history";
+import {
+  Representatives,
+  RepresentativeDetails,
+  RepresentativeWizard,
+} from "@/features/v8/representatives";
+import { BilingualCatalog } from "@/features/v5/market";
+import { HomeV4 } from "@/features/v4/products";
+import { BookingWizard, Applications } from "@/features/v10/booking";
+import { MyProductsV10, ProductOverview } from "@/features/v10/products";
+import { SellV4 } from "@/features/v4/selling";
+import { AddV4 } from "@/features/v4/registration";
+import { PricesV4 } from "@/features/v4/market";
+import { ProductAssistant, ProductChat, ChatHistory } from "@/features/v12/assistant";
+import { AdviceV4 } from "@/features/v4/advice";
+import { AccountsV4 } from "@/features/v4/accounts";
+import { NativeStartup } from "@/features/v4/startup";
 import "@/features/v4/v4.css";
 import { AddProductPage, LocationsPage } from "@/features/owned/registration";
 import {
@@ -17,7 +37,6 @@ import {
   StorageChoicePage,
 } from "@/features/owned/business";
 import { RoleHome, HelpPage } from "@/features/workspace/home";
-import { StoreWizard, RequestTracking } from "@/features/workspace/storage";
 import {
   MyProducts,
   MarketPrices,
@@ -41,6 +60,7 @@ import {
   finance,
 } from "@/features/auth/session";
 import { Shell } from "@/layouts/Shell";
+import { useLocale } from "@/i18n/provider";
 import { Loading, ErrorPanel } from "@/components/common";
 import { Button } from "@/components/ui/button";
 import { AuthPage, PendingPage, ProfilePage } from "@/features/auth/pages";
@@ -136,16 +156,17 @@ function Access({ allow, children }: { allow: boolean; children: ReactNode }) {
   return allow ? <>{children}</> : <Navigate to="/unauthorized" replace />;
 }
 function NotFound({ denied = false }: { denied?: boolean }) {
+  const {t}=useLocale();
   return (
     <main className="standalone">
-      <h1>{denied ? "Access restricted" : "Page not found"}</h1>
+      <h1>{t(denied ? "Access restricted" : "Page not found")}</h1>
       <p>
-        {denied
+        {t(denied
           ? "This workspace is not available for your current role."
-          : "The requested page does not exist."}
+          : "The requested page does not exist.")}
       </p>
       <Button asChild>
-        <Link to="/">Return to overview</Link>
+        <Link to="/">{t("Return to overview")}</Link>
       </Button>
     </main>
   );
@@ -178,7 +199,7 @@ export function App() {
     privateAccess = customer(role) || operational(role);
   return (
     <Boundary>
-      <NativeStartup/>
+      <NativeStartup />
       <BrowserRouter>
         <Suspense fallback={<Loading />}>
           <Routes>
@@ -188,12 +209,86 @@ export function App() {
             <Route path="/unauthorized" element={<NotFound denied />} />
             <Route element={<Protected />}>
               <Route element={<Shell />}>
-                <Route index element={<RoleHome />} />
-                <Route path="product/:context/:id" element={<ProductDetailV4/>}/>
-                <Route path="my-business" element={<HomeV4/>}/>
+                <Route index element={operational(role) ? <WarehouseHome /> : <RoleHome />} />
+                {[
+                  ["warehouse/tasks", <TaskCenter />],
+                  ["warehouse/requests/:id", <WarehouseRequestDetail />],
+                  ["warehouse/withdrawals/:id", <WarehouseWithdrawalDetail />],
+                  ["warehouse/inventory", <WarehouseInventory />],
+                  ["warehouse/batches/:id", <WarehouseBatchDetail />],
+                  ["warehouse/quality/:id", <WarehouseQuality />],
+                  ["warehouse/facilities", <WarehouseFacilities />],
+                  ["warehouse/facilities/:id", <WarehouseFacilityDetail />],
+                ].map(([path, element]) => <Route key={String(path)} path={String(path)} element={<Access allow={operational(role)}>{element}</Access>}/>)}
+                {[
+                  ["warehouse/accounts", <WarehouseAccounts />],
+                  ["warehouse/accounts/advanced", <Billing />],
+                  ["warehouse/invoices/:id", <WarehouseInvoice />],
+                ].map(([path, element]) => <Route key={String(path)} path={String(path)} element={<Access allow={role === "WAREHOUSE_MANAGER"}>{element}</Access>}/>)}
+                <Route path="warehouse-business/advanced" element={<Access allow={role === "WAREHOUSE_MANAGER"}><WarehouseBusinessPage /></Access>}/>
+                {[
+                  ["my-markets", <MarketsPage />],
+                  ["markets/manage", <MarketsPage />],
+                  ["markets/manage/:id", <MarketDetails />],
+                  ["update-prices", <PriceEntry />],
+                  ["market-history", <ReportHistory />],
+                  ["market-history/:id", <ReportDetails />],
+                ].map(([path, element]) => (
+                  <Route
+                    key={String(path)}
+                    path={String(path)}
+                    element={
+                      <Access
+                        allow={
+                          admin ||
+                          role === "MARKET_ADMIN" ||
+                          role === "MARKET_REPRESENTATIVE"
+                        }
+                      >
+                        {element}
+                      </Access>
+                    }
+                  />
+                ))}
+                {[
+                  ["market-management", <MarketHome />],
+                  ["markets/manage/new", <MarketEditor />],
+                  ["markets/manage/:id/edit", <MarketEditor />],
+                  ["market-corrections", <ReportHistory corrections />],
+                  ["market-corrections/:id", <ReportDetails corrections />],
+                  ["market-representatives", <Representatives />],
+                  ["market-representatives/:id", <RepresentativeDetails />],
+                  ["users/representatives/new", <RepresentativeWizard />],
+                ].map(([path, element]) => (
+                  <Route
+                    key={String(path)}
+                    path={String(path)}
+                    element={
+                      <Access allow={admin || role === "MARKET_ADMIN"}>
+                        {element}
+                      </Access>
+                    }
+                  />
+                ))}
+                <Route
+                  path="market-catalog"
+                  element={
+                    admin || role === "MARKET_ADMIN" ? (
+                      <BilingualCatalog />
+                    ) : (
+                      <Navigate to="/unauthorized" />
+                    )
+                  }
+                />
+
+                <Route
+                  path="product/:context/:id"
+                  element={<ProductOverview />}
+                />
+                <Route path="my-business" element={<HomeV4 />} />
                 <Route path="add-products" element={<AddV4 />} />
                 <Route path="storage-locations" element={<LocationsPage />} />
-                <Route path="my-stock" element={<ProductsV4 />} />
+                <Route path="my-stock" element={<MyProductsV10 />} />
                 <Route path="owned/:id" element={<OwnedProductPage />} />
                 <Route
                   path="product-care/:id"
@@ -201,7 +296,7 @@ export function App() {
                 />
                 <Route
                   path="warehouse-business"
-                  element={<WarehouseBusinessPage />}
+                  element={operational(role) ? <Access allow={role === "WAREHOUSE_MANAGER"}><WarehouseHome/></Access> : <WarehouseBusinessPage />}
                 />
                 <Route path="storage-choice" element={<StorageChoicePage />} />
                 <Route path="help" element={<HelpPage />} />
@@ -210,7 +305,7 @@ export function App() {
                   path="store"
                   element={
                     <Access allow={customer(role)}>
-                      <StoreWizard />
+                      <BookingWizard />
                     </Access>
                   }
                 />
@@ -218,7 +313,7 @@ export function App() {
                   path="my-requests"
                   element={
                     <Access allow={customer(role)}>
-                      <RequestTracking />
+                      <Applications />
                     </Access>
                   }
                 />
@@ -226,7 +321,7 @@ export function App() {
                   path="my-products"
                   element={
                     <Access allow={finance(role)}>
-                      <ProductsV4 />
+                      <MyProductsV10 />
                     </Access>
                   }
                 />
@@ -251,10 +346,13 @@ export function App() {
                   path="advice"
                   element={
                     <Access allow={finance(role)}>
-                      <AdviceV4 />
+                      <ProductAssistant />
                     </Access>
                   }
                 />
+                <Route path="advice/history" element={<Access allow={finance(role)}><ChatHistory/></Access>}/>
+                <Route path="advice/chat/:id" element={<Access allow={finance(role)}><ProductChat/></Access>}/>
+                <Route path="advice/tools" element={<Access allow={finance(role)}><AdviceV4/></Access>}/>
                 <Route path="profile" element={<ProfilePage />} />
                 <Route
                   path="settings/ai"
@@ -267,7 +365,7 @@ export function App() {
                 <Route
                   path="users"
                   element={
-                    <Access allow={admin}>
+                    <Access allow={admin || role === "MARKET_ADMIN"}>
                       <Users />
                     </Access>
                   }
@@ -280,7 +378,7 @@ export function App() {
                     path={kind}
                     element={
                       <Access allow={kind !== "categories" || admin}>
-                        <Catalog kind={kind} />
+                        {kind === "warehouses" && operational(role) ? <WarehouseFacilities /> : <Catalog kind={kind} />}
                       </Access>
                     }
                   />
@@ -289,7 +387,7 @@ export function App() {
                   path="inventory"
                   element={
                     <Access allow={privateAccess}>
-                      <Inventory />
+                      {operational(role) ? <WarehouseInventory /> : <Inventory />}
                     </Access>
                   }
                 />
@@ -297,7 +395,7 @@ export function App() {
                   path="requests"
                   element={
                     <Access allow={privateAccess}>
-                      <Requests />
+                      {operational(role) ? <TaskCenter /> : <Requests />}
                     </Access>
                   }
                 />
@@ -313,7 +411,7 @@ export function App() {
                   path="quality"
                   element={
                     <Access allow={privateAccess}>
-                      <Quality />
+                      {operational(role) ? <TaskCenter initial="quality" /> : <Quality />}
                     </Access>
                   }
                 />
@@ -321,7 +419,7 @@ export function App() {
                   path="billing"
                   element={
                     <Access allow={finance(role) || admin}>
-                      <Billing />
+                      {role === "WAREHOUSE_MANAGER" ? <WarehouseAccounts /> : <Billing />}
                     </Access>
                   }
                 />
@@ -329,7 +427,7 @@ export function App() {
                   path="withdrawals"
                   element={
                     <Access allow={privateAccess}>
-                      <Withdrawals />
+                      {operational(role) ? <TaskCenter initial="release" /> : <Withdrawals />}
                     </Access>
                   }
                 />

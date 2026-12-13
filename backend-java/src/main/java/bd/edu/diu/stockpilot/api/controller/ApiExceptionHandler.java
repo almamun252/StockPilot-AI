@@ -3,6 +3,7 @@ package bd.edu.diu.stockpilot.api.controller;
 import bd.edu.diu.stockpilot.api.dto.ApiError;
 import bd.edu.diu.stockpilot.application.account.AccountException;
 import bd.edu.diu.stockpilot.security.ErrorResponder;
+import bd.edu.diu.stockpilot.service.InputProblem;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.ConstraintViolationException;
 import org.slf4j.*;
@@ -33,22 +34,41 @@ public class ApiExceptionHandler {
             case NOT_FOUND -> 404; case CONFLICT -> 409; case PRECONDITION -> 428; case RATE_LIMITED -> 429;
         };
         String code=error.getKind()==AccountException.Kind.UNAUTHENTICATED ? "AUTHENTICATION_FAILED" : error.getKind().name();
-        return result(status,code,error.getMessage(),Map.of(),request);
+        String classified=InputProblem.legacyCode(error.getMessage(),code);
+        return result(status,classified,classified.equals(code)?error.getMessage():"Review the operation details",Map.of(),request);
+    }
+    @ExceptionHandler(InputProblem.class)
+    public ResponseEntity<ApiError> inputProblem(InputProblem error,HttpServletRequest request) {
+        int status=switch(error.code()) {
+            case "CHAT_NOT_FOUND" -> 404;
+            case "CHAT_CONTEXT_FAILED" -> 503;
+            case "CHAT_CHANGED","CHAT_FULL" -> 409;
+            default -> 400;
+        };
+        return result(status,error.code(),"Review the conversation or form details",error.fields(),request);
     }
     @ExceptionHandler(MethodArgumentNotValidException.class)
     public ResponseEntity<ApiError> validation(MethodArgumentNotValidException error,HttpServletRequest request) {
         Map<String,String> fields=new LinkedHashMap<>();
-        error.getBindingResult().getFieldErrors().forEach(field -> fields.putIfAbsent(field.getField(),field.getDefaultMessage()));
+        error.getBindingResult().getFieldErrors().forEach(field -> fields.putIfAbsent(field.getField(),switch(Objects.toString(field.getCode(),"")) {
+            case "NotNull","NotBlank","NotEmpty" -> "FIELD_REQUIRED";
+            case "Positive" -> "POSITIVE_VALUE_REQUIRED";
+            case "PositiveOrZero","DecimalMin","Min" -> "CHECK_MINIMUM";
+            case "Max","DecimalMax" -> "CHECK_MAXIMUM";
+            case "Email" -> "EMAIL_REQUIRED";
+            case "Size","Length" -> "CHECK_LENGTH";
+            default -> "CHECK_VALUE";
+        }));
         return result(400,"VALIDATION_FAILED","Request validation failed",fields,request);
     }
     @ExceptionHandler({HttpMessageNotReadableException.class,MethodArgumentTypeMismatchException.class,
                        MissingRequestHeaderException.class,IllegalArgumentException.class,ArithmeticException.class,ConstraintViolationException.class})
     public ResponseEntity<ApiError> invalid(Exception error,HttpServletRequest request) {
-        return result(400,"INVALID_REQUEST","Malformed request, unsupported field or invalid value",Map.of(),request);
+        return result(400,InputProblem.legacyCode(error.getMessage(),"INVALID_REQUEST"),"Check the supplied information",Map.of(),request);
     }
     @ExceptionHandler(bd.edu.diu.stockpilot.domain.exception.StockPilotException.class)
     public ResponseEntity<ApiError> domain(bd.edu.diu.stockpilot.domain.exception.StockPilotException error,HttpServletRequest request) {
-        return result(409,"DOMAIN_CONFLICT","Operation conflicts with the current business state",Map.of(),request);
+        return result(409,InputProblem.legacyCode(error.getMessage(),"DOMAIN_CONFLICT"),"Operation conflicts with the current business state",Map.of(),request);
     }
     @ExceptionHandler(DataIntegrityViolationException.class)
     public ResponseEntity<ApiError> conflict(DataIntegrityViolationException error,HttpServletRequest request) {
@@ -77,4 +97,3 @@ public class ApiExceptionHandler {
                 .body(new ApiError(code,message,fields,ErrorResponder.correlation(request)));
     }
 }
-

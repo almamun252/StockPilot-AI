@@ -1,3 +1,4 @@
+import {MarketHome} from "@/features/v8/markets";
 import {HomeV4} from "@/features/v4/products";
 import {
   useOwnedWorkspace,
@@ -33,7 +34,7 @@ const DashboardPage = lazy(() =>
     default: m.DashboardPage,
   })),
 );
-export function RoleHome() { const {user}=useSession(); return customer(user!.role)?<HomeV4/>:<OperationalHome/>; }
+export function RoleHome() { const {user}=useSession(); return ["MARKET_REPRESENTATIVE","MARKET_ADMIN"].includes(user?.role || "")?<MarketHome/>:customer(user!.role)?<HomeV4/>:<OperationalHome/>; }
 function OperationalHome() {
   const { user } = useSession();
   const workspace = useOwnedWorkspace();

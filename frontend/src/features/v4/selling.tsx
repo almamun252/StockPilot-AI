@@ -1,3 +1,4 @@
+import { ProductImage } from "@/features/v7/ProductImage";
 import { useSession, customer } from "@/features/auth/session";
 import { useLocalizedValidation } from "@/hooks/validation";
 import { useState, useEffect } from "react";
@@ -240,7 +241,8 @@ function SaleForm({ stock, clear }: { stock: Stock; clear: () => void }) {
   }
   return (
     <>
-      <Card title={name}>
+      <Card translateTitle={false} title={name}>
+        <ProductImage productId={stock.product} className="v7-advice-image" />
         <p>
           {stockPlace(stock, catalog.warehouses)} · {t("Available Quantity")}:{" "}
           {amount(available, "kg")}

@@ -64,6 +64,11 @@ public final class ExperienceService {
     return value == null ? BigDecimal.ZERO : new BigDecimal(value.toString()).movePointLeft(2);
   }
 
+  public Map<String,Object> registrationCosts(String actor,Map<String,Object> body) {
+    accounts.requireActive(actor);
+    return bd.edu.diu.stockpilot.service.RegistrationCosts.preview(body);
+  }
+
   public Map<String, Object> cost(String actor, Map<String, Object> body) {
     accounts.requireActive(actor);
     return reviews.cost(decimal(body, "quantityKg"), decimal(body, "priceBdtPerKg"));
@@ -176,13 +181,61 @@ public final class ExperienceService {
         });
   }
 
+  public List<Map<String, Object>> marketComparisons(String actor, String product, String type) {
+    accounts.requireActive(actor);
+    Checks.id(product);
+    if (!Set.of("WHOLESALE", "RETAIL").contains(type))
+      throw new IllegalArgumentException("Unsupported price type");
+    var today = clock.instant().atZone(java.time.ZoneId.of("Asia/Dhaka")).toLocalDate();
+    List<Map<String, Object>> result = new ArrayList<>();
+    for (var location : marketRepository.markets(null, 0, 100)) {
+      if (location.get("active") != null
+          && !"1".equals(location.get("active").toString())
+          && !Boolean.TRUE.equals(location.get("active"))) continue;
+      String market = location.get("id").toString(), source = "ACTUAL";
+      var series =
+          marketRepository.series(
+              product,
+              market,
+              type,
+              bd.edu.diu.stockpilot.domain.enums.DataProvenance.ACTUAL,
+              today.minusDays(365),
+              today);
+      if (series.isEmpty()) {
+        source = "SIMULATED";
+        series =
+            marketRepository.series(
+                product,
+                market,
+                type,
+                bd.edu.diu.stockpilot.domain.enums.DataProvenance.SIMULATED,
+                today.minusDays(365),
+                today);
+      }
+      if (series.isEmpty()) continue;
+      var latest = series.get(series.size() - 1);
+      Map<String, Object> row = new LinkedHashMap<>();
+      row.put("marketId", market);
+      row.put("observedOn", latest.get("observed_on"));
+      row.put("provenance", source);
+      row.put(
+          "priceBdtPerKg",
+          new BigDecimal(latest.get("price_micro_bdt").toString())
+              .movePointLeft(6)
+              .toPlainString());
+      result.add(row);
+    }
+    return result;
+  }
+
   public Map<String, Object> marketPrices(String actor, String market, String type, String source) {
     accounts.requireActive(actor);
     Checks.id(market);
     marketRepository.market(market);
     if (!Set.of("WHOLESALE", "RETAIL").contains(type))
       throw new IllegalArgumentException("Unsupported price type");
-    var provenance = bd.edu.diu.stockpilot.domain.enums.DataProvenance.valueOf(source);
+    if (!Set.of("AUTO", "ACTUAL", "SIMULATED").contains(source))
+      throw new IllegalArgumentException("Unsupported price source");
     var today = clock.instant().atZone(java.time.ZoneId.of("Asia/Dhaka")).toLocalDate();
     List<Map<String, Object>> items = new ArrayList<>();
     String latest = "";
@@ -194,9 +247,27 @@ public final class ExperienceService {
                       null, null, null, null, true, page, 100, "name"))
               .getItems();
       for (var product : products) {
+        String chosen = source.equals("AUTO") ? "ACTUAL" : source;
         var series =
             marketRepository.series(
-                product.getDomain().getId(), market, type, provenance, today.minusDays(365), today);
+                product.getDomain().getId(),
+                market,
+                type,
+                bd.edu.diu.stockpilot.domain.enums.DataProvenance.valueOf(chosen),
+                today.minusDays(365),
+                today);
+        if (source.equals("AUTO") && series.isEmpty()) {
+          chosen = "SIMULATED";
+          series =
+              marketRepository.series(
+                  product.getDomain().getId(),
+                  market,
+                  type,
+                  bd.edu.diu.stockpilot.domain.enums.DataProvenance.SIMULATED,
+                  today.minusDays(365),
+                  today);
+        }
+        var provenance = bd.edu.diu.stockpilot.domain.enums.DataProvenance.valueOf(chosen);
         if (series.isEmpty()) continue;
         var observation = series.get(series.size() - 1);
         String date = observation.get("observed_on").toString();
@@ -219,8 +290,11 @@ public final class ExperienceService {
                 .movePointLeft(6)
                 .toPlainString());
         item.put("observedOn", date);
-        item.put("provenance", source);
+        item.put("provenance", chosen);
+        item.putAll(bd.edu.diu.stockpilot.service.market.MarketPriceSelection.movement(series));
         item.put("source", observation.get("source"));
+        for (String field : List.of("origin", "verification", "demo_environment"))
+          item.put(field, observation.get(field));
         item.put(
             "trend",
             new bd.edu.diu.stockpilot.analysis.market.MarketAnalysis()

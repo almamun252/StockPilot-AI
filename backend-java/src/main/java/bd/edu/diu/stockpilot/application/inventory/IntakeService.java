@@ -28,10 +28,11 @@ public final class IntakeService {
     private final UserFactory factory;
     private final TransactionTemplate transactions;
     private final Clock clock;
+    private final BookingLedger bookings;
     public IntakeService(InventoryRepository inventory,CatalogRepository catalog,UserRepository users,AccountService accounts,
-                         UserFactory factory,TransactionTemplate transactions,Clock clock) {
+                         UserFactory factory,TransactionTemplate transactions,Clock clock,BookingLedger bookings) {
         this.inventory=inventory; this.catalog=catalog; this.users=users; this.accounts=accounts;
-        this.factory=factory; this.transactions=transactions; this.clock=clock;
+        this.factory=factory; this.transactions=transactions; this.clock=clock; this.bookings=bookings;
     }
     private User actor(String id) { return accounts.requireActive(id).getUser(); }
     private boolean customer(User user) { return user instanceof Customer; }
@@ -157,16 +158,28 @@ public final class IntakeService {
         model.approve(approver,r.getDecidedAt());
         return model;
     }
+    @SuppressWarnings("unchecked")
+    private BookingTerms bookingTerms(Map<String,Object> booking) {
+        return BookingTerms.read((Map<String,Object>)booking.get("terms"));
+    }
     public Inspection inspect(String actorId,String requestId,BigDecimal received,ProductCondition condition,boolean accepted,BigDecimal temperature,String notes,String key) {
-        String result=mutate(actorId,"P06_INSPECT",key,hash(requestId,received,condition,accepted,temperature,notes),()->operator(actorId,inventory.request(Checks.id(requestId)),Operation.INSPECT),()->{
+        return inspect(actorId,requestId,received,condition,accepted,temperature,notes,null,key);
+    }
+    public Inspection inspect(String actorId,String requestId,BigDecimal received,ProductCondition condition,boolean accepted,BigDecimal temperature,String notes,String packaging,String key) {
+        String digest=packaging==null?hash(requestId,received,condition,accepted,temperature,notes):hash(requestId,received,condition,accepted,temperature,notes,packaging);
+        String result=mutate(actorId,"P06_INSPECT",key,digest,()->operator(actorId,inventory.request(Checks.id(requestId)),Operation.INSPECT),()->{
             Request r=inventory.request(requestId);
             if (r.getStatus()!=RequestStatus.SUBMITTED && r.getStatus()!=RequestStatus.APPROVED) { conflict("A terminal request cannot be inspected"); }
+            var booking = bookings.plan(requestId);
+            if (!booking.isEmpty() && !"ARRIVED".equals(booking.get("phase"))) conflict("Record product arrival before physical inspection");
+            if (!booking.isEmpty() && r.getStatus()==RequestStatus.APPROVED && !booking.containsKey("allocatedUnitId")) conflict("Choose a storage unit before receiving");
+            BigDecimal agreed = booking.isEmpty()?r.getQuantityKg():bookingTerms(booking).quantity();
             BigDecimal receivedQuantity=validateReceived(received); // Domain quantity conventions; original requested quantity is never changed.
             BigDecimal measured=Objects.requireNonNull(temperature).setScale(2,java.math.RoundingMode.UNNECESSARY);
             measured.movePointRight(2).longValueExact();
             if (notes==null || notes.isBlank() || notes.length()>254) { throw new IllegalArgumentException("Meaningful inspection notes are required"); }
             StorageRequest model=submittedModel(r);
-            if (accepted && (receivedQuantity.compareTo(r.getQuantityKg())>0 || condition==ProductCondition.SPOILED
+            if (accepted && (receivedQuantity.compareTo(agreed)>0 || condition==ProductCondition.SPOILED
                     || measured.compareTo(model.getProduct().getRequirements().getMinimumCelsius())<0
                     || measured.compareTo(model.getProduct().getRequirements().getMaximumCelsius())>0)) {
                 conflict("Accepted goods must fit requested quantity and configured condition/temperature requirements");
@@ -176,7 +189,10 @@ public final class IntakeService {
             model.inspect(inspector,Objects.requireNonNull(condition),accepted,clock.instant(),notes);
             Inspection inspection=new Inspection(UUID.randomUUID().toString(),r.getId(),actorId,inspector.getRole(),clock.instant(),condition,accepted,measured,receivedQuantity,notes.strip(),
                     r.getStatus()==RequestStatus.APPROVED ? "RECEIPT" : "INTAKE");
-            inventory.insertInspection(inspection); return inspection.getId();
+            inventory.insertInspection(inspection);
+            if (!booking.isEmpty() && packaging!=null && !packaging.isBlank())
+                bookings.event(requestId,actorId,"PACKAGING_CHECKED",clock.instant(),Map.of("packagingCondition",packaging.strip()));
+            return inspection.getId();
         });
         Inspection i=inventory.inspection(result); request(actorId,i.getRequestId()); return i;
     }
@@ -228,7 +244,9 @@ public final class IntakeService {
         if (!product.isActive() || !catalog.category(product.getDomain().getCategory().getId()).isActive()) { reasons.add("PRODUCT_INACTIVE"); }
         if (!unit.isActive()) { reasons.add("UNIT_INACTIVE"); }
         if (!Objects.equals(unit.getWarehouseId(),r.getWarehouseId())) { reasons.add("WRONG_WAREHOUSE"); }
-        if (r.getPreferredStorageType()!=null && r.getPreferredStorageType()!=unit.getDomain().getStorageType()) { reasons.add("PREFERRED_TYPE_MISMATCH"); }
+        var booking=bookings.plan(r.getId());
+        StorageType preferred=booking.isEmpty()?r.getPreferredStorageType():bookingTerms(booking).type();
+        if (preferred!=null && preferred!=unit.getDomain().getStorageType()) { reasons.add("PREFERRED_TYPE_MISMATCH"); }
         if (!unit.getDomain().isCompatible(product.getDomain())) { reasons.add("INCOMPATIBLE_STORAGE"); }
         if (unit.getOccupiedKg().add(quantity).compareTo(unit.getDomain().getCapacityKg())>0) { reasons.add("INSUFFICIENT_CAPACITY"); }
         try { rateAt(unit.getDomain().getId(),at); } catch (AccountException error) { reasons.add("NO_EFFECTIVE_RATE"); }
@@ -270,10 +288,29 @@ public final class IntakeService {
             if (destination==null) { conflict("Storage unit is not attached to requested warehouse"); }
             destination.checkCapacity(unit.getOccupiedKg(),acceptedKg); // Same core capacity behavior, with authoritative DB occupancy.
             StorageRate rate=rateAt(unitId,clock.instant()); destination.registerRate(rate);
-            StockDeposit deposit=new StockDeposit(UUID.randomUUID().toString(),model,acceptedKg,cost,receiver,clock.instant());
+            var booking = bookings.plan(requestId);
+            if (!booking.isEmpty() && !"RECEIPT".equals(receipt.getStage())) conflict("Confirm physical receiving first");
+            if (!booking.isEmpty() && !unitId.equals(booking.get("allocatedUnitId"))) conflict("Deposit must use the selected storage unit");
+            String source = (String)booking.get("sourceStockId");
+            BigDecimal lotCost = cost;
+            if (source!=null) {
+                var transfer=bookings.transferCost(requestId,source,r.getOwnerId(),r.getProductId(),actorId,acceptedKg,clock.instant());
+                lotCost=transfer.cost();
+                booking.put("costsComplete",transfer.complete());
+            }
+            StockDeposit deposit=new StockDeposit(UUID.randomUUID().toString(),model,acceptedKg,lotCost,receiver,clock.instant());
             StorageBatch batch=new InventoryService(new BillingService()).deposit(UUID.randomUUID().toString(),deposit,destination,expiry);
             inventory.insertBatch(batch,receipt.getId());
             inventory.transition(r,model.getStatus(),actorId,"Physical deposit completed",null,clock.instant());
+            if (!booking.isEmpty()) {
+                LocalDate stored = clock.instant().atZone(BookingTerms.DHAKA).toLocalDate();
+                booking.put("batchId",batch.getId());
+                booking.put("storedOn",stored.toString());
+                booking.put("collectionOn",stored.plusDays(bookingTerms(booking).days()).toString());
+                booking.put("actualRateId",rate.getId());
+                bookings.save(requestId,source,0,"STORED",booking);
+                bookings.event(requestId,actorId,"BOOKING_STORED",clock.instant(),Map.of("quantityKg",acceptedKg.toPlainString(),"collectionOn",booking.get("collectionOn")));
+            }
             return batch.getId();
         });
         return batch(actorId,result);

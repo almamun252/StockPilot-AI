@@ -45,19 +45,21 @@ test("guided registration, selected-product advice, partial/full sales and accou
 }) => {
   await login(page);
   await expect(
-    page.locator(".goal-grid").getByRole("link", { name: /Sell Products/ }),
+    page.locator(".v7-quick-actions").getByRole("link", { name: /Sell Product/ }),
   ).toBeVisible();
   await page
-    .locator(".goal-grid")
-    .getByRole("link", { name: /Sell Products/ })
+    .locator(".v7-quick-actions")
+    .getByRole("link", { name: /Sell Product/ })
     .click();
   await expect(page.locator(".v4-product").first()).toBeVisible();
   await expect(page.locator("#main select")).toHaveCount(0);
   const { product, location } = await prepare(page, true);
   await page.goto(state().web + "/add-products");
-  await page.getByRole("button", { name: product.name, exact: true }).click();
+  await page.locator(".v7-picker-grid").getByRole("button", { name: product.name, exact: true }).click();
+  await page.getByRole("button", { name: "Continue", exact: true }).click();
   await page.getByLabel("Quantity (kg)", { exact: true }).fill("3");
   await page.getByLabel("Total cost (BDT)", { exact: true }).fill("100.01");
+  await page.getByRole("button", { name: "Continue", exact: true }).click();
   await page.getByRole("radio", { name: location.name }).check();
   await page
     .locator("details")
@@ -76,7 +78,8 @@ test("guided registration, selected-product advice, partial/full sales and accou
       "All applicable costs are recorded, including explicit zero expenses",
     )
     .check();
-  await page.getByRole("button", { name: "Save Product", exact: true }).click();
+  await page.getByRole("button", { name: "Review details", exact: true }).click();
+  await page.getByRole("button", { name: "Confirm product", exact: true }).click();
   await expect(
     page.getByRole("heading", { name: "Product added", exact: true }),
   ).toBeVisible();
@@ -165,10 +168,13 @@ test("unknown optional information and collection requests never fabricate a sal
   await login(page);
   const { product, location } = await prepare(page, false);
   await page.goto(state().web + "/add-products");
-  await page.getByRole("button", { name: product.name, exact: true }).click();
+  await page.locator(".v7-picker-grid").getByRole("button", { name: product.name, exact: true }).click();
+  await page.getByRole("button", { name: "Continue", exact: true }).click();
   await page.getByLabel("Quantity (kg)", { exact: true }).fill("1");
+  await page.getByRole("button", { name: "Continue", exact: true }).click();
   await page.getByRole("radio", { name: location.name }).check();
-  await page.getByRole("button", { name: "Save Product", exact: true }).click();
+  await page.getByRole("button", { name: "Review details", exact: true }).click();
+  await page.getByRole("button", { name: "Confirm product", exact: true }).click();
   await expect(
     page.getByRole("heading", { name: "Product added", exact: true }),
   ).toBeVisible();
@@ -214,11 +220,10 @@ test("mobile market detail, five tabs, Bangla and warehouse business separation"
   await expect(page.locator(".native-bottom a")).toHaveCount(4);
   await expect(page.locator(".native-bottom button")).toHaveCount(1);
   await page.goto(state().web + "/prices");
-  await expect(page.locator(".v4-market-row").first()).toBeVisible();
-  await expect(page.locator(".v4-market-row").first()).toContainText(
-    "SIMULATED",
-  );
-  await page.locator(".v4-market-row").first().click();
+  await expect(page.locator(".v6-price-row").first()).toBeVisible();
+  await expect(page.locator(".v6-price-row").first()).not.toContainText("SIMULATED");
+  await expect(page.getByText("University showcase: some prices are illustrative. Check observation details before trading.")).toBeVisible();
+  await page.locator(".v6-price-row").first().click();
   await expect(
     page.getByText(
       "Future prices are estimates, not promises. Missing information stays unavailable.",
@@ -261,7 +266,7 @@ test("mobile market detail, five tabs, Bangla and warehouse business separation"
     .first()
     .click();
   await expect(
-    manager.locator(".goal-grid").getByRole("link", { name: /Sell Products/ }),
+    manager.locator(".v7-quick-actions").getByRole("link", { name: /Sell Product/ }),
   ).toBeVisible();
   await context.close();
 });

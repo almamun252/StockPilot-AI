@@ -24,6 +24,7 @@ type Scenario = {
 export function useDemo() {
   return useApi<{
     enabled: boolean;
+    marketRole?: string;
     password?: string;
     emails?: string[];
     stale?: boolean;
@@ -69,6 +70,13 @@ export function QuickDemoAccess() {
     ["Warehouse Staff", "Inspections, deposits and releases", ClipboardCheck],
     ["Farmer", "Owned harvest, sales and market advice", Leaf],
     ["Trader", "Supplier lots, storage and sales", ShoppingBasket],
+    [
+      demo.data?.marketRole === "MARKET_ADMIN"
+        ? "Market Administrator"
+        : "Market Representative",
+      "Market Management",
+      ShoppingBasket,
+    ],
   ] as const;
   if (!demo.data?.enabled) return null;
   async function enter(email: string) {

@@ -30,13 +30,13 @@ try {
     Invoke-Checked 'node.exe' @('scripts/secure-assets.mjs')
     Invoke-Checked 'node.exe' @('node_modules/@capacitor/cli/bin/capacitor','sync','android')
     Set-Location (Join-Path $mobileRoot 'android')
-    $gradleTasks = @('--no-daemon',':app:assembleDebug')
+    $gradleTasks = @('--no-daemon',':app:assembleDemo')
     if ($Verify) { $gradleTasks += ':app:testDebugUnitTest' }
     Invoke-Checked '.\gradlew.bat' $gradleTasks
     $artifactRoot = Join-Path $mobileRoot 'artifacts'
     New-Item -ItemType Directory -Force -Path $artifactRoot | Out-Null
-    $outputPath = Join-Path $artifactRoot 'StockPilot-AI-v0.13.2-demo.apk'
-    Copy-Item -LiteralPath 'app\build\outputs\apk\debug\app-debug.apk' -Destination $outputPath -Force
+    $outputPath = Join-Path $artifactRoot 'StockPilot-AI-v0.13.14-demo.apk'
+    Copy-Item -LiteralPath 'app\build\outputs\apk\demo\app-demo.apk' -Destination $outputPath -Force
     Write-Host "APK: $outputPath"
     Get-FileHash -Algorithm SHA256 -LiteralPath $outputPath
 } finally {

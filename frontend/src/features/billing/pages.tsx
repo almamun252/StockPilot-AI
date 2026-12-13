@@ -1,5 +1,6 @@
 import {receipt} from "@/components/lookup";
 import { useState } from "react";
+import { useLocale } from "@/i18n/provider";
 import { useSession } from "@/features/auth/session";
 import { ResourcePage, QueryCard } from "@/components/resources";
 import {
@@ -14,12 +15,13 @@ import { Card, DataTable, Details } from "@/components/common";
 import { Button } from "@/components/ui/button";
 import { params } from "@/api/client";
 import type { Entity } from "@/types/api";
-function InvoiceView({ r }: { r: Entity }) {
+export function InvoiceView({ r, actionsOnly = false }: { r: Entity; actionsOnly?: boolean }) {
   const { user } = useSession();
+  const {t}=useLocale();
   const manager = user?.role === "WAREHOUSE_MANAGER";
   return (
     <>
-      <section className="invoice-print">
+      {!actionsOnly && <section className="invoice-print">
         <div className="invoice-brand">
           <strong>StockPilot AI</strong>
           <span>STORAGE INVOICE · BDT</span>
@@ -38,20 +40,20 @@ function InvoiceView({ r }: { r: Entity }) {
             key,
           }))}
         />
-      </section>
+      </section>}
       <div className="actions no-print">
         {import.meta.env.VITE_STOCKPILOT_MOBILE !== "true" && <Button variant="secondary" onClick={() => window.print()}>
-          Print invoice
+          {t("Print invoice")}
         </Button>}
         {manager && r.status === "DRAFT" && (
           <>
             <ActionForm
-              title="Add approved fee"
+              title="Add approved fee" compactReceipt={actionsOnly}
               path={`/invoices/${r.id}/items`}
               fields={[field("description"), decimal("handlingAmountBdt")]}
             />
             <ActionForm
-              title="Issue invoice"
+              title="Issue invoice" compactReceipt={actionsOnly}
               path={`/invoices/${r.id}/issue`}
               omitBody
               confirmation="Issue this draft and retain its items permanently. Issued invoices cannot be edited or voided through the current API."
@@ -60,7 +62,7 @@ function InvoiceView({ r }: { r: Entity }) {
         )}
         {manager && r.status === "ISSUED" && (
           <ActionForm
-            title="Record payment"
+            title="Record payment" compactReceipt={actionsOnly}
             path={`/invoices/${r.id}/payments`}
             fields={[decimal("amountBdt"), field("receiptReference")]}
             confirmation="Record an actual manual receipt. This does not charge a payment gateway. Use a unique receipt reference."

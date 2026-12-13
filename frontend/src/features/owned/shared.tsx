@@ -1,3 +1,4 @@
+import { useSession } from "@/features/auth/session";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { useApi } from "@/hooks/data";
@@ -15,7 +16,7 @@ import { useCommand, Advanced, TextLink } from "@/features/workspace/shared";
 import { amount, date } from "@/utils/format";
 import type { Entity } from "@/types/api";
 export function useOwnedWorkspace() {
-  return useApi<{ warehouses: Entity[] }>("/v3/workspace");
+  return useApi<{ warehouses: Entity[]; assignedWarehouses?: Entity[] }>("/v3/workspace", !["MARKET_ADMIN","MARKET_REPRESENTATIVE"].includes(useSession().user?.role || ""));
 }
 export function GuideView({ data }: { data: Entity }) {
   const { t } = useLocale();

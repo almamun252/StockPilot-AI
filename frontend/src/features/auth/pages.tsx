@@ -199,11 +199,12 @@ export function AuthPage({ register = false }: { register?: boolean }) {
               </>
             )}
             <ErrorPanel
+              signIn={!register}
               error={error || (register ? policy.error : undefined)}
             />
             <Button disabled={busy || (register && !policy.data)} type="submit">
               {busy
-                ? "Please wait…"
+                ? t("Please wait…")
                 : t(register ? "Create account" : "Sign in")}
               <ArrowRight size={17} />
             </Button>

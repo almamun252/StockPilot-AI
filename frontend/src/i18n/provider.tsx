@@ -1,3 +1,11 @@
+import { geminiBn } from "./gemini";
+import { v12bn } from "./v12";
+import { v11bn } from "./v11";
+import { v10bn, v10en } from "./v10";
+import {v9bn} from "./v9";
+import {v8bn} from "./v8";
+import {v7bn} from "./v7";
+import {v5bn,v5en} from "./v5";
 import {v4bn,v4en} from "./v4";
 import { v3bn, v3en } from "./v3";
 import { v2bn, friendly } from "./v2";
@@ -238,7 +246,7 @@ export function LocaleProvider({ children }: { children: ReactNode }) {
         setLanguage,
         t: (s) =>
           language === "bn"
-            ? v4bn[s] || v4bn[label(s)] || v3bn[s] ||
+            ? geminiBn[s] || v12bn[s] || v11bn[s] || v10bn[s] || v9bn[s] || v8bn[s] || v7bn[s] || v5bn[s] || v4bn[s] || v4bn[label(s)] || v3bn[s] ||
               v3Case[s.toLowerCase()] ||
               v3bn[label(s)] ||
               v2bn[s] ||
@@ -251,7 +259,7 @@ export function LocaleProvider({ children }: { children: ReactNode }) {
               bnCase[label(s).toLowerCase()] ||
               friendly[s] ||
               label(s)
-            : v4en[s] || v3en[s] ||
+            : v10en[s] || v5en[s] || v4en[s] || v3en[s] ||
               friendly[s] ||
               friendlyCase[s.toLowerCase()] ||
               english[s] ||

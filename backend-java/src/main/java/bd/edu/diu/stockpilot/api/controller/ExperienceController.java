@@ -20,8 +20,13 @@ public final class ExperienceController {
       @AuthenticationPrincipal AccountPrincipal actor,
       @RequestParam String marketId,
       @RequestParam(defaultValue = "WHOLESALE") String priceType,
-      @RequestParam(defaultValue = "ACTUAL") String provenance) {
+      @RequestParam(defaultValue = "AUTO") String provenance) {
     return service.marketPrices(actor.getUserId(), marketId, priceType, provenance);
+  }
+
+  @GetMapping("/market-comparisons")
+  public List<Map<String,Object>> comparisons(@AuthenticationPrincipal AccountPrincipal actor,@RequestParam String productId,@RequestParam(defaultValue="WHOLESALE") String priceType) {
+    return service.marketComparisons(actor.getUserId(),productId,priceType);
   }
 
   @GetMapping("/accounts")
@@ -32,6 +37,11 @@ public final class ExperienceController {
     return service.accounts(actor.getUserId(), from, to);
   }
 
+  @PostMapping("/registration-cost-preview")
+  public Map<String,Object> registrationCosts(@AuthenticationPrincipal AccountPrincipal actor,
+      @RequestBody Map<String,Object> body) {
+    return service.registrationCosts(actor.getUserId(),body);
+  }
   @PostMapping("/cost-preview")
   public Map<String, Object> cost(
       @AuthenticationPrincipal AccountPrincipal actor, @RequestBody Map<String, Object> body) {

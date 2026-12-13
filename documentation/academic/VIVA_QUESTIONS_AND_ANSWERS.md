@@ -69,3 +69,9 @@ All174 tests pass; original121 regression source/helper files remain unchanged. 
 [Exact source/method/purpose/test/viva mapping](INVENTORY_OOP_EVIDENCE.md) explains original customer subtype rules, constructor/inspection/approval reconstruction, real StockDeposit/StorageBatch creation, storage polymorphism, Warehouse aggregation, repository realization and transaction/custom-exception behavior. Show the competing-deposit and rollback tests after the five unchanged console demos.
 
 217 tests and all three packaged smokes pass. Customer stock remains separate from warehouse ownership; original versus measured quantity and physical versus suggested capacity are distinct. Historical evidence snapshots do not authorize today's user. No invoices/payments, ongoing quality, withdrawals/sales, AI/frontend/Swing/deployment added. Real Java21 runtime, visual diagrams and final GUI/rubric sign-off remain pending.
+
+V6 incremental trace: `User <|-- MarketAdministrator`; shared reporting uses `MarketReportingRepository` with web/native adapters. Market-only authority, conservative maintenance and source-selection evidence/explanations are recorded in [OOP_CONCEPT_MAPPING.md](OOP_CONCEPT_MAPPING.md) under V6; no new academic validation claim.
+
+### V12 product conversations
+
+**How does StockPilot stop an answer from changing inventory?** ProductConversation gives the provider a bounded context and accepts text and evidence card labels. Existing application workflows handle authorized inventory changes after user confirmation.

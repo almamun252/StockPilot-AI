@@ -204,3 +204,12 @@
 .dark .native-bottom .active {
   color: #86efac;
 }
+
+.v5-entry-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));gap:16px}.v5-entry-grid fieldset{border:1px solid var(--border,#dbe7df);border-radius:10px;padding:12px;margin-block:12px}.v5-history{padding-block:16px;border-bottom:1px solid var(--border,#dbe7df)}
+
+/* Compact V6 market presentation; all prices and changes originate in Java. */
+.v6-market {max-width:980px;margin-inline:auto;display:grid;gap:12px}
+.v6-market .page-heading {margin-bottom:0}.v6-market-controls {display:flex;gap:12px;align-items:end;flex-wrap:wrap}.v6-market-controls>.field {flex:1;min-width:200px;gap:6px}.v6-segmented {display:flex;gap:4px;background:var(--muted);border-radius:10px;padding:4px}.v6-segmented button {min-height:40px}
+.v6-disclosure {display:block;font-size:.75rem}.v6-price-list {display:grid;border:1px solid var(--border);border-radius:12px;overflow:hidden;background:var(--card)}
+.v6-price-row {display:flex;align-items:center;gap:12px;width:100%;text-align:start;border:0;border-bottom:1px solid var(--border);padding:13px 14px;color:inherit;background:transparent;cursor:pointer}.v6-price-row:last-child {border-bottom:0}.v6-price-row:hover {background:var(--muted)}.v6-price-row:focus-visible {outline:2px solid #16834b;outline-offset:-3px}.v6-product-icon {color:#16834b;flex-shrink:0}.v6-product-name {flex:1;min-width:0}.v6-product-name strong {display:block}.v6-product-name small {display:flex;gap:3px;align-items:center;flex-wrap:wrap;font-size:.75rem;opacity:.8}.v6-product-price {text-align:end;flex-shrink:0}.v6-product-price small {display:block;font-size:.75rem}.v6-tasks {display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px}.v6-tasks a {font-weight:600;color:#16834b}.v6-comparisons {max-height:320px;overflow:auto}.v6-comparisons p {font-size:.85rem}
+@media(max-width:480px){.v6-market-controls {gap:6px}.v6-market-controls>.field {min-width:100%;margin:0}.v6-segmented {width:100%}.v6-segmented button {flex:1}.v6-price-row {padding:12px 10px;gap:8px}.v6-product-name small {font-size:.7rem}}

@@ -3,6 +3,7 @@ import bd.edu.diu.stockpilot.api.dto.*;
 import bd.edu.diu.stockpilot.api.dto.CatalogResponses.Resource;
 import bd.edu.diu.stockpilot.api.dto.StorageOperationsRequests.*;
 import bd.edu.diu.stockpilot.application.operations.*;
+import bd.edu.diu.stockpilot.application.inventory.BookingService;
 import bd.edu.diu.stockpilot.security.AccountPrincipal;
 import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.*;
@@ -18,8 +19,9 @@ public class StorageOperationsController {
     private final BillingApplicationService billing;
     private final QualityMonitoringService quality;
     private final Clock clock;
-    public StorageOperationsController(BillingApplicationService billing,QualityMonitoringService quality,Clock clock) {
-        this.billing=billing; this.quality=quality; this.clock=clock;
+    private final BookingService bookings;
+    public StorageOperationsController(BillingApplicationService billing,QualityMonitoringService quality,Clock clock,BookingService bookings) {
+        this.billing=billing; this.quality=quality; this.clock=clock; this.bookings=bookings;
     }
     @GetMapping("/batches/{id}/charge-estimate")
     public Resource estimate(@AuthenticationPrincipal AccountPrincipal p,@PathVariable String id,@RequestParam(required=false) Instant asOf) {
@@ -86,10 +88,12 @@ public class StorageOperationsController {
     @GetMapping("/notifications")
     public Resource notifications(@AuthenticationPrincipal AccountPrincipal p,@RequestParam(defaultValue="false") boolean unread,
             @RequestParam(defaultValue="0") int page,@RequestParam(defaultValue="20") int size) {
+        bookings.refreshReminders(p.getUserId());
         return new Resource(quality.notifications(p.getUserId(),unread,page,size));
     }
     @GetMapping("/notifications/unread-count")
     public Resource unread(@AuthenticationPrincipal AccountPrincipal p) {
+        bookings.refreshReminders(p.getUserId());
         return new Resource(Map.of("unreadCount",quality.notifications(p.getUserId(),true,0,1).get("unreadCount")));
     }
     @PostMapping("/notifications/{id}/read")

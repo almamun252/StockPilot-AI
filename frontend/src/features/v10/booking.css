@@ -1,0 +1,110 @@
+.v10-page,
+.v10-stack {
+  display: grid;
+  gap: 0.85rem;
+  min-width: 0;
+}
+.v10-page :is(h2, p),
+.v10-stack :is(h2, p) {
+  margin: 0;
+}
+.v10-page .workflow-steps {
+  margin: 0;
+}
+.v10-page .workflow-steps li {
+  flex: 1 1 3.7rem;
+}
+.v10-filter {
+  display: grid;
+  gap: 0.6rem;
+}
+.v10-filter summary {
+  display: flex;
+  gap: 0.45rem;
+  align-items: center;
+  cursor: pointer;
+  width: max-content;
+  padding: 0.35rem 0;
+}
+.v10-filter details[open] > div {
+  padding: 0.5rem;
+}
+.v10-filter select,
+.v10-stack select {
+  width: 100%;
+}
+.v10-facility header,
+.v10-hero {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+.v10-facility header .wh-status {
+  margin-inline-start: auto;
+}
+.v10-hero .product-image {
+  width: 5rem;
+  height: 5rem;
+  flex: 0 0 5rem;
+}
+.v10-stock-main {
+  display: grid;
+  grid-template-columns: 3.25rem minmax(0, 1fr) minmax(4.5rem, auto);
+  gap: 0.6rem;
+  padding: 0.75rem;
+  align-items: center;
+  color: inherit;
+}
+.v10-stock-main > span {
+  display: grid;
+  gap: 0.2rem;
+}
+.v10-stock-main > span:last-child {
+  text-align: end;
+}
+.v10-stock-main .product-image {
+  width: 3.25rem;
+  height: 3.25rem;
+}
+.v10-stock-main small {
+  overflow-wrap: anywhere;
+}
+.v10-stock-actions {
+  display: flex;
+  gap: 0.75rem;
+  align-items: center;
+  justify-content: flex-end;
+  padding: 0 0.75rem 0.65rem;
+  font-size: 0.85rem;
+}
+.v10-stock-actions a:first-child {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.v10-dates dd {
+  font-size: 1rem;
+}
+.v10-page :is(input, textarea, select, button) {
+  scroll-margin-block: 1rem 6rem;
+}
+.v10-actions {
+  justify-content: flex-end;
+  padding-block-end: 0.35rem;
+}
+.v10-facility .wh-line span {
+  min-width: 0;
+}
+@media (max-width: 580px) {
+  .v10-page .wh-metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .v10-page .v10-dates {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .v10-page .v10-dates dd {
+    font-size: 0.85rem;
+  }
+  .v10-stock-actions {
+    justify-content: space-between;
+  }
+}

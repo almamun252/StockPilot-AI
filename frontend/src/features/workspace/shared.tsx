@@ -89,6 +89,7 @@ export function useCommand() {
   return {
     pending,
     error,
+    clearError: () => setError(undefined),
     run: async <T,>(path: string, body: unknown): Promise<T | undefined> => {
       if (lock.current) return;
       lock.current = true;

@@ -3,7 +3,9 @@ export type Role =
   | "WAREHOUSE_MANAGER"
   | "WAREHOUSE_STAFF"
   | "FARMER"
-  | "TRADER";
+  | "TRADER"
+  | "MARKET_REPRESENTATIVE"
+  | "MARKET_ADMIN";
 export interface User {
   id: string;
   email: string;

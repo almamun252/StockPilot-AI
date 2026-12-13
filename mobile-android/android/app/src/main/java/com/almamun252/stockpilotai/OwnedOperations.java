@@ -122,10 +122,8 @@ final class OwnedOperations {
     BigDecimal acquisition = Json.money(body, "acquisitionBdt"),
         transport = Json.money(body, "transportBdt"),
         handling = Json.money(body, "handlingBdt");
-    boolean complete = body.optBoolean("costsComplete");
-    if (complete && (acquisition == null || transport == null || handling == null))
-      throw new NativeFailure(
-          400, "Complete costs need explicit acquisition, transport and handling values");
+    var costs = new bd.edu.diu.stockpilot.service.RegistrationCosts(acquisition,transport,handling);
+    boolean complete = costs.confirmedComplete(body.optBoolean("costsComplete"));
     JSONObject row =
         Json.obj(
             "id",
@@ -159,7 +157,7 @@ final class OwnedOperations {
             "acquisition_paisa",
             acquisition == null ? null : Json.paisa(acquisition),
             "remaining_cost_paisa",
-            Json.paisa(Checks.money(Json.sum(acquisition, transport, handling))),
+            Json.paisa(costs.totalKnown()),
             "costs_complete",
             complete ? 1 : 0,
             "version",
@@ -170,6 +168,8 @@ final class OwnedOperations {
     movement(actor, row, "REGISTER", quantity);
     condition(
         actor, row.getString("id"), Json.obj("condition", body.optString("condition", "UNKNOWN")));
+    if (transport != null) recordExpense(actor,row.getString("id"),"TRANSPORT",transport,true,stored,"Registration expense; included once in investment");
+    if (handling != null) recordExpense(actor,row.getString("id"),"HANDLING",handling,true,stored,"Registration expense; included once in investment");
     return detail(actor, row.getString("id"));
   }
 
@@ -252,29 +252,34 @@ final class OwnedOperations {
     row.put("remaining_cost_paisa", Json.paisa(model.getRemainingCost()))
         .put("version", row.optInt("version") + 1);
     store.update(row);
+    recordExpense(actor,stock,Json.text(body,"category"),expense,body.optBoolean("paid"),date(body,"spentOn",true),body.opt("description"));
+    return detail(actor, stock);
+  }
+
+  private void recordExpense(Access actor,String stock,String category,BigDecimal expense,boolean paid,String spentOn,Object description)
+      throws Exception {
     store.save(
         "product-expenses",
         Json.obj(
             "stock_id",
             stock,
             "category",
-            Json.text(body, "category"),
+            category,
             "amountBdt",
             Json.string(expense),
             "amount_paisa",
             Json.paisa(expense),
             "paid",
-            body.optBoolean("paid"),
+            paid,
             "spent_on",
-            date(body, "spentOn", true),
+            spentOn,
             "description",
-            body.opt("description"),
+            description,
             "created_at",
             LocalStore.now()),
         actor.id,
         null,
         stock);
-    return detail(actor, stock);
   }
 
   JSONObject attest(Access actor, String stock, JSONObject body) throws Exception {
@@ -307,6 +312,9 @@ final class OwnedOperations {
       throw new NativeFailure(400, "Valid sale price required");
     Checks.rate(price);
     OwnedStock model = new OwnedStock(Json.kg(row), Json.paisa(row, "remaining_cost_paisa"));
+    long committed=new NativeBooking(store,domain,null).committed(stock,null);
+    if (Json.grams(quantity)>row.getLong("remaining_grams")-committed)
+      throw new NativeFailure(409,"Some stock is committed to a pending warehouse transfer");
     BigDecimal allocated = model.sell(quantity),
         revenue = Checks.roundedMoney(price.multiply(quantity));
     BigDecimal transport = Json.money(body, "transportBdt"),
@@ -379,7 +387,10 @@ final class OwnedOperations {
 
   JSONObject decorate(JSONObject row) throws Exception {
     row.put("product_name", store.get(row.getString("product_id")).optString("name"));
-    row.put("quantityKg", Json.string(Json.kg(row)))
+    long committed = new NativeBooking(store,domain,null).committed(row.getString("id"),null);
+    row.put("committedQuantityKg",BigDecimal.valueOf(committed,3).toPlainString())
+        .put("availableQuantityKg",Json.kg(row).subtract(BigDecimal.valueOf(committed,3)).toPlainString())
+        .put("quantityKg", Json.string(Json.kg(row)))
         .put("remainingInvestmentBdt", Json.string(Json.paisa(row, "remaining_cost_paisa")))
         .put(
             "daysStored",
