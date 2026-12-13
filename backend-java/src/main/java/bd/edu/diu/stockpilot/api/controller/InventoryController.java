@@ -47,7 +47,7 @@ public class InventoryController {
     @PostMapping(value="/storage-requests/{id}/inspections",consumes="application/json")
     public ResponseEntity<Resource> inspect(@AuthenticationPrincipal AccountPrincipal p,@PathVariable String id,@Valid @RequestBody IntakeRequests.Inspection body,
             @RequestHeader(value="Idempotency-Key",required=false) String key) {
-        Inspection result=service.inspect(p.getUserId(),id,body.getReceivedKg(),body.getCondition(),body.getAccepted(),body.getTemperatureCelsius(),body.getNotes(),key);
+        Inspection result=service.inspect(p.getUserId(),id,body.getReceivedKg(),body.getCondition(),body.getAccepted(),body.getTemperatureCelsius(),body.getNotes(),body.getPackagingCondition(),key);
         return ResponseEntity.created(URI.create("/api/v1/storage-requests/"+id+"/inspections")).body(InventoryResponses.inspection(result));
     }
     @GetMapping("/storage-requests/{id}/inspections")

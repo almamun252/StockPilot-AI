@@ -96,7 +96,21 @@ final class WarehouseOperations {
     actor.operator(row.getString("warehouseId"));
     if (!Set.of("SUBMITTED", "APPROVED").contains(row.getString("status")))
       throw new NativeFailure(409, "Request cannot be inspected in current state");
+    JSONObject booking=new NativeBooking(store,domain,this).plan(id);
+    if (booking.length()>0 && !booking.optString("phase").equals("ARRIVED"))
+      throw new NativeFailure(409,"Record product arrival before physical inspection");
+    if (booking.length()>0 && row.optString("status").equals("APPROVED") && !booking.has("allocatedUnitId"))
+      throw new NativeFailure(409,"Choose a storage unit before receiving");
     BigDecimal quantity = Json.quantity(body, "receivedKg");
+    BigDecimal agreed=booking.length()==0?Json.quantity(row,"quantityKg"):NativeBooking.terms(booking.getJSONObject("terms")).quantity();
+    if (body.optBoolean("accepted") && (quantity.compareTo(agreed)>0 || body.optString("condition").equals("SPOILED")))
+      throw new NativeFailure(409,"Accepted goods must fit the agreed quantity and configured conditions");
+    if (booking.length()>0 && body.optBoolean("accepted")) {
+      var limits=domain.product(store.get(row.getString("productId"))).getRequirements();
+      BigDecimal temperature=Json.decimal(body,"temperatureCelsius");
+      if (temperature==null || temperature.compareTo(limits.getMinimumCelsius())<0 || temperature.compareTo(limits.getMaximumCelsius())>0)
+        throw new NativeFailure(409,"Accepted goods must fit the agreed quantity and configured conditions");
+    }
     String condition = Json.text(body, "condition");
     if (!Set.of("GOOD", "AT_RISK", "SPOILED").contains(condition))
       throw new NativeFailure(400, "Unknown inspection condition");
@@ -124,6 +138,8 @@ final class WarehouseOperations {
             row.getString("status").equals("APPROVED") ? "RECEIVING" : "PRE_APPROVAL",
             "inspectedAt",
             LocalStore.now());
+    if (booking.length()>0 && !body.optString("packagingCondition").isBlank())
+      new NativeBooking(store,domain,this).event(id,actor.id,"PACKAGING_CHECKED",Json.obj("packagingCondition",body.getString("packagingCondition")));
     return store.save("inspections", result, owner(row), row.getString("warehouseId"), id);
   }
 
@@ -167,23 +183,29 @@ final class WarehouseOperations {
   JSONObject allocations(Access actor, String request) throws Exception {
     JSONObject row = actor.require(request);
     actor.operator(row.getString("warehouseId"));
+    JSONObject plan=new NativeBooking(store,domain,this).plan(request);
+    String type=plan.length()==0?"":plan.getJSONObject("terms").getString("storageType");
+    var checks=inspections(request);
+    BigDecimal quantity=checks.isEmpty()?Json.quantity(row,"quantityKg"):Json.quantity(checks.get(0),"receivedKg");
     List<JSONObject> eligible = new ArrayList<>();
     for (var unit : store.all("storage-units"))
       if (row.getString("warehouseId").equals(unit.optString("warehouseId"))
           && unit.optBoolean("active", true)
+          && (type.isEmpty() || type.equals(unit.optString("storageType")))
           && domain
               .unit(unit)
               .isCompatible(domain.product(store.get(row.getString("productId"))))) {
         BigDecimal free =
             new BigDecimal(unit.getString("capacityKg"))
                 .subtract(domain.occupied(unit.getString("id")));
-        if (free.signum() > 0)
+        if (free.compareTo(quantity) >= 0)
           eligible.add(
-              Json.obj("unitId", unit.getString("id"), "availableCapacityKg", Json.string(free)));
+              Json.obj("unitId", unit.getString("id"), "eligible", true, "availableCapacityKg", Json.string(free)));
       }
     return Json.obj(
         "eligible",
         Json.array(eligible),
+        "items",Json.array(eligible),
         "suggestedUnitId",
         eligible.isEmpty() ? null : eligible.get(0).getString("unitId"));
   }
@@ -209,11 +231,18 @@ final class WarehouseOperations {
           409, "Accepted quantity must match receiving evidence, with explicit lot cost");
     JSONObject unit = store.get(Json.text(body, "unitId"));
     if (!warehouse.equals(unit.optString("warehouseId"))) Access.deny();
+    NativeBooking bookings=new NativeBooking(store,domain,this);
+    JSONObject plan=bookings.plan(request.getString("id"));
+    if (plan.length()>0 && !unit.getString("id").equals(plan.optString("allocatedUnitId")))
+      throw new NativeFailure(409,"Deposit must use the selected storage unit");
+    if (plan.length()>0 && !plan.getJSONObject("terms").getString("storageType").equals(unit.optString("storageType")))
+      throw new NativeFailure(409,"Choose the agreed storage type");
     domain.capacity(unit, store.get(request.getString("productId")), quantity);
     String expiry = Json.text(body, "expiresOn");
     if (LocalDate.parse(expiry).isBefore(LocalStore.today()))
       throw new NativeFailure(400, "Expiry cannot precede receiving");
     var rate = domain.latestRate(unit.getString("id"));
+    if (plan.has("sourceStockId")) cost=bookings.transfer(plan,request.getString("id"),actor.id,quantity);
     JSONObject batch =
         Json.obj(
             "id",
@@ -270,6 +299,7 @@ final class WarehouseOperations {
         owner(request),
         warehouse,
         batch.getString("id"));
+    bookings.stored(actor,plan,request.getString("id"),batch);
     return batch;
   }
 

@@ -60,6 +60,10 @@ public final class IntakeRequests {
         private BigDecimal temperatureCelsius;
         @NotBlank @Size(max=254)
         private String notes;
+        @Size(max=50)
+        private String packagingCondition;
+        public String getPackagingCondition() { return packagingCondition; }
+        public void setPackagingCondition(String packagingCondition) { this.packagingCondition=packagingCondition; }
         public Inspection() { }
         public BigDecimal getReceivedKg() { return receivedKg; }
         public void setReceivedKg(BigDecimal receivedKg) { this.receivedKg=receivedKg; }

@@ -214,7 +214,7 @@ function CsvUpload() {
 }
 export function MarketPage() {
   const { user } = useSession();
-  const admin = user?.role === "SYSTEM_ADMIN";
+  const admin = ["SYSTEM_ADMIN","MARKET_ADMIN"].includes(user?.role || "");
   const [filter, setFilter] = useState<Record<string, unknown> | null>(null);
   const [page, setPage] = useState(0);
   const q = useApi<Entity>(
@@ -500,7 +500,7 @@ export function ForecastingPage() {
           )}
         </Card>
       )}
-      {user?.role === "SYSTEM_ADMIN" && (
+      {["SYSTEM_ADMIN","MARKET_ADMIN"].includes(user?.role || "") && (
         <Card title="Chronological forecast evaluation">
           <p>
             Runs only on explicit confirmation. Metrics are not historical

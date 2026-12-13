@@ -73,6 +73,7 @@ export function NativeStartup() {
                 {
                   DATABASE: "Creating the local database.",
                   DEMO: "Preparing demonstration data.",
+                  MARKET_DATA:"Preparing indexed market history.",
                   READY: "Almost ready.",
                 } as Record<string, string>
               )[stage] || "Preparing your application.",

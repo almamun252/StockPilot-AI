@@ -167,3 +167,9 @@ Nine new production source files;129 total. Original74 pure core files remain un
 
 
 UI/UX V2 adds `WorkspaceLookup` (name-query interface), `JdbcWorkspaceLookup` (scoped parameterized SQL), `WorkspaceLookupService` (current-account check and bounded query coordination), and `WorkspaceLookupController` (authenticated HTTP translation). Their constructors explicitly receive dependencies. See the supplementary entry in [OOP_CONCEPT_MAPPING.md](OOP_CONCEPT_MAPPING.md) for source paths, business purpose and viva evidence. No core domain classes or business calculations changed.
+
+V6 incremental trace: `User <|-- MarketAdministrator`; shared reporting uses `MarketReportingRepository` with web/native adapters. Market-only authority, conservative maintenance and source-selection evidence/explanations are recorded in [OOP_CONCEPT_MAPPING.md](OOP_CONCEPT_MAPPING.md) under V6; no new academic validation claim.
+
+### V12 ProductConversation
+
+The shared ProductConversation service coordinates scoped context retrieval, message status, evidence snapshots and conversation history. ProductChatContext supplies web context, and NativeProductChat adapts the same responsibilities to private Android storage.

@@ -4,33 +4,33 @@ import { useLocale } from "@/i18n/provider";
 export type Option = { id: string; label: string };
 export const kindFor = (name: string) => {
   const key = name.toLowerCase().replace(/_/g, "");
-  return key.includes("product")
-    ? key.includes("category")
-      ? "category"
-      : "product"
-    : key.includes("warehouse")
-      ? "warehouse"
-      : key.includes("unit")
-        ? "unit"
-        : key.includes("batch")
-          ? "batch"
-          : key.includes("request")
-            ? "request"
-            : key.includes("release")
-              ? "release"
-              : key.includes("invoice")
-                ? "invoice"
-                : key.includes("market")
-                  ? "market"
-                  : key.includes("forecast")
-                    ? "forecast"
-                    : key.includes("intent")
-                      ? "intent"
-                      : /owner|customer|operator|user|receivedby|releasedby|actor|manager|staff/.test(
-                            key,
-                          )
-                        ? "person"
-                        : null;
+  return key.includes("category")
+    ? "category"
+    : key.includes("product")
+      ? "product"
+      : key.includes("warehouse")
+        ? "warehouse"
+        : key.includes("unit")
+          ? "unit"
+          : key.includes("batch")
+            ? "batch"
+            : key.includes("request")
+              ? "request"
+              : key.includes("release")
+                ? "release"
+                : key.includes("invoice")
+                  ? "invoice"
+                  : key.includes("market")
+                    ? "market"
+                    : key.includes("forecast")
+                      ? "forecast"
+                      : key.includes("intent")
+                        ? "intent"
+                        : /owner|customer|operator|user|receivedby|releasedby|actor|manager|staff/.test(
+                              key,
+                            )
+                          ? "person"
+                          : null;
 };
 export const pathKind = (path: string) =>
   ({
@@ -48,10 +48,32 @@ export const pathKind = (path: string) =>
     "sale-intents": "intent",
   })[path.split("?")[0].split("/").filter(Boolean).pop() || ""] || null;
 export function useOptions(kind: string | null, q = "", page = 0) {
-  return useApi<Option[]>(
-    "/workspace/lookup" + params({ kind, q, page, size: 100 }),
+  const { language } = useLocale();
+  const catalogKind = (
+    {
+      product: "products",
+      category: "product-categories",
+      market: "markets",
+    } as Record<string, string>
+  )[kind || ""];
+  const result = useApi<unknown>(
+    catalogKind
+      ? "/v5/catalog/" + catalogKind + params({ q, page, size: 100 })
+      : "/workspace/lookup" + params({ kind, q, page, size: 100 }),
     !!kind,
   );
+  const source = result.data as
+    | { items?: Record<string, unknown>[] }
+    | undefined;
+  const data = catalogKind
+    ? (source?.items || []).map((r) => ({
+        id: String(r.id),
+        label: String(
+          (language === "bn" && r.nameBn) || r.nameEn || r.name || "",
+        ),
+      }))
+    : (result.data as Option[] | undefined);
+  return { ...result, data };
 }
 export function FriendlyReference({
   value,

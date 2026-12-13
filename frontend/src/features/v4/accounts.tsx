@@ -77,45 +77,37 @@ export function AccountsV4() {
           <>
             {tab === "overview" ? (
               <>
-                <Card title="Realized Profit">
-                  <strong className="product-quantity">
-                    {amount(view.profitBdt)}
-                  </strong>
-                  {!view.costsComplete && (
-                    <p className="notice">
-                      {t(
-                        "Some costs are unknown. Complete profit cannot be shown.",
-                      )}
-                    </p>
-                  )}
-                  <p>
+                <section
+                  className="v7-overview v7-finances"
+                  aria-label={t("Overview")}
+                >
+                  {[
+                    ["Total sales revenue", view.revenueBdt],
+                    ["Total allocated costs", view.allocatedCostsBdt],
+                    ["Realized Profit", view.profitBdt],
+                    ["Outstanding Bill", view.outstandingBdt],
+                  ].map(([label, value]) => (
+                    <div key={String(label)}>
+                      <small>{t(String(label))}</small>
+                      <strong>{amount(value)}</strong>
+                    </div>
+                  ))}
+                </section>
+                {!view.costsComplete && (
+                  <p className="notice">
                     {t(
-                      "Only completed sales are included. Future estimates are separate.",
+                      "Some costs are unknown. Complete profit cannot be shown.",
                     )}
                   </p>
-                </Card>
-                <div className="stats-grid">
-                  <Stat
-                    note=""
-                    title="Total sales revenue"
-                    value={amount(view.revenueBdt)}
-                  />
-                  <Stat
-                    note=""
-                    title="Total allocated costs"
-                    value={amount(view.allocatedCostsBdt)}
-                  />
-                  <Stat
-                    note=""
-                    title="Outstanding Bill"
-                    value={amount(view.outstandingBdt)}
-                  />
-                  <Stat
-                    note=""
-                    title="Recorded paid bills"
-                    value={amount(view.paidBillsBdt)}
-                  />
-                </div>
+                )}
+                <small className="muted">
+                  {t(
+                    "Only completed sales are included. Future estimates are separate.",
+                  )}
+                </small>
+                <p>
+                  {t("Recorded paid bills")}: {amount(view.paidBillsBdt)}
+                </p>
                 <p className="muted">
                   {t(
                     "Bill balances show all dates. Date filters apply to sales and transactions.",
@@ -254,7 +246,10 @@ export function AccountsV4() {
           </>
         )
       )}
-      <Advanced title="More financial reports"><TextLink to="/reports">{t("Detailed Reports")}</TextLink><TextLink to="/sales">{t("Registered warehouse sales")}</TextLink></Advanced>
+      <Advanced title="More financial reports">
+        <TextLink to="/reports">{t("Detailed Reports")}</TextLink>
+        <TextLink to="/sales">{t("Registered warehouse sales")}</TextLink>
+      </Advanced>
     </>
   );
 }

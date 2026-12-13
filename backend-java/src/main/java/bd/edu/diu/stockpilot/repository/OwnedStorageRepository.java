@@ -16,6 +16,7 @@ public interface OwnedStorageRepository {
     List<Map<String,Object>> ledgerHistory(String stock,String kind);
     void append(String kind,Map<String,Object> values);
     List<Map<String,Object>> warehouses(String owner);
+    List<Map<String,Object>> assignedWarehouses(String operator);
     boolean owns(String owner,String warehouse);
     void grant(String warehouse,String owner,String admin,String at);
     Map<String,Object> warehouseSummary(String warehouse);

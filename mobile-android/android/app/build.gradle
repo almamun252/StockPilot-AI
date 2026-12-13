@@ -14,8 +14,13 @@ android {
         applicationId "com.almamun252.stockpilotai"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 1302
-        versionName "0.13.2-demo"
+        buildConfigField 'int', 'CHAT_MESSAGE_LENGTH', (project.findProperty('stockPilotChatMessageLength') ?: '700')
+        buildConfigField 'int', 'CHAT_CONTEXT_LENGTH', (project.findProperty('stockPilotChatContextLength') ?: '9000')
+        buildConfigField 'int', 'CHAT_RECENT_LIMIT', (project.findProperty('stockPilotChatRecentLimit') ?: '6')
+        buildConfigField 'int', 'CHAT_RESPONSE_LENGTH', (project.findProperty('stockPilotChatResponseLength') ?: '1300')
+        versionCode 1314
+        versionName "0.13.14"
+        buildConfigField 'boolean', 'DEMO_SCREEN_CAPTURE_ENABLED', 'false'
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
@@ -23,6 +28,7 @@ android {
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
+    buildFeatures { buildConfig = true }
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_21
         targetCompatibility JavaVersion.VERSION_21
@@ -36,9 +42,16 @@ android {
     }
     sourceSets {
         main.java.srcDirs += rootProject.file('../../backend-java/src/main/java')
-        main.java.includes = ['com/almamun252/stockpilotai/**','bd/edu/diu/stockpilot/domain/**','bd/edu/diu/stockpilot/advisor/**','bd/edu/diu/stockpilot/service/**','bd/edu/diu/stockpilot/util/**','bd/edu/diu/stockpilot/analysis/market/**','bd/edu/diu/stockpilot/application/catalog/StorageUnitFactory.java']
+        main.java.includes = ['com/almamun252/stockpilotai/**','bd/edu/diu/stockpilot/domain/**','bd/edu/diu/stockpilot/advisor/**','bd/edu/diu/stockpilot/service/**','bd/edu/diu/stockpilot/util/**','bd/edu/diu/stockpilot/analysis/market/**','bd/edu/diu/stockpilot/application/catalog/StorageUnitFactory.java', 'bd/edu/diu/stockpilot/repository/MarketReportingRepository.java', 'bd/edu/diu/stockpilot/infrastructure/market/SqlMarketReportingRepository.java']
     }
     buildTypes {
+        demo {
+            initWith debug
+            matchingFallbacks = ['debug']
+            signingConfig signingConfigs.debug
+            versionNameSuffix '-demo'
+            buildConfigField 'boolean', 'DEMO_SCREEN_CAPTURE_ENABLED', 'true'
+        }
         release {
             minifyEnabled true
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'

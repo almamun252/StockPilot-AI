@@ -271,3 +271,68 @@ Limitations: no validated local agricultural care reference rules, no live marke
 
 ### UI/UX V4 — 2026-12-12
 Implemented shared product-centered screens, Java-generated sale reviews, market price lists and owner accounts. Focused verification passed: 3 backend tests, 2 Android SQLite tests and 4 browser journeys across targeted runs, plus production builds. Android 0.13.2-demo (1302) upgraded and launched on the connected phone with an unchanged SQLite fingerprint. Existing schemas, records and prior APK were retained. Detailed device interactions and live Gemini calls were not exercised; Phase 13 academic documentation was not started.
+
+
+### V5 market intelligence — 2026-12-13
+Implemented persisted bilingual catalog metadata, 16 public market names plus 8 retained generic demo markets, 30 products, the Market Representative specialization, many-to-many assignments, drafts/bulk reporting, anomaly confirmation, reviewed corrections and immutable audit history. Java selects effective source-separated prices; advisor contexts now reject mixed forecast origins. Explicit demo upgrades are additive (web V011, Android 1→2); owner databases were not opened/reset and existing migrations remain unchanged.
+
+Verified across focused runs: 5 backend test methods, 2 native SQLite test methods, and 3 browser journeys. Coverage includes preserved entity/password/financial/forecast/encrypted-setting records, idempotent upgrades, all 1,440 product-market-type historical windows, current permissions, partial errors/unavailable values, source/verification history, all three forecast algorithms, bilingual selection, mobile width and persisted drafts. Isolated fixtures contain exactly 259,200 SIMULATED observations for 2026-06-17 through 2026-12-13. Measured upgrade/startup: approximately 15.3 s web and 7.8 s emulated Android on this host, not physical-device timing. Full regression and live Gemini calls were not run.
+
+Java/backend packaging, TypeScript, web/mobile production builds and APK assembly passed. APK `StockPilot-AI-v0.13.3-demo.apk`: versionCode 1303, minSdk 33, 11,842,456 bytes, SHA-256 `3a281991cccff6dea0071f58bf29b6919e483a8c1dc606f49068172b26927315`. Signature verifies against the existing debug certificate/application ID. Previous 0.13.2 APK hash is unchanged; runtime databases/secrets are absent from the APK. No connected device was available, so actual installation/startup on the owner phone remains unverified. No synchronization, security-policy changes, commits, tags, pushes or academic-documentation phase.
+
+
+### Android demo capture support — 2026-12-13
+0.13.4-demo (1304) adds an explicit demo-only window capture policy. Production/debug stay protected; credential routes, secret inputs and background remain secure. Four focused native tests and isolated DOM/navigation checks passed; demo/release compiled and the APK signature matched. Vivo V2126 updated in place from 1303, launched, and captured an ordinary demo screenshot; the database hash stayed identical throughout. Existing UI assets, datasets and prior APKs are unchanged. No full regression, separate live recording, schema/business changes or Git checkpoint.
+
+### V6 market management and controlled cleanup — 2026-12-13
+Implemented MARKET_ADMIN specialization and representative-only account management, all-market reporting/review, task dashboard, compact bilingual customer market rows/details/comparisons, and Java ACTUAL-first selection with separate forecast series and precise movement calculations. Fresh demo initialization creates catalogs/accounts/history without business activity. Web V012 and Android schema 3 run a backed-up, one-time conservative cleanup; modified or user-linked seed components remain retained in isolated tests.
+
+Focused verification across targeted runs: 2 backend upgrade/fresh-database tests, 2 native upgrade/fresh-database tests and 1 bilingual mobile browser journey passed. Checks include all original observation fields, password hashes/encrypted settings, modified/user-created rows, permissions/assignment revocation, reporting and three source-isolated Java forecasts. Backend packaging, TypeScript, web/mobile production builds and Android assembly passed. No full regression or live Gemini calls.
+
+Existing web demo: 3,062 seed activity rows removed (including 2,160 forecast-input links); no ambiguous activity retained. All 21 original accounts and observations were preserved; the V5 market account was provisioned and promoted to Nusrat Jahan, market@stockpilot.demo, MARKET_ADMIN. Phone: in-place 1304→1305 update, schema 2→3, 728 unchanged canonical seed rows removed; all other 1,558 entity records and 22 original accounts/passwords/settings/audits/receipts preserved. Both databases retain 259,208 SIMULATED observations: the full 259,200-row V5 matrix plus 8 retained original observations from 2026-06-16. Backups exist in web database/demo/recovery and Android app-private files/recovery. No reset, uninstall, security-policy change or Git checkpoint. Final APK signature and packaging details are recorded in mobile-android/README.md.
+
+### V7 mobile-first redesign — 2026-12-13
+
+Responsive web and standalone Android share the compact navigation, customer overview and three-step product registration. All 30 catalog products have locally bundled WebP images. Focused checks passed for bilingual search, categories and recent products, explicit confirmation, unknown costs, partial sale, market display and role navigation. Java and Android catalog tests verified stable presentation metadata. Vivo installation and both database fingerprints were verified. The release maintains the existing Java business workflows and schemas.
+
+### V8 market management redesign — 2026-12-13
+
+Web and Android now use separate market dashboards, searchable market lists, compact bulk entry and review, paged reporting history, corrections, and representative management. The browser fixture exercised bilingual market search, stable IDs after editing, representative creation and assignment, draft resume, anomaly blocking, source retention, confirmation, and correction review. The native fixture verified read-only preview and auditable draft discard. The 30 locally bundled crop images and existing SQLite schemas are reused.
+
+### V9 warehouse management redesign
+
+The shared web and Android warehouse workspace includes a role-scoped dashboard, task center, intake and release details, inventory, facilities, quality inspections, and accounts. Owners can switch between warehouse services and their own product business. The interface reads Java-calculated figures and uses existing authorized operations. V9 requires no database migration or seed changes.
+
+Focused browser verification covered intake inspection and approval without reserving capacity, quality observations without stock changes, authorized partial release, populated and empty inventory, staff access restrictions, and English and Bangla mobile layouts in light and dark themes. The Java backend and the web production bundle built successfully.
+
+Android demo 0.13.8 (1308) passed the focused native capacity and role checks. The signed APK installed in place and launched on the connected Vivo. The device SQLite fingerprint matched before and after installation, and all 30 bundled crop images matched the previous APK.
+
+### V10 warehouse booking and product overview
+
+V013 and Android schema 4 add booking plans and event history. Legacy requests keep their original data. Consent records an agreement and allocation selects a unit without reserving its capacity. Physical deposit rechecks capacity, starts billing at the existing rate snapshot, and atomically moves accepted quantities and proportional costs from committed personal stock. Android creates a private SQLite backup before upgrading schema 3. Date-based reminders are displayed in the application.
+
+Focused verification passed for the Java web migration, a browser booking and transfer through partial and full release, and offline Android migration and booking. The signed 0.13.9-demo APK installed in place on the connected Vivo and launched. The schema 3 backup and schema 4 database matched across all 19 legacy tables, including 6 accounts, 61 business entities, and 259,200 market observations. Existing inventory quantities and recorded financial totals matched. All 30 offline crop images match the previous APK.
+
+### V11 validation and product cost recovery
+
+Product registration collects acquisition, transport and handling costs in one step. A shared Java calculator previews the recorded total and validates explicit completeness on web and Android. Unknown amounts remain unknown, and a rejected declaration returns the user to the affected field with entered values preserved. Shared bilingual feedback guides correction across the existing forms. V11 adds no database migration.
+
+Focused browser and Android tests passed for complete costs, partial costs, and a rejected complete declaration. The browser test also verified recovery focus and preservation of entered values. The web and Android builds passed. The signed 0.13.10-demo APK installed in place and launched on the Vivo with an unchanged SQLite fingerprint. All 30 crop images match the prior APK.
+
+### V12 product conversations
+
+Smart Advice opens a bilingual conversation tied to one authorized stock record. The web V014 migration and Android schema 5 add private conversation history and preserve earlier records. The existing AI configuration supplies optional online responses. Suggested questions also support labeled local guidance when the provider is unavailable.
+
+The backend package, web build, isolated browser conversation, and Android upgrade and offline conversation tests passed. The signed 0.13.11-demo APK installed in place and launched on the Vivo. SQLite integrity checks passed and all 21 legacy tables matched the pre-upgrade backup. All 30 crop images match the previous APK.
+
+### V12.1 Gemini configuration
+
+Gemini credentials are validated as opaque header values. Model discovery, generation testing and encrypted saving are separate actions. Web migration V015 adds model preferences. Android keeps the preference in private metadata and the key protected by Android Keystore. The focused mock tests and production builds passed. APK 0.13.12-demo installed in place and launched with the same Android SQLite fingerprint.
+
+### V12.2 Android chat runtime fix
+
+On Android, the crop-name guard threw PatternSyntaxException before contacting Gemini. The shared guard now uses explicit Unicode boundaries without the unsupported flag. Focused browser and Android tests covered incomplete costs. The signed 0.13.13-demo APK installed in place with an unchanged SQLite fingerprint before the authorized device test.
+
+### V12.3 product chat relevance
+
+Recent user and model turns now keep their roles. Product chat selects context for the current topic and attaches only relevant Java evidence. Ordinary care questions can omit cards. Saved messages require no migration, and existing local fallback is reserved for supported suggested questions.

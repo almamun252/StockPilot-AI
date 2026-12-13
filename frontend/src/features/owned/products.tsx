@@ -1,5 +1,7 @@
+import { useEffect } from "react";
+import { focusField } from "@/hooks/validation";
 import { useState } from "react";
-import { useParams, Link } from "react-router-dom";
+import { useParams, Link, useLocation } from "react-router-dom";
 import { useApi } from "@/hooks/data";
 import { useLocale } from "@/i18n/provider";
 import { useLocalizedValidation } from "@/hooks/validation";
@@ -308,10 +310,15 @@ export function MarketComparison({ stock }: { stock: Entity }) {
   );
 }
 export function OwnedProductPage() {
+  const {hash}=useLocation();
   const { id = "" } = useParams();
   const { t } = useLocale();
   const data = useApi<Entity>("/v3/stocks/" + id);
   const [projection, setProjection] = useState<string>();
+  const ready=!!data.data;
+  useEffect(()=> {
+    if(ready && hash==="#recorded-costs") focusField(document.getElementById("recorded-costs"));
+  },[hash,ready,id]);
   if (data.error) return <ErrorPanel error={data.error} />;
   if (!data.data) return <Loading />;
   const stock = data.data;
@@ -400,6 +407,7 @@ export function OwnedProductPage() {
           </Advanced>
         </Card>
         <Card title="Recorded costs">
+          <div id="recorded-costs" tabIndex={-1}/>
           <p className="notice">
             {t(
               "New expenses are allocated to remaining stock only. Past sale results are retained.",

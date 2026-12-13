@@ -1,7 +1,8 @@
-import { useLocalizedValidation } from "@/hooks/validation";
+import { focusField, useLocalizedValidation } from "@/hooks/validation";
 import { useOptions, pathKind, kindFor } from "./lookup";
 import { useRef, useState, useId, type FormEvent } from "react";
 import { useQueryClient } from "@tanstack/react-query";
+import { feedback, fieldMessage } from "@/api/feedback";
 import { api, params, rows, ApiError } from "@/api/client";
 import { useApi } from "@/hooks/data";
 import { usePasswordPolicy } from "@/features/auth/password-policy";
@@ -42,6 +43,7 @@ export function Reference({
   required = false,
   id,
   label: accessibleLabel = "Choose record",
+  name, describedBy, invalid,
 }: {
   path: string;
   value: string;
@@ -49,6 +51,9 @@ export function Reference({
   required?: boolean;
   id?: string;
   label?: string;
+  name?: string;
+  describedBy?: string;
+  invalid?: boolean;
 }) {
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(0);
@@ -59,7 +64,7 @@ export function Reference({
   return (
     <div className="reference">
       <input
-        aria-label="Search reference options"
+        aria-label={t("Search reference options")}
         placeholder={t("Search by name…")}
         value={search}
         onChange={(e) => {
@@ -69,6 +74,9 @@ export function Reference({
       />
       <select
         id={id}
+        name={name}
+        aria-describedby={describedBy}
+        aria-invalid={invalid}
         aria-label={accessibleLabel}
         required={required}
         value={value}
@@ -96,14 +104,14 @@ export function Reference({
           disabled={page === 0}
           onClick={() => setPage(page - 1)}
         >
-          Previous options
+          {t("Previous options")}
         </button>
         <button
           type="button"
           disabled={list.length < 100}
           onClick={() => setPage(page + 1)}
         >
-          More options
+          {t("More options")}
         </button>
       </div>
       {q.error && (
@@ -116,10 +124,12 @@ export function Fields({
   fields,
   value,
   setValue,
+  errors = {},
 }: {
   fields: Field[];
   value: Record<string, unknown>;
   setValue: (v: Record<string, unknown>) => void;
+  errors?: Record<string,string>;
 }) {
   const { t } = useLocale();
   const passwordPolicy = usePasswordPolicy(
@@ -128,7 +138,13 @@ export function Fields({
   const formId = useId();
   return (
     <div className="form-grid">
-      {fields.map((f) => (
+      {fields.map((f) => {
+        const id = `${formId}-${f.name}`;
+        const error = errors[f.name];
+        const describedBy = error ? id+"-error" : undefined;
+        const attributes = { id, name:f.name, "aria-invalid":error ? true : undefined, "aria-describedby":describedBy };
+        const positive = f.type==="decimal" && /^(?:quantity|received|accepted|capacity|releaseQuantity|requestedQuantity)Kg$/.test(f.name);
+        return (
         <label key={f.name} className={f.type === "textarea" ? "full" : ""}>
           <span>
             {t(f.label || label(f.name))}
@@ -136,7 +152,7 @@ export function Fields({
           </span>
           {f.lookup || (kindFor(f.name) && /Id$/.test(f.name) && !f.type) ? (
             <Reference
-              id={`${formId}-${f.name}`}
+              id={id} name={f.name} describedBy={describedBy} invalid={!!error}
               label={t(f.label || label(f.name))}
               path={
                 f.lookup ||
@@ -162,18 +178,18 @@ export function Fields({
             />
           ) : f.type === "boolean" ? (
             <select
-              id={`${formId}-${f.name}`}
+              {...attributes}
               value={String(value[f.name] ?? "")}
               required={f.required !== false}
               onChange={(e) => setValue({ ...value, [f.name]: e.target.value })}
             >
-              <option value="">Choose</option>
+              <option value="">{t("Choose")}</option>
               <option value="true">{t("Yes")}</option>
               <option value="false">{t("No")}</option>
             </select>
           ) : f.type === "select" || f.type === "multi" ? (
             <select
-              id={`${formId}-${f.name}`}
+              {...attributes}
               multiple={f.type === "multi"}
               required={f.required !== false}
               value={
@@ -193,7 +209,7 @@ export function Fields({
                 })
               }
             >
-              {f.type !== "multi" && <option value="">Choose</option>}
+              {f.type !== "multi" && <option value="">{t("Choose")}</option>}
               {f.options?.map((o) => (
                 <option value={o} key={o}>
                   {t(f.optionLabels?.[o] || o)}
@@ -202,7 +218,7 @@ export function Fields({
             </select>
           ) : f.type === "textarea" ? (
             <textarea
-              id={`${formId}-${f.name}`}
+              {...attributes}
               required={f.required !== false}
               value={String(value[f.name] ?? "")}
               maxLength={1000}
@@ -210,7 +226,7 @@ export function Fields({
             />
           ) : (
             <input
-              id={`${formId}-${f.name}`}
+              {...attributes}
               type={
                 f.type === "instant"
                   ? "datetime-local"
@@ -223,12 +239,15 @@ export function Fields({
               step={f.type === "instant" ? 1 : undefined}
               inputMode={f.type === "decimal" ? "decimal" : undefined}
               pattern={
-                f.type === "decimal"
+                positive ? "(?=[0-9.]*[1-9])[0-9]+([.][0-9]{1,3})?"
+                  : f.type === "decimal"
                   ? f.name.includes("Celsius")
                     ? "-?[0-9]+([.][0-9]+)?"
                     : "[0-9]+([.][0-9]+)?"
                   : undefined
               }
+              data-positive={positive}
+              placeholder={positive ? t("For example, 25") : f.type === "decimal" && /Bdt$/.test(f.name) ? t("For example, 0") : undefined}
               minLength={
                 f.type === "password"
                   ? f.name === "currentPassword"
@@ -253,18 +272,19 @@ export function Fields({
           )}{" "}
           {f.type === "instant" && (
             <small>
-              Time zone: your device; converted to UTC whole seconds.
+              {t("Use your device’s local time.")}
             </small>
           )}
           {f.type === "password" && f.name !== "currentPassword" && (
             <small>
-              {passwordPolicy.data?.minimumLength ?? 12}–128 characters;
-              validated by the Java backend.
+              {passwordPolicy.data?.minimumLength ?? 12}–128 {t("characters")}
             </small>
           )}
-          {f.hint && <small>{f.hint}</small>}
+          {f.hint && <small>{t(f.hint)}</small>}
+          {error && <small className="inline-validation" id={describedBy}>{t(fieldMessage(error))}</small>}
         </label>
-      ))}
+        );
+      })}
     </div>
   );
 }
@@ -298,6 +318,7 @@ export function ActionForm({
   onDone,
   confirmation = "Review the details carefully. This operation will update the corresponding record.",
   omitBody = false,
+  compactReceipt = false,
 }: {
   title: string;
   path: string;
@@ -309,6 +330,7 @@ export function ActionForm({
   onDone?: (r: Entity) => void;
   confirmation?: string;
   omitBody?: boolean;
+  compactReceipt?: boolean;
 }) {
   const { t } = useLocale();
   const validation = useLocalizedValidation();
@@ -326,6 +348,9 @@ export function ActionForm({
   const fingerprint = useRef("");
   const client = useQueryClient();
   const busy = useRef(false);
+  const form = useRef<HTMLFormElement>(null);
+  const issue = feedback(error);
+  const labels = Object.fromEntries(fields.map(field => [field.name,field.label || label(field.name)]));
   async function submit() {
     if (busy.current) return;
     busy.current = true;
@@ -355,6 +380,12 @@ export function ActionForm({
       fingerprint.current = "";
     } catch (e) {
       setError(e);
+      const codeFields = Object.keys(feedback(e).fields);
+      const first = fields.find(field => codeFields.includes(field.name));
+      if (first) {
+        setConfirm(false);
+        window.requestAnimationFrame(() => focusField(form.current?.elements.namedItem(first.name) as HTMLElement | null));
+      }
       if (e instanceof ApiError && e.status === 412) {
         await client.invalidateQueries({ queryKey: ["api"] });
       }
@@ -399,7 +430,7 @@ export function ActionForm({
             <div className="success" role="status">
               {t("Request completed.")}
             </div>
-            <Details data={result} />
+            {!compactReceipt && <Details data={result} />}
             <Button
               onClick={() => {
                 setOpen(false);
@@ -412,6 +443,7 @@ export function ActionForm({
           </>
         ) : (
           <form
+            ref={form}
             {...validation}
             onSubmit={(e: FormEvent) => {
               e.preventDefault();
@@ -421,17 +453,19 @@ export function ActionForm({
             <Fields
               fields={fields}
               value={value}
+              errors={issue.fields}
               setValue={(v) => {
                 setValue(v);
                 setConfirm(false);
+                setError(undefined);
               }}
             />
-            <ErrorPanel error={error} />
+            <ErrorPanel error={error} fieldLabels={labels} retry={issue.retryable && confirm && !pending ? ()=>void submit() : undefined}/>
             {confirm ? (
               <div className="confirm-box">
                 <strong>{t("Confirm")}</strong>
                 <p>{confirmation}</p>
-                {version !== undefined && (
+                {version !== undefined && !compactReceipt && (
                   <p>
                     Batch version: {version}. A changed version requires
                     refreshing.

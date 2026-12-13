@@ -1,3 +1,5 @@
+import {useLocale} from "@/i18n/provider";
+import {ProductImage} from "@/features/v7/ProductImage";
 import { useState } from "react";
 import {
   useSession,
@@ -128,6 +130,7 @@ export function BatchExtras({ r }: { r: Entity }) {
   const { user } = useSession();
   return (
     <>
+      <ProductImage productId={r.productId || r.product_id} className="v7-advice-image"/>
       <QueryCard
         title="Stock movement history"
         path={`/batches/${r.id}/movements`}
@@ -252,7 +255,8 @@ export function QualityPage() {
   );
 }
 
-function DepositAllocation({ request }: { request: Entity }) {
+export function DepositAllocation({ request, compact = false, receivedKg, transfer = false, allocatedUnit }: { request: Entity; compact?: boolean; receivedKg?: unknown; transfer?: boolean; allocatedUnit?: string }) {
+  const {t} = useLocale();
   const allocation = useApi<Entity>(
     `/storage-requests/${request.id}/allocations`,
   );
@@ -263,12 +267,12 @@ function DepositAllocation({ request }: { request: Entity }) {
     Array.isArray(allocation.data?.items)
       ? (allocation.data.items as Entity[])
       : []
-  ).filter((u) => u.eligible === true);
+  ).filter((u) => u.eligible === true && (!allocatedUnit || u.unitId === allocatedUnit));
   const options = eligible.map((u) => String(u.unitId));
   const optionLabels = Object.fromEntries(
     eligible.map((u) => [
       String(u.unitId),
-      `${rows(units.data).find((v) => v.id === u.unitId)?.code || u.unitId} · ${u.availableCapacityKg} kg available`,
+      `${rows(units.data).find((v) => v.id === u.unitId)?.code || t("Storage unit")} · ${u.availableCapacityKg} ${t("kg available")}`,
     ]),
   );
   return (
@@ -278,24 +282,23 @@ function DepositAllocation({ request }: { request: Entity }) {
         <ActionForm
           key={options.join(",")}
           title="Confirm deposit"
+          compactReceipt={compact}
           path="/deposits"
-          fixed={{ requestId: request.id }}
+          fixed={{ requestId: request.id, ...(transfer ? {initialCostBdt: "0.00"} : {}) }}
           fields={[
             select("unitId", options, {
               optionLabels,
               initial: allocation.data?.suggestedUnitId,
             }),
-            decimal("acceptedKg"),
-            decimal("initialCostBdt"),
+            decimal("acceptedKg", {initial: receivedKg}),
+            ...(transfer ? [] : [decimal("initialCostBdt")]),
             field("expiresOn", { type: "date" }),
           ]}
           confirmation="Confirm the actual received quantity, lot cost, compatible unit and expiry. This creates physical stock and starts billing. Space is rechecked atomically at confirmation."
         />
       ) : (
         <p className="notice">
-          No eligible storage unit is currently returned. Record/confirm an
-          accepted receiving inspection and review capacity, compatibility and
-          current rates.
+          {t("No compatible unit is available for these goods.")}
         </p>
       )}
     </>

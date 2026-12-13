@@ -624,3 +624,9 @@ classDiagram
 ```
 
 The original user/storage hierarchies, Warehouse aggregation and batch/customer association remain unchanged. Persistence projections do not replace the domain objects used during successful intake. [Source/test/viva evidence](INVENTORY_OOP_EVIDENCE.md).
+
+V6 incremental trace: `User <|-- MarketAdministrator`; shared reporting uses `MarketReportingRepository` with web/native adapters. Market-only authority, conservative maintenance and source-selection evidence/explanations are recorded in [OOP_CONCEPT_MAPPING.md](OOP_CONCEPT_MAPPING.md) under V6; no new academic validation claim.
+
+### V12 conversation collaborators
+
+ProductConversation depends on its ContextLoader, Storage and Provider interfaces. The web and Android adapters implement these interfaces for their respective runtimes.

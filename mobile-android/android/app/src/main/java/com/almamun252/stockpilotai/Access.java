@@ -20,6 +20,8 @@ final class Access {
     if (!role.equals("SYSTEM_ADMIN")) deny();
   }
 
+  void marketAdmin(){if(!Set.of("SYSTEM_ADMIN","MARKET_ADMIN").contains(role))deny();}
+  void manageUser(String targetRole){if(!role.equals("SYSTEM_ADMIN")&&!(role.equals("MARKET_ADMIN")&&targetRole.equals("MARKET_REPRESENTATIVE")))deny();}
   void manager(String warehouse) {
     if (!role.equals("WAREHOUSE_MANAGER") || !store.assigned(warehouse, id, false)) deny();
   }

@@ -44,8 +44,7 @@ final class NativeVault {
   }
 
   void save(String owner, String value) throws Exception {
-    if (!value.matches("[A-Za-z0-9_-]{16,512}"))
-      throw new NativeFailure(400, "Enter a valid API key without spaces");
+    value=bd.edu.diu.stockpilot.service.GeminiModels.credential(value);
     Cipher cipher = Cipher.getInstance("AES/GCM/NoPadding");
     cipher.init(Cipher.ENCRYPT_MODE, key());
     cipher.updateAAD(owner.getBytes(StandardCharsets.UTF_8));

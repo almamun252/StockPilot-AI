@@ -2,7 +2,13 @@ import { MobileTools } from "@/features/mobile/MobileTools";
 import { useOwnedWorkspace } from "@/features/owned/shared";
 import { DemoIndicator } from "@/features/demo/demo";
 import { useState, useEffect } from "react";
-import { NavLink, Outlet, Link, useLocation } from "react-router-dom";
+import {
+  NavLink,
+  Outlet,
+  Link,
+  useLocation,
+  useNavigate,
+} from "react-router-dom";
 import {
   Sprout,
   LayoutDashboard,
@@ -49,6 +55,14 @@ export function Shell() {
   );
   const [error, setError] = useState<unknown>();
   const path = useLocation();
+  const navigate = useNavigate();
+  useEffect(() => {
+    const close = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setMobile(false);
+    };
+    document.addEventListener("keydown", close);
+    return () => document.removeEventListener("keydown", close);
+  }, []);
   useEffect(() => {
     document.documentElement.classList.toggle("dark", dark);
     localStorage.setItem("stockpilot.theme.v2", dark ? "dark" : "light");
@@ -59,59 +73,59 @@ export function Shell() {
   const workspace = useOwnedWorkspace();
   const role = user!.role;
   const admin = role === "SYSTEM_ADMIN";
+  const marketAdmin = role === "MARKET_ADMIN";
+  const representative = role === "MARKET_REPRESENTATIVE" || marketAdmin;
   const op = operational(role);
   const own = customer(role);
-  const count = useApi<Entity>("/notifications/unread-count", !admin);
+  const count = useApi<Entity>(
+    "/notifications/unread-count",
+    !admin && !representative,
+  );
   const [notices, setNotices] = useState(false);
   const preview = useApi<Entity>(
     "/notifications?size=5&page=0&unread=true",
-    notices && !admin,
+    notices && !admin && !representative,
   );
   const nav = (
-    admin
+    representative
       ? [
-          ["/", "System Overview", LayoutDashboard, true],
-          ["/users", "People & Approvals", Users, true],
-          ["/warehouses", "Warehouse Setup", Warehouse, true],
-          ["/products", "Product Catalog", Package, true],
-          ["/market", "Market Management", ChartNoAxesCombined, true],
-          ["/billing", "Financial Reports", Receipt, true],
+          ["/", "Home", LayoutDashboard, true],
+          [
+            marketAdmin ? "/markets/manage" : "/my-markets",
+            marketAdmin ? "Manage Markets" : "My Markets",
+            Warehouse,
+            true,
+          ],
+          ["/update-prices", "Update Prices", ChartNoAxesCombined, true],
+          ["/market-history", "Update History", ClipboardList, true],
         ]
-      : own
-        ? [["/", "Home", LayoutDashboard, true], ["/my-products", "My Products", Boxes, true], ["/prices", "Market Prices", ChartNoAxesCombined, true], ["/bills", "My Accounts", Receipt, true]]
-        : role === "WAREHOUSE_MANAGER"
+      : admin
+        ? [
+            ["/", "System Overview", LayoutDashboard, true],
+            ["/users", "People & Approvals", Users, true],
+            ["/warehouses", "Warehouse Setup", Warehouse, true],
+            ["/products", "Product Catalog", Package, true],
+            [
+              "/market-management",
+              "Market Management",
+              ChartNoAxesCombined,
+              true,
+            ],
+            ["/billing", "Financial Reports", Receipt, true],
+          ]
+        : own
           ? [
-              ["/", "Today’s Tasks", LayoutDashboard, true],
-              [
-                "/requests?status=SUBMITTED",
-                "Incoming Requests",
-                ClipboardList,
-                true,
-              ],
-              ["/requests?status=APPROVED", "Receive & Store", Boxes, true],
-              ["/inventory", "Stock Management", Package, true],
-              ["/withdrawals", "Collection & Release", ArrowUpFromLine, true],
-              ["/quality", "Storage Quality", Activity, true],
-              ["/billing", "Billing & Payments", Receipt, true],
-              ["/warehouses", "Warehouse Capacity", Warehouse, true],
+              ["/", "Home", LayoutDashboard, true],
+              ["/my-products", "My Products", Boxes, true],
+              ["/prices", "Market Prices", ChartNoAxesCombined, true],
+              ["/bills", "My Accounts", Receipt, true],
             ]
           : [
-              ["/", "Today’s Tasks", LayoutDashboard, true],
-              ["/requests?status=APPROVED", "Receive Products", Boxes, true],
-              [
-                "/requests?status=SUBMITTED",
-                "Inspect Products",
-                ClipboardList,
-                true,
-              ],
-              ["/inventory", "Stored Products", Package, true],
-              [
-                "/withdrawals?status=APPROVED",
-                "Give Products Back",
-                ArrowUpFromLine,
-                true,
-              ],
-              ["/movements", "Operation History", Activity, true],
+              ["/", "Home", LayoutDashboard, true],
+              ["/warehouse/tasks", "Tasks", ClipboardList, true],
+              ["/warehouse/inventory", "Warehouse Inventory", Boxes, true],
+              ["/warehouse/facilities", "Warehouses", Warehouse, true],
+              ["/warehouse/accounts", "Accounts", Receipt, role === "WAREHOUSE_MANAGER"],
             ]
   ) as readonly (readonly [string, string, typeof Boxes, boolean])[];
   const secondary = [
@@ -128,7 +142,7 @@ export function Shell() {
       own || !!workspace.data?.warehouses.length,
     ],
     [
-      "/my-stock",
+      "/my-business",
       "My Product Business",
       Package,
       !!workspace.data?.warehouses.length,
@@ -137,16 +151,28 @@ export function Shell() {
       "/warehouse-business",
       "Warehouse Business",
       Warehouse,
-      admin || !!workspace.data?.warehouses.length,
+      admin,
     ],
-    ["/my-requests", "My Requests", ClipboardList, own],
+    ["/my-requests", "My Storage Applications", ClipboardList, own],
+    ["/store", "Book Warehouse Storage", Warehouse, own],
     ["/releases", "Released Products & Sales", ShoppingBasket, own],
     ["/movements", "Product History", ArrowLeftRight, own],
-    ["/reports", "Detailed Reports", Activity, admin || op],
+    ["/warehouse/inventory", "Warehouse Inventory", Boxes, op],
+    ["/movements", "Operation History", Activity, op],
+    ["/releases", "Release history", ArrowUpFromLine, op],
+    ["/reports", "Detailed Reports", Activity, admin || role === "WAREHOUSE_MANAGER"],
     ["/categories", "Product Categories", Layers, admin],
     ["/units", "Storage Units", Layers, admin],
-    ["/forecasting", "Advanced Analysis", ChartNoAxesCombined, admin || op],
-    ["/notifications", "Notifications", Bell, !admin],
+    [
+      "/forecasting",
+      "Advanced Analysis",
+      ChartNoAxesCombined,
+      admin || op || marketAdmin,
+    ],
+    ["/notifications", "Notifications", Bell, !admin && !representative],
+    ["/market-representatives", "Manage Representatives", Users, marketAdmin],
+    ["/market-corrections", "Review Corrections", ClipboardList, marketAdmin],
+    ["/market-catalog", "Catalog settings", Boxes, marketAdmin || admin],
     ["/settings/ai", "AI Settings", Sparkles, finance(role) || admin],
     ["/profile", "Profile", UserRound, true],
     ["/help", "How to use StockPilot", Activity, true],
@@ -174,14 +200,20 @@ export function Shell() {
         </Link>
         <div className="workspace-chip">
           <span className="workspace-avatar">
-            {admin ? "A" : op ? "W" : "P"}
+            {admin ? "A" : representative ? "M" : op ? "W" : "P"}
           </span>
           <span className="nav-label">
             {admin
               ? "Administration"
-              : op
-                ? "Warehouse operations"
-                : "Product owner"}
+              : representative
+                ? t(
+                    marketAdmin
+                      ? "Market Administrator"
+                      : "Market Representative",
+                  )
+                : op
+                  ? "Warehouse operations"
+                  : "Product owner"}
             <small>{t(role)}</small>
           </span>
         </div>
@@ -224,6 +256,32 @@ export function Shell() {
               ))}
           </nav>
         </details>
+        <section className="v7-settings-panel">
+          <h3>{t("Settings")}</h3>
+          <button
+            className="v7-language"
+            onClick={() => setLanguage(language === "en" ? "bn" : "en")}
+          >
+            {t("Language")}: {language === "en" ? "বাংলা" : "English"}
+          </button>
+          <button onClick={() => setDark(!dark)}>
+            {dark ? <Sun size={18} /> : <Moon size={18} />}{" "}
+            {t(dark ? "Light theme" : "Dark theme")}
+          </button>
+          <Link to="/profile">{t("Account settings")}</Link>
+          {(finance(role) || admin) && (
+            <Link to="/settings/ai">{t("AI configuration")}</Link>
+          )}
+          <details>
+            <summary>{t("Demo information")}</summary>
+            <DemoIndicator />
+            <p>
+              {t(
+                "University showcase: some prices are illustrative. Check observation details before trading.",
+              )}
+            </p>
+          </details>
+        </section>
         <div className="sidebar-bottom">
           <div className="system-state">
             <span />
@@ -242,6 +300,24 @@ export function Shell() {
       </aside>
       <div className="workspace">
         <header className="topbar">
+          <div className="v7-mobile-brand">
+            {(/^\/(product|owned|product-care)\//.test(path.pathname) ||
+              path.pathname === "/add-products" ||
+              path.pathname === "/sell") && (
+              <button
+                className="icon-button"
+                aria-label={t("Back")}
+                onClick={() =>
+                  navigate(
+                    path.pathname === "/add-products" ? "/" : "/my-products",
+                  )
+                }
+              >
+                ←
+              </button>
+            )}
+            <strong>StockPilot AI</strong>
+          </div>
           <button
             className="icon-button mobile-toggle"
             onClick={() => setMobile(!mobile)}
@@ -281,11 +357,11 @@ export function Shell() {
             >
               {dark ? <Sun size={18} /> : <Moon size={18} />}
             </button>
-            {!admin && (
+            {!admin && !representative && (
               <div className="dropdown-wrap">
                 <button
                   className="icon-button"
-                  aria-label="Notifications"
+                  aria-label={t("Notifications")}
                   aria-expanded={notices}
                   onClick={() => setNotices(!notices)}
                 >
@@ -310,7 +386,7 @@ export function Shell() {
               </div>
             )}
             <details className="profile-menu">
-              <summary>
+              <summary aria-label={t("Profile")}>
                 <span className="avatar">{user!.displayName.slice(0, 1)}</span>
                 <span>
                   {user!.displayName}
@@ -338,7 +414,7 @@ export function Shell() {
           <ErrorPanel error={error} />
           <Outlet />
         </main>
-        <MobileTools onMenu={() => setMobile(true)} />
+        {!path.pathname.startsWith("/advice/chat/") && <MobileTools onMenu={() => setMobile(true)} />}
         <footer className="app-footer">
           StockPilot AI <span>{t("Storage, markets and your next step.")}</span>
           <span>Business dates: Asia/Dhaka</span>

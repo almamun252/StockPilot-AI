@@ -15,6 +15,12 @@ public final class JdbcUserAISettingsRepository implements UserAISettingsReposit
     @Override public void save(String owner,String encrypted,Instant at) {
         jdbc.update("INSERT INTO user_ai_settings(user_id,encrypted_key,revision,updated_at) VALUES (?,?,1,?) ON CONFLICT(user_id) DO UPDATE SET encrypted_key=excluded.encrypted_key,revision=revision+1,updated_at=excluded.updated_at,last_success_at=NULL,last_status='NOT_TESTED'",owner,encrypted,at.toString());
     }
+    @Override public void saveModel(String owner,String mode,String model,Instant at) {
+        jdbc.update("""
+            UPDATE user_ai_settings SET model_mode=?,model_id=?,updated_at=?,revision=revision+1,last_success_at=NULL,last_status='NOT_TESTED'
+            WHERE user_id=? AND (model_mode IS NOT ? OR model_id IS NOT ?)
+            """,mode,model,at.toString(),owner,mode,model);
+    }
     @Override public void remove(String owner,Instant at) { jdbc.update("UPDATE user_ai_settings SET encrypted_key=NULL,revision=revision+1,updated_at=?,last_success_at=NULL,last_status='NOT_CONFIGURED' WHERE user_id=?",at.toString(),owner); }
     @Override public void reserveTest(String id,String owner,long revision,Instant at) { jdbc.update("INSERT INTO user_ai_connection_tests VALUES (?,?,?,?,'PENDING')",id,owner,revision,at.toString()); }
     @Override public void finishTest(String id,String owner,long revision,String status,Instant at) {

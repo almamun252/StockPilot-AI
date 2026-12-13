@@ -23,7 +23,7 @@ const terms = [
   decimal("otherCostBdt"),
   field("buyerReference"),
 ];
-function WithdrawalActions({ r }: { r: Entity }) {
+export function WithdrawalActions({ r }: { r: Entity }) {
   const { user } = useSession();
   const own = customer(user!.role),
     op = operational(user!.role);

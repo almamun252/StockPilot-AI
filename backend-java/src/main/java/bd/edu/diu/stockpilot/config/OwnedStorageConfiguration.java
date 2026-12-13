@@ -20,8 +20,8 @@ public class OwnedStorageConfiguration {
     @Bean public OwnedStorageRepository ownedStorageRepository(JdbcTemplate jdbc) {
         return new JdbcOwnedStorageRepository(jdbc);
     }
-    @Bean public OwnedInventoryService ownedInventoryService(AccountService accounts,OwnedStorageRepository repository,CatalogRepository catalog,RecordedOperations operations,TransactionTemplate tx,Clock clock) {
-        return new OwnedInventoryService(accounts,repository,catalog,operations,tx,clock);
+    @Bean public OwnedInventoryService ownedInventoryService(AccountService accounts,OwnedStorageRepository repository,CatalogRepository catalog,RecordedOperations operations,TransactionTemplate tx,Clock clock,BookingLedger bookings) {
+        return new OwnedInventoryService(accounts,repository,catalog,operations,tx,clock,bookings);
     }
     @Bean public WarehouseBusinessService warehouseBusinessService(AccountService accounts,OwnedInventoryService inventory,OwnedStorageRepository repository,CatalogRepository catalog,RecordedOperations operations,TransactionTemplate tx,Clock clock) {
         return new WarehouseBusinessService(accounts,inventory,repository,catalog,operations,tx,clock);

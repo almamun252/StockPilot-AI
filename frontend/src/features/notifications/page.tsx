@@ -65,7 +65,7 @@ export function NotificationsPage() {
                     <time>{date(n.created_at)}</time>
                   </div>
                   <h3>{t(String(n.message))}</h3>
-                  {!!n.batch_id && (
+                  {String(n.event).startsWith("BOOKING_") && !!n.entity_id ? <Link className="text-link" to={`/my-requests?record=${n.entity_id}`}>{t("Storage Application")}</Link> : !!n.batch_id && (
                     <Link
                       className="text-link"
                       to={`/quality?batch=${n.batch_id}`}

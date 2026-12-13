@@ -29,20 +29,7 @@ final class MarketOperations {
   List<JSONObject> observations(
       String product, String market, String type, String provenance, String from, String to)
       throws Exception {
-    List<JSONObject> result = new ArrayList<>();
-    for (var row : store.all("observations"))
-      if (product.equals(row.optString("product_id", row.optString("productId")))
-          && market.equals(row.optString("market_id", row.optString("marketId")))
-          && type.equals(row.optString("price_type", row.optString("priceType")))
-          && provenance.equals(row.optString("provenance"))
-          && !row.optString("status").equals("RETRACTED")) {
-        String date = row.optString("observed_on", row.optString("observedOn"));
-        if ((from == null || date.compareTo(from) >= 0) && (to == null || date.compareTo(to) <= 0))
-          result.add(row);
-      }
-    result.sort(
-        Comparator.comparing(row -> row.optString("observed_on", row.optString("observedOn"))));
-    return result;
+    return store.marketSeries(product, market, type, provenance, from, to);
   }
 
   List<MarketPriceRecord> domainRows(List<JSONObject> rows) throws Exception {
@@ -150,7 +137,12 @@ final class MarketOperations {
               "evaluation_status",
               "NOT_EVALUATED",
               "kind",
-              "CALCULATED_FORECAST"),
+              "CALCULATED_FORECAST",
+              "sourcePolicy",
+              "Generated and reported sources are selected separately; reviewed demo samples remain"
+                  + " demo data",
+              "inputSources",
+              Json.array(input)),
           null,
           null,
           null);
@@ -369,6 +361,33 @@ final class MarketOperations {
             "createdAt",
             LocalStore.now());
     result.put("projectionId", result.getString("id"));
+    result.put(
+        "marketSourceContext",
+        Json.obj(
+            "productName",
+            store.get(product).optString("name"),
+            "marketName",
+            store.get(market).optString("name"),
+            "productId",
+            product,
+            "marketId",
+            market,
+            "priceType",
+            "WHOLESALE",
+            "provenance",
+            saved.optString("provenance", "SIMULATED"),
+            "verification",
+            latest == null ? "UNAVAILABLE" : latest.optString("verification", "UNREVIEWED"),
+            "demoEnvironment",
+            true,
+            "observedOn",
+            latest == null ? null : latest.optString("observed_on"),
+            "source",
+            latest == null ? null : latest.optString("source"),
+            "forecastCutoff",
+            saved.optString("cutoff_on"),
+            "forecastAlgorithm",
+            saved.optString("algorithm")));
     return store.save("projections", result, actor.id, null, stock);
   }
 

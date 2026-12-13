@@ -138,3 +138,6 @@ mobile-android/android/app/src/main/assets/public/
 mobile-android/android/app/src/main/assets/capacitor*.json
 mobile-android/.tools/
 mobile-android/.test-repository/
+
+# Isolated verification artifacts
+/.e2e/

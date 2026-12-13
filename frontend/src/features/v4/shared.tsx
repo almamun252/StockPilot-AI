@@ -1,3 +1,4 @@
+import { displayName } from "@/features/v5/names";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { api, params, rows } from "@/api/client";
@@ -66,14 +67,24 @@ export function useStocks() {
   });
 }
 export function useCatalog() {
-  const products = useApi<Page<Entity>>("/products?size=100"),
-    warehouses = useApi<Page<Entity>>("/warehouses?size=100");
-  return { products: rows(products.data), warehouses: rows(warehouses.data) };
+  const { language } = useLocale();
+  const products = useApi<Page<Entity>>("/v5/catalog/products?size=100"),
+    warehouses = useApi<Page<Entity>>(
+      "/warehouses?size=100",
+      !["MARKET_ADMIN", "MARKET_REPRESENTATIVE"].includes(
+        useSession().user?.role || "",
+      ),
+    );
+  return {
+    products: rows(products.data).map(
+      (p): Entity => ({ ...p, name: displayName(p, language) }),
+    ),
+    warehouses: rows(warehouses.data),
+  };
 }
 export function stockName(stock: Stock, products: Entity[]) {
-  return (
-    stock.name ||
-    String(products.find((p) => p.id === stock.product)?.name || "")
+  return String(
+    products.find((p) => p.id === stock.product)?.name || stock.name || "",
   );
 }
 export function stockPlace(stock: Stock, warehouses: Entity[]) {
@@ -83,7 +94,13 @@ export function stockPlace(stock: Stock, warehouses: Entity[]) {
   );
 }
 export function useMarketChoice() {
-  const markets = useApi<Entity[]>("/markets?size=100");
+  const { language } = useLocale();
+  const catalog = useApi<Page<Entity>>("/v5/catalog/markets?size=100");
+  const markets = {
+    data: catalog.data?.items
+      .filter((m) => m.active !== false)
+      .map((m): Entity => ({ ...m, name: displayName(m, language) })),
+  };
   const [chosen, set] = useState(
     () => localStorage.getItem("stockpilot.market") || "",
   );
@@ -99,9 +116,14 @@ export function useMarketChoice() {
     },
   };
 }
-export function usePrice(product: string, market: string, type = "WHOLESALE") {
+export function usePrice(
+  product: string,
+  market: string,
+  type = "WHOLESALE",
+  source?: string,
+) {
   const demo = useDemo(),
-    provenance = demo.data?.enabled ? "SIMULATED" : "ACTUAL";
+    provenance = source || (demo.data?.enabled ? "SIMULATED" : "ACTUAL");
   const from = new Date(Date.parse(today() + "T00:00:00Z") - 179 * 86400000)
     .toISOString()
     .slice(0, 10);
@@ -180,6 +202,8 @@ export function Field({
   required = false,
   type = "text",
   step,
+  disabled = false,
+  id, placeholder, min, max, error,
 }: {
   label: string;
   value: string;
@@ -187,20 +211,35 @@ export function Field({
   required?: boolean;
   type?: string;
   step?: string;
+  disabled?: boolean;
+  id?: string;
+  placeholder?: string;
+  min?: string;
+  max?: string;
+  error?: string;
 }) {
   const { t } = useLocale();
   return (
     <label className="field">
       <span>{t(label)}</span>
       <input
+        id={id}
+        name={id}
+        aria-invalid={error ? true : undefined}
+        aria-describedby={error && id ? id+"-feedback" : undefined}
         type={type}
+        disabled={disabled}
         inputMode={type === "number" ? "decimal" : undefined}
         step={step || (type === "number" ? "0.001" : undefined)}
-        min={type === "number" ? "0" : undefined}
+        min={min ?? (type === "number" ? "0" : undefined)}
+        max={max}
+        data-positive={type === "number" && min != null && Number(min)>0}
+        placeholder={placeholder ? t(placeholder) : undefined}
         required={required}
         value={value}
         onChange={(e) => onChange(e.target.value)}
       />
+      {error && <small className="inline-validation" id={id ? id+"-feedback" : undefined}>{t(error)}</small>}
     </label>
   );
 }

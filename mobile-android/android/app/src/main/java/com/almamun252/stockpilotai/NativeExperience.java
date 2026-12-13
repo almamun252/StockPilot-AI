@@ -18,6 +18,65 @@ final class NativeExperience {
     reports = new NativeReports(store);
   }
 
+  JSONArray comparisons(Access actor, JSONObject query) throws Exception {
+    String product = Json.text(query, "productId"),
+        type = query.optString("priceType", "WHOLESALE");
+    if (!Set.of("WHOLESALE", "RETAIL").contains(type))
+      throw new NativeFailure(400, "Unsupported price type");
+    JSONArray result = new JSONArray();
+    var prices =
+        new MarketOperations(
+            store,
+            new DomainBridge(store),
+            owned,
+            new WarehouseOperations(store, new DomainBridge(store)));
+    for (var location : store.all("markets")) {
+      if (!location.optBoolean("active", true)) continue;
+      String market = location.getString("id"), source = "ACTUAL";
+      var series =
+          prices.observations(
+              product,
+              market,
+              type,
+              source,
+              LocalStore.today().minusDays(365).toString(),
+              LocalStore.today().toString());
+      if (series.isEmpty()) {
+        source = "SIMULATED";
+        series =
+            prices.observations(
+                product,
+                market,
+                type,
+                source,
+                LocalStore.today().minusDays(365).toString(),
+                LocalStore.today().toString());
+      }
+      if (!series.isEmpty()) {
+        var row = series.get(series.size() - 1);
+        result.put(
+            Json.obj(
+                "marketId",
+                market,
+                "observedOn",
+                row.getString("observed_on"),
+                "priceBdtPerKg",
+                row.getString("priceBdtPerKg"),
+                "provenance",
+                source));
+      }
+    }
+    return result;
+  }
+
+  JSONObject registrationCosts(JSONObject body) throws Exception {
+    var input = new java.util.LinkedHashMap<String,Object>();
+    for (String key : java.util.List.of("quantityKg","acquisitionBdt","priceBdtPerKg","transportBdt","handlingBdt")) {
+      if (!body.isNull(key)) input.put(key,body.get(key));
+    }
+    return new JSONObject(bd.edu.diu.stockpilot.service.RegistrationCosts.preview(input));
+  }
+
   JSONObject cost(JSONObject body) throws Exception {
     return new JSONObject(
         new SaleReviewService()
@@ -127,10 +186,11 @@ final class NativeExperience {
   JSONObject market(Access actor, JSONObject query) throws Exception {
     String market = Json.text(query, "marketId"),
         type = query.optString("priceType", "WHOLESALE"),
-        provenance = query.optString("provenance", "ACTUAL");
+        provenance = query.optString("provenance", "AUTO");
     if (!store.kind(market).equals("markets") || !Set.of("WHOLESALE", "RETAIL").contains(type))
       throw new NativeFailure(400, "Choose a market and price type");
-    bd.edu.diu.stockpilot.domain.enums.DataProvenance.valueOf(provenance);
+    if (!Set.of("AUTO", "ACTUAL", "SIMULATED").contains(provenance))
+      throw new NativeFailure(400, "Invalid price source");
     DomainBridge domain = new DomainBridge(store);
     MarketOperations prices =
         new MarketOperations(store, domain, owned, new WarehouseOperations(store, domain));
@@ -138,19 +198,31 @@ final class NativeExperience {
     String latest = "";
     for (var product : store.all("products")) {
       if (!product.optBoolean("active", true)) continue;
+      String chosen = provenance.equals("AUTO") ? "ACTUAL" : provenance;
       var series =
           prices.observations(
               product.getString("id"),
               market,
               type,
-              provenance,
+              chosen,
               LocalStore.today().minusDays(365).toString(),
               LocalStore.today().toString());
+      if (provenance.equals("AUTO") && series.isEmpty()) {
+        chosen = "SIMULATED";
+        series =
+            prices.observations(
+                product.getString("id"),
+                market,
+                type,
+                chosen,
+                LocalStore.today().minusDays(365).toString(),
+                LocalStore.today().toString());
+      }
       if (series.isEmpty()) continue;
       var observation = series.get(series.size() - 1);
       String date = observation.getString("observed_on");
       if (date.compareTo(latest) > 0) latest = date;
-      items.put(
+      JSONObject item =
           Json.obj(
               "productId",
               product.getString("id"),
@@ -160,14 +232,25 @@ final class NativeExperience {
               observation.getString("priceBdtPerKg"),
               "observedOn",
               date,
+              "verification",
+              observation.optString("verification", "UNREVIEWED"),
+              "demo_environment",
+              observation.optInt("demo_environment", 0),
               "source",
               observation.optString("source"),
               "provenance",
-              provenance,
+              chosen,
               "trend",
               new bd.edu.diu.stockpilot.analysis.market.MarketAnalysis()
                   .trends(prices.domainRows(series))
-                  .get("trend")));
+                  .get("trend"));
+      List<Map<String, Object>> movementRows = new ArrayList<>();
+      for (var row : series) movementRows.add(Json.map(row));
+      for (var field :
+          bd.edu.diu.stockpilot.service.market.MarketPriceSelection.movement(movementRows)
+              .entrySet())
+        item.put(field.getKey(), field.getValue() == null ? JSONObject.NULL : field.getValue());
+      items.put(item);
     }
     return Json.obj(
         "items",

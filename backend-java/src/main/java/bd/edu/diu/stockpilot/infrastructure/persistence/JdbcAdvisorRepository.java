@@ -12,12 +12,22 @@ public final class JdbcAdvisorRepository implements AdvisorRepository {
     @Override public boolean pending(String key) { return jdbc.queryForObject("SELECT COUNT(*) FROM advisor_jobs WHERE cache_key=? AND status='PENDING'",Integer.class,key)>0; }
     @Override public void abandonExpired(Instant now) { jdbc.update("UPDATE advisor_jobs SET status='ABANDONED' WHERE status='PENDING' AND expires_at<=?",now.toString()); }
     @Override public long actorRequests(String actor,Instant since) { long requests=jdbc.queryForObject("SELECT COUNT(*) FROM advisor_jobs WHERE actor_id=? AND created_at>=?",Long.class,actor,since.toString());
-        if(jdbc.queryForObject("SELECT COUNT(*) FROM sqlite_schema WHERE type='table' AND name='v3_ai_jobs'",Integer.class)>0) requests+=jdbc.queryForObject("SELECT COUNT(*) FROM v3_ai_jobs WHERE actor_id=? AND created_at>=?",Long.class,actor,since.toString());return requests; }
+        if(jdbc.queryForObject("SELECT COUNT(*) FROM sqlite_schema WHERE type='table' AND name='v3_ai_jobs'",Integer.class)>0) requests+=jdbc.queryForObject("SELECT COUNT(*) FROM v3_ai_jobs WHERE actor_id=? AND created_at>=?",Long.class,actor,since.toString());
+        if(jdbc.queryForObject("SELECT COUNT(*) FROM sqlite_schema WHERE type='table' AND name='conversation_ai_usage'",Integer.class)>0)
+            requests+=jdbc.queryForObject("SELECT COUNT(*) FROM conversation_ai_usage WHERE actor_id=? AND created_at>=?",Long.class,actor,since.toString());
+        if(jdbc.queryForObject("SELECT COUNT(*) FROM sqlite_schema WHERE type='table' AND name='user_ai_connection_tests'",Integer.class)>0)
+            requests+=jdbc.queryForObject("SELECT COUNT(*) FROM user_ai_connection_tests WHERE user_id=? AND requested_at>=?",Long.class,actor,since.toString());
+        return requests; }
     @Override public Map<String,Object> usage(Instant since) { var result=jdbc.queryForMap("SELECT COALESCE(SUM(reserved_attempts),0) AS attempts,COALESCE(SUM(reserved_tokens),0) AS tokens FROM advisor_usage WHERE created_at>=?",since.toString());
         if(jdbc.queryForObject("SELECT COUNT(*) FROM sqlite_schema WHERE type='table' AND name='v3_ai_jobs'",Integer.class)>0) {
             var care=jdbc.queryForMap("SELECT COALESCE(SUM(reserved_attempts),0) AS attempts,COALESCE(SUM(reserved_tokens),0) AS tokens FROM v3_ai_jobs WHERE created_at>=?",since.toString());
             result.put("attempts",Math.addExact(((Number)result.get("attempts")).longValue(),((Number)care.get("attempts")).longValue()));
             result.put("tokens",Math.addExact(((Number)result.get("tokens")).longValue(),((Number)care.get("tokens")).longValue()));
+        }
+        if(jdbc.queryForObject("SELECT COUNT(*) FROM sqlite_schema WHERE type='table' AND name='conversation_ai_usage'",Integer.class)>0) {
+            var chat=jdbc.queryForMap("SELECT COALESCE(SUM(reserved_attempts),0) AS attempts,COALESCE(SUM(reserved_tokens),0) AS tokens FROM conversation_ai_usage WHERE created_at>=?",since.toString());
+            result.put("attempts",Math.addExact(((Number)result.get("attempts")).longValue(),((Number)chat.get("attempts")).longValue()));
+            result.put("tokens",Math.addExact(((Number)result.get("tokens")).longValue(),((Number)chat.get("tokens")).longValue()));
         }
         return result; }
     @Override public void prepare(String job,String context,String owner,String batch,String hash,String requestJson,String factsJson,String actor,String key,String requestHash,String cacheKey,Instant at,Instant expiry,List<String> forecasts) {

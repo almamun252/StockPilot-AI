@@ -1,3 +1,4 @@
+import { ProductImage } from "@/features/v7/ProductImage";
 import { MarketComparison } from "@/features/owned/products";
 import { useState, useEffect } from "react";
 import { useSearchParams } from "react-router-dom";
@@ -83,7 +84,8 @@ function Questions({ stock, clear }: { stock: Stock; clear: () => void }) {
   }, [selected?.id, selected?.status]);
   return (
     <>
-      <Card title={stockName(stock, catalog.products)}>
+      <Card translateTitle={false} title={stockName(stock, catalog.products)}>
+        <ProductImage productId={stock.product} className="v7-advice-image" />
         <p>{amount(stock.quantity, "kg")}</p>
         <Button variant="secondary" onClick={clear}>
           {t("Choose another product")}

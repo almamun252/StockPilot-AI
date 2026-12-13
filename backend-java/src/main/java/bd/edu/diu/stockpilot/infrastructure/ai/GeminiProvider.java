@@ -1,5 +1,6 @@
 package bd.edu.diu.stockpilot.infrastructure.ai;
 import bd.edu.diu.stockpilot.advisor.*;
+import bd.edu.diu.stockpilot.service.GeminiModels;
 import bd.edu.diu.stockpilot.domain.enums.RecommendationAction;
 import tools.jackson.databind.json.JsonMapper;
 import java.net.*;
@@ -12,6 +13,10 @@ import java.util.concurrent.*;
 
 /** Gemini-specific payloads/authentication remain behind the provider interface. */
 public final class GeminiProvider implements AdvisorProvider, bd.edu.diu.stockpilot.repository.ProductCareProvider {
+    @FunctionalInterface public interface Factory {
+        GeminiProvider create(AISettings settings);
+    }
+
     private final AISettings settings;
     private final JsonMapper json;
     private final HttpClient http;
@@ -49,28 +54,57 @@ public final class GeminiProvider implements AdvisorProvider, bd.edu.diu.stockpi
         catch (ProviderFailure failure) { throw failure; }
         catch (RuntimeException failure) { throw new ProviderFailure("INVALID_RESPONSE"); }
     }
+    @SuppressWarnings("unchecked")
+    public Map<String,Object> conversation(Map<String,Object> input,String language) {
+        if (!settings.availability().equals("CONFIGURED_NOT_VERIFIED")) throw new ProviderFailure(settings.availability());
+        var payload=bd.edu.diu.stockpilot.service.ConversationPrompt.payload(input,language,settings.tokens(),json::writeValueAsString);
+        try { return json.readValue(reply(request(payload,settings.retries())),Map.class); }
+        catch (ProviderFailure failure) { throw failure; }
+        catch (RuntimeException invalid) { throw new ProviderFailure("INVALID_RESPONSE"); }
+    }
     public String testConnection() {
         if (!settings.availability().equals("CONFIGURED_NOT_VERIFIED")) { throw new ProviderFailure(settings.availability()); }
         var schema=Map.of("type","object","properties",Map.of("ok",Map.of("type","boolean")),"required",List.of("ok"),"additionalProperties",false);
-        var payload=Map.of("contents",List.of(Map.of("parts",List.of(Map.of("text","Return only {\"ok\":true}. This is a connection check; no personal data is provided.")))),"generationConfig",Map.of("responseMimeType","application/json","responseJsonSchema",schema,"maxOutputTokens",64,"candidateCount",1));
+        var payload=Map.of("contents",List.of(Map.of("parts",List.of(Map.of("text","Return only {\"ok\":true}. This is a connection check; no personal data is provided.")))),"generationConfig",Map.of("responseMimeType","application/json","responseJsonSchema",schema,"maxOutputTokens",256,"candidateCount",1));
         try { var value=json.readTree(reply(request(payload,0))); if (!value.isObject() || value.size()!=1 || !value.path("ok").isBoolean() || !value.path("ok").asBoolean()) { throw new ProviderFailure("INVALID_RESPONSE"); } return "CONNECTED"; } catch (RuntimeException ex) { if(ex instanceof ProviderFailure failure){throw failure;}throw new ProviderFailure("INVALID_RESPONSE"); }
     }
+    @SuppressWarnings("unchecked")
+    public Map<String,Object> modelsPage(String token) {
+        try {
+            return json.readValue(exchange(GeminiModels.listingPath(token),null,0),Map.class);
+        } catch (ProviderFailure failure) { throw failure; }
+        catch (RuntimeException invalid) { throw new ProviderFailure("INVALID_RESPONSE"); }
+    }
     private byte[] request(Map<String,?> payload,int retries) {
-        byte[] body=json.writeValueAsBytes(payload); if (body.length>20000) { throw new ProviderFailure("CONTEXT_TOO_LARGE"); }
+        byte[] body=json.writeValueAsBytes(payload);
+        if (body.length>20000) throw new ProviderFailure("CONTEXT_TOO_LARGE");
+        return exchange(GeminiModels.generationPath(settings.model()),body,retries);
+    }
+    @SuppressWarnings("unchecked")
+    private String failure(int code, byte[] body, boolean listing) {
+        try {
+            String result=GeminiModels.failure(code,json.readValue(body,Map.class));
+            return listing && "AI_MODEL_UNAVAILABLE".equals(result) ? "PROVIDER_REQUEST_REJECTED" : result;
+        } catch (RuntimeException invalid) { return GeminiModels.failure(code,Map.of()); }
+    }
+    private byte[] exchange(String path,byte[] body,int retries) {
+        String key=GeminiModels.credential(settings.key());
         for (int attempt=0;attempt<=retries;attempt++) {
             CompletableFuture<HttpResponse<byte[]>> call=null;
             try {
-                HttpRequest request=HttpRequest.newBuilder(URI.create(endpoint+"/v1beta/models/"+settings.model()+":generateContent"))
-                    .timeout(Duration.ofSeconds(settings.timeout())).header("Content-Type","application/json").header("x-goog-api-key",settings.key()).POST(HttpRequest.BodyPublishers.ofByteArray(body)).build();
+                var builder=HttpRequest.newBuilder(URI.create(endpoint+path))
+                    .timeout(Duration.ofSeconds(settings.timeout())).header("x-goog-api-key",key);
+                HttpRequest request=body==null ? builder.GET().build() :
+                    builder.header("Content-Type","application/json").POST(HttpRequest.BodyPublishers.ofByteArray(body)).build();
                 call=http.sendAsync(request,info->new BoundedBodySubscriber());
-                var response=call.get(settings.timeout(),TimeUnit.SECONDS); int code=response.statusCode();
-                if (code==429 || code==500 || code==502 || code==503 || code==504) {
-                    if (attempt<retries) { Thread.sleep(200L*(attempt+1)); continue; }
-                    throw new ProviderFailure(code==429 ? "PROVIDER_RATE_LIMITED" : "PROVIDER_UNAVAILABLE");
+                var response=call.get(settings.timeout(),TimeUnit.SECONDS);
+                int code=response.statusCode();
+                if (code==200) return response.body();
+                if ((code==429 || code>=500) && attempt<retries) {
+                    Thread.sleep(200L*(attempt+1));
+                    continue;
                 }
-                if (code==401 || code==403) { throw new ProviderFailure("PROVIDER_AUTHENTICATION_FAILED"); }
-                if (code!=200) { throw new ProviderFailure("PROVIDER_REQUEST_REJECTED"); }
-                return response.body();
+                throw new ProviderFailure(failure(code,response.body(),body==null));
             } catch (ProviderFailure ex) { throw ex; }
             catch (TimeoutException ex) { if (call!=null) { call.cancel(true); } if (attempt==retries) { throw new ProviderFailure("PROVIDER_TIMEOUT"); } }
             catch (InterruptedException ex) { if (call!=null) { call.cancel(true); } Thread.currentThread().interrupt(); throw new ProviderFailure("PROVIDER_INTERRUPTED"); }

@@ -251,7 +251,7 @@ Focused checks: `frontend` → `npm run test:demo`; Java tests `DemoEnvironmentT
 
 ## V3 — owned storage, care and business results
 
-Start the retained development database with `.\scripts\Start-StockPilot.ps1`, or the isolated university demo with `.\scripts\Start-StockPilotDemo.ps1` from the project directory. Both use incremental V010 migration; neither recreates existing data.
+Start the retained development database with `.\scripts\Start-StockPilot.ps1`, or the isolated university demo with `.\scripts\Start-StockPilotDemo.ps1` from the project directory. Both apply incremental migrations through V011; neither recreates existing data.
 
 - **Farmer/trader:** Add Products → choose personal storage, an authorized own commercial unit, or a registered third-party warehouse. Personal registration is immediate. Third-party requests retain inspection, approval, receiving, billing and release-linked sales. My Products includes directly managed stock and registered warehouse stock.
 - **Owned product:** open Care, markets & selling for condition history, optional care refresh, Java price/profit comparisons, market comparison, expenses and partial/full direct sales. Unknown costs remain unknown. New product expenses apply to remaining stock; earlier sale results are retained. Cost completeness requires explicit confirmation.
@@ -267,6 +267,15 @@ Focused checks: `frontend` → `npm run test:v3` (isolated fixture and clearly l
 
 ### Standalone Android demonstration
 
-Android project: [`mobile-android/`](mobile-android/README.md). Build with `.\scripts\Build-AndroidAPK.ps1` (PowerShell 5.1+); APK: `mobile-android/artifacts/StockPilot-AI-v0.13.2-demo.apk`. Android 13+; native Java/SQLite workflows run without the desktop backend. Use Quick Demo Access; personal Gemini is optional. See the mobile README for installation, local reset and device acceptance limitations.
+Android project: [`mobile-android/`](mobile-android/README.md). Build with `.\scripts\Build-AndroidAPK.ps1` (PowerShell 5.1+); APK: `mobile-android/artifacts/StockPilot-AI-v0.13.4-demo.apk`. Android 13+; native Java/SQLite workflows run without the desktop backend. Use Quick Demo Access; personal Gemini is optional. See the mobile README for installation, local reset and device acceptance limitations.
 
 UI/UX V4 shares product cards, guided sale review, market price lists, product-specific advice and My Accounts between web and Android. Java calculates financial previews; existing transaction services remain authoritative. Android version code 1302 retains the application ID, signing key and database schema; the earlier APK is retained.
+
+
+### V5 market intelligence
+
+Quick Demo Access now includes **Market Representative** (`market@stockpilot.demo`, existing demo-only password `Demo@123`), initially assigned to Kawran Bazar and Shyambazar. Administrators manage accounts, assignments and reported-price reviews through Market Management. Representatives can save drafts, publish partial bulk entries and request reviewed corrections. Bilingual Catalog maintains persisted English/Bangla names without replacing IDs.
+
+Explicit demo startup adds missing data safely: 24 markets (16 public market names plus 8 retained generic demo markets), 30 products and 180 daily wholesale/retail windows. Generated prices remain SIMULATED; reports entered in a demo remain demo samples even after review. Source selection never silently combines generated and reported histories. Web and Android databases remain independent; there is no synchronization. Start with the existing scripts; **no reset is required**. See [API policy](documentation/API_DESIGN.md) and [schema/name references](documentation/DATABASE_DESIGN.md).
+
+V6 market management: `market@stockpilot.demo` is the Market Administrator (credentials retained). Manage representatives and market assignments from that workspace. Existing demo databases receive a one-time, backed-up cleanup of identifiable seed activity; ambiguous, modified or user-linked activity is retained. New demo databases create accounts/catalogs/history only. Recovery copies are in `database/demo/recovery/` (web) and the Android app-private `files/recovery/` directory. Never reset a database to apply this upgrade.

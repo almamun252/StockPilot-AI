@@ -1,3 +1,4 @@
+import { ProductImage } from "@/features/v7/ProductImage";
 import { ActionForm, select, field } from "@/components/forms";
 import { GuideView } from "@/features/owned/shared";
 import { useState } from "react";
@@ -26,7 +27,6 @@ import {
   OwnedProductPage,
   RegisteredCarePage,
 } from "@/features/owned/products";
-import { OwnerWorkspace } from "@/features/owned/business";
 import { useOwnedWorkspace } from "@/features/owned/shared";
 import { amount, date } from "@/utils/format";
 import type { Entity, Page } from "@/types/api";
@@ -68,7 +68,7 @@ export function ProductCardV4({
   return (
     <article className="card v4-product">
       <div className="v4-product-title">
-        <Leaf aria-hidden size={27} />
+        <ProductImage productId={stock.product} />
         <div>
           <h2>{t(name || "Product")}</h2>
           <ContextBadge stock={stock} />
@@ -129,7 +129,7 @@ export function ProductCardV4({
     </article>
   );
 }
-export function ProductList({ select }: { select?: (stock: Stock) => void }) {
+export function ProductList({ select, showEmptyAction = true }: { select?: (stock: Stock) => void; showEmptyAction?: boolean }) {
   const { t } = useLocale(),
     stocks = useStocks(),
     catalog = useCatalog(),
@@ -210,7 +210,7 @@ export function ProductList({ select }: { select?: (stock: Stock) => void }) {
       )}
       {!stocks.isLoading && !list.length && (
         <Card title="No products found">
-          <TextLink to="/add-products">{t("Add your first product")}</TextLink>
+          {showEmptyAction ? <TextLink to="/add-products">{t("Add your first product")}</TextLink> : <p>{t("Add your first product to track storage, sales and costs.")}</p>}
         </Card>
       )}
       {list.length > 12 && (
@@ -238,7 +238,7 @@ export function ProductsV4() {
         description="Choose a product to sell, check prices or get advice."
         action={<TextLink to="/add-products">{t("Add Products")}</TextLink>}
       />
-      <ProductList />
+      <ProductList showEmptyAction={false} />
     </>
   );
 }
@@ -246,53 +246,114 @@ export function HomeV4() {
   const { t } = useLocale(),
     { user } = useSession(),
     workspace = useOwnedWorkspace();
+  const catalogForHome = useApi<Page<Entity>>("/v5/catalog/products?size=100");
   const accounts = useApi<Entity>("/v4/accounts"),
     stocks = useStocks();
   const notices = useApi<Page<Entity>>("/notifications?size=3");
   return (
     <>
-      <PageHeading
-        title="What would you like to do today?"
-        description={user!.displayName}
-      />
-      {!!workspace.data?.warehouses.length && <OwnerWorkspace />}
-      <div className="goal-grid">
-        {[
-          ["/add-products", "Add Products", <Plus />],
-          ["/sell", "Sell Products", <ShoppingBasket />],
-          ["/prices", "Market Prices", <ChartNoAxesCombined />],
-          ["/advice", "Smart Advice", <Sparkles />],
-        ].map(([to, title, icon]) => (
-          <ActionCard
-            key={String(to)}
-            to={String(to)}
-            title={String(title)}
-            description=""
-            icon={icon}
-          />
-        ))}
-      </div>
+      <section className="v7-welcome">
+        <small>{t("Welcome back")}</small>
+        <h1>{user!.displayName}</h1>
+        <p>{t("Your harvest, your next step.")}</p>
+      </section>
+      {!!workspace.data?.warehouses.length && <nav className="wh-switch" aria-label={t("Business workspace")}><Link to="/">{t("Warehouse Business")}</Link><Link aria-current="page" to="/my-business">{t("My Product Business")}</Link></nav>}
       <ErrorPanel error={accounts.error} />
-      <div className="stats-grid">
-        <Stat
-          note=""
-          title="Stored quantity"
-          value={amount(accounts.data?.storedQuantityKg, "kg")}
-        />
-        <Stat
-          note=""
-          title="Realized Profit"
-          value={amount(accounts.data?.profitBdt)}
-        />
-        <Stat
-          note=""
-          title="Outstanding Bill"
-          value={amount(accounts.data?.outstandingBdt)}
-        />
-      </div>
-      {stocks.data?.length === 0 && (
-        <TextLink to="/add-products">{t("Add your first product")}</TextLink>
-      )}
+      <section className="v7-overview" aria-label={t("Inventory and finances")}>
+        <div>
+          <Leaf size={18} />
+          <small>{t("Stored quantity")}</small>
+          <strong>{amount(accounts.data?.storedQuantityKg, "kg")}</strong>
+        </div>
+        <div>
+          <ChartNoAxesCombined size={18} />
+          <small>{t("Realized Profit")}</small>
+          <strong>{amount(accounts.data?.profitBdt)}</strong>
+        </div>
+        <div>
+          <ShoppingBasket size={18} />
+          <small>{t("Outstanding Bill")}</small>
+          <strong>{amount(accounts.data?.outstandingBdt)}</strong>
+        </div>
+      </section>
+      <nav className="v7-quick-actions" aria-label={t("Quick actions")}>
+        {[
+          ["/add-products", "Add Product", Plus],
+          ["/sell", "Sell Product", ShoppingBasket],
+          ["/prices", "Market Prices", ChartNoAxesCombined],
+          ["/advice", "AI Advice", Sparkles],
+        ].map(([to, label, Icon], i) => {
+          const ImageIcon = Icon as typeof Plus;
+          return (
+            <Link to={String(to)} key={String(to)}>
+              <span className={"quick-icon tone-" + i}>
+                <ImageIcon size={23} />
+              </span>
+              <strong>{t(String(label))}</strong>
+            </Link>
+          );
+        })}
+      </nav>
+      <section className="v7-stock-preview">
+        <div className="v7-section-heading">
+          <h2>{t("My Products")}</h2>
+          {!!stocks.data?.length && (
+            <Link to="/my-products">{t("View All")}</Link>
+          )}
+        </div>
+        {stocks.isLoading ? (
+          <Loading />
+        ) : stocks.data?.length ? (
+          stocks.data
+            .filter((s) => Number(s.quantity) > 0)
+            .slice(0, 3)
+            .map((stock) => (
+              <Link
+                className="v7-stock-row"
+                key={stock.context + stock.id}
+                to={"/product/" + stock.context + "/" + stock.id}
+              >
+                <ProductImage productId={stock.product} />
+                <span>
+                  <strong>
+                    {stockName(
+                      stock,
+                      (catalogForHome.data?.items || []).map((p) => ({
+                        ...p,
+                        name: String(
+                          p.nameBn && document.documentElement.lang === "bn"
+                            ? p.nameBn
+                            : p.nameEn || p.name,
+                        ),
+                      })),
+                    )}
+                  </strong>
+                  <small>
+                    {t(
+                      stock.context === "BATCH"
+                        ? "Third-party warehouse"
+                        : stock.row.unit_id
+                          ? "Own warehouse"
+                          : "Personal storage",
+                    )}
+                  </small>
+                </span>
+                <strong>{amount(stock.quantity, "kg")}</strong>
+              </Link>
+            ))
+        ) : (
+          <div className="v7-empty">
+            <Leaf size={32} aria-hidden />
+            <h3>{t("Your next harvest starts here")}</h3>
+            <p>
+              {t("Add your first product to track storage, sales and costs.")}
+            </p>
+            <Button asChild>
+              <Link to="/add-products">{t("Add your first product")}</Link>
+            </Button>
+          </div>
+        )}
+      </section>
       {Number(accounts.data?.outstandingBdt) > 0 && (
         <p className="notice">
           <Link to="/bills?tab=bills">
@@ -311,7 +372,6 @@ export function HomeV4() {
           </Card>
         ))}
       </div>
-      <TextLink to="/my-products">{t("Find my stored products")}</TextLink>
     </>
   );
 }
@@ -344,8 +404,12 @@ export function ProductDetailV4() {
     <>
       <PageHeading
         title={stock ? stockName(stock, catalog.products) : "Product"}
+        translateTitle={!stock}
         description="Your product, condition and next steps."
       />
+      <div className="v7-detail-image">
+        <ProductImage productId={stock?.product} />
+      </div>
       <ErrorPanel error={stocks.error || detail.error} />
       <div className="actions">
         <Button asChild>
@@ -377,7 +441,7 @@ export function ProductDetailV4() {
         )}
       </div>
       {stock && (
-        <Card title={stockName(stock, catalog.products)}>
+        <Card translateTitle={false} title={stockName(stock, catalog.products)}>
           <strong className="product-quantity">
             {amount(stock.quantity, "kg")}
           </strong>

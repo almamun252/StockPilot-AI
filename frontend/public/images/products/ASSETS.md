@@ -1,0 +1,5 @@
+Original StockPilot AI crop catalog images, generated using the built-in image-generation tool on 2026-12-13. No third-party retail imagery is used. All 30 are bundled locally as optimized WebP files.
+
+Prompt template: Create a single square photorealistic agricultural catalog image of the named crop; clean warm off-white seamless background, centered recognizable crop filling about 65 percent of frame, soft natural studio lighting, subtle grounded shadow, realistic botanical texture and natural colors. Consistent professional food photography, recognizable at thumbnail size. No text, watermark, branding, packaging, hands, decorative props or collage.
+
+Catalog membership codes map to file slugs in src/features/v7/ProductImage.tsx. Paddy and rice, all three taro/yam types, and individual pulses/oilseeds have distinct assets. Names and categories come from the existing catalog; image associations use the persisted catalogKey rather than translated display names. Unknown products use the leaf fallback.

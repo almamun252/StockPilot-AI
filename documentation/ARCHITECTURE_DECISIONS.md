@@ -174,3 +174,25 @@ Projection reuses ProfitAnalysisService, ProfitAnalysis and BillingService. Conf
 
 ### UI/UX V4: shared presentation with Java review calculations — implemented
 Reuse the React frontend and the existing REST/native adapters. SaleReviewService and AccountsViewService provide framework-independent Java calculations to both runtimes; existing inventory/release/sale services remain the mutation boundary. Expose narrowly authenticated V4 web read/review endpoints with fresh service-level ownership checks. No database migration or synchronization is introduced. Existing advanced workflows remain available in contextual expandable sections; unsupported Android imports/printing are hidden.
+
+V6 accepted (2026-12-13): a dedicated MarketAdministrator specializes User with market-only capabilities. Shared Java reporting still checks current roles and assignments inside transactions. SeedCleanupPlanner preserves connected seed components whenever modified or referenced by later work. AUTO selects a single price provenance, never a mixed forecast series.
+
+### V7 catalog presentation
+
+The existing catalog repository adds a read-only `catalogKey` from persisted seed membership. The shared client maps this key to bundled images, keeping translated names and presentation separate. No schema change is needed. New catalog products use a fallback icon.
+
+### V8 reporting presentation
+
+The shared Java reporting service runs the existing row validation in preview mode without saving observations, receipts, or audit events. Confirmed submission still uses the existing transaction and idempotency rules. Discarding a draft retains the row and records the action. History presents groups based on recorded market, date, reporter and status, since the existing schema stores individual observations.
+
+### V9 warehouse workspace scope
+
+Reuse the existing intake, quality, release, and billing operations. The workspace endpoint provides the operator's assigned facilities, while ownership remains a separate condition for expense records. Android reports reuse the domain occupancy calculation. Selecting a warehouse in the interface does not grant a permission.
+
+### V10 booking terms and physical inventory
+
+The shared Java booking terms use the existing billing and proportional cost-allocation rules. Accepted quotes are retained separately from the deposit rate snapshot. Booking commitments constrain personal-stock sales and do not increase warehouse occupancy. Web and Android persist booking terms and events separately from legacy requests. Extensions change the collection date without moving stock or creating an invoice.
+
+### V12 conversational context and evidence
+
+Both platforms use the same Java conversation service with platform-specific context, persistence, and provider implementations. The service refreshes authorized stock context before sending a bounded request and retains each answer's evidence. Gemini may explain stock information and select evidence cards whose figures come from Java. Temporary history stays in memory.

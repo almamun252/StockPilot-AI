@@ -51,7 +51,7 @@ public final class JdbcOwnedStorageRepository implements OwnedStorageRepository 
         return result;
     }
     @Override public List<Map<String,Object>> stocks(String owner,int page) {
-        return jdbc.queryForList("SELECT s.*,p.name AS product_name,COALESCE(l.name,u.code) AS storage_name FROM owned_inventory s JOIN products p ON p.id=s.product_id LEFT JOIN personal_locations l ON l.id=s.location_id LEFT JOIN storage_units u ON u.id=s.unit_id WHERE s.owner_id=? ORDER BY s.created_at DESC,s.id LIMIT 20 OFFSET ?",owner,page*20);
+        return jdbc.queryForList("SELECT s.*,p.name AS product_name,COALESCE(l.name,u.code) AS storage_name,u.warehouse_id FROM owned_inventory s JOIN products p ON p.id=s.product_id LEFT JOIN personal_locations l ON l.id=s.location_id LEFT JOIN storage_units u ON u.id=s.unit_id WHERE s.owner_id=? ORDER BY s.created_at DESC,s.id LIMIT 20 OFFSET ?",owner,page*20);
     }
     @Override public long locationOccupancy(String id) {
         return jdbc.queryForObject("SELECT COALESCE(SUM(remaining_grams),0) FROM owned_inventory WHERE location_id=?",Long.class,id);
@@ -92,6 +92,12 @@ public final class JdbcOwnedStorageRepository implements OwnedStorageRepository 
     }
     @Override public List<Map<String,Object>> warehouses(String owner) {
         return jdbc.queryForList("SELECT w.id,w.name,w.location FROM warehouse_ownership o JOIN warehouses w ON w.id=o.warehouse_id JOIN warehouse_assignments a ON a.warehouse_id=w.id AND a.user_id=o.owner_id WHERE o.owner_id=? AND w.active=1 ORDER BY w.name",owner);
+    }
+    @Override public List<Map<String,Object>> assignedWarehouses(String operator) {
+        return jdbc.queryForList(
+            "SELECT w.id,w.name,w.location,w.active FROM warehouses w "
+            + "JOIN warehouse_assignments a ON a.warehouse_id=w.id "
+            + "WHERE a.user_id=? ORDER BY w.name,w.id",operator);
     }
     @Override public boolean owns(String owner,String warehouse) {
         return jdbc.queryForObject("SELECT COUNT(*) FROM warehouse_ownership o JOIN warehouse_assignments a ON a.warehouse_id=o.warehouse_id AND a.user_id=o.owner_id WHERE o.owner_id=? AND o.warehouse_id=?",Integer.class,owner,warehouse)>0;

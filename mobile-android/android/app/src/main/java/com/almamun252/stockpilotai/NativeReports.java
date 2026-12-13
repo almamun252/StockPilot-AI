@@ -18,6 +18,20 @@ final class NativeReports {
   JSONObject enrich(JSONObject row) throws Exception {
     String kind = store.kind(row.getString("id"));
     if (kind.equals("owned")) return owned.decorate(row);
+    if (kind.equals("warehouses")) {
+      BigDecimal capacity = BigDecimal.ZERO;
+      BigDecimal occupied = BigDecimal.ZERO;
+      for (var unit : store.all("storage-units")) {
+        String unitWarehouse = unit.optString("warehouseId", unit.optString("warehouse_id"));
+        if (!row.getString("id").equals(unitWarehouse)) continue;
+        // Reuse the domain occupancy calculation for customer batches and owner stock.
+        capacity = capacity.add(Json.decimal(unit, "capacityKg"));
+        occupied = occupied.add(domain.occupied(unit.getString("id")));
+      }
+      row.put("capacityKg", Json.string(capacity))
+          .put("occupiedCapacityKg", Json.string(occupied))
+          .put("availableCapacityKg", Json.string(capacity.subtract(occupied)));
+    }
     if (kind.equals("storage-units")) {
       BigDecimal used = domain.occupied(row.getString("id"));
       row.put("occupiedKg", Json.string(used))
@@ -74,6 +88,22 @@ final class NativeReports {
 
   List<JSONObject> visible(Access actor, String kind, JSONObject query) throws Exception {
     List<JSONObject> result = new ArrayList<>();
+    if (kind.equals("observations")) {
+      String product = Json.text(query, "productId"), market = Json.text(query, "marketId");
+      var series =
+          store.marketSeries(
+              product,
+              market,
+              query.optString("priceType", "WHOLESALE"),
+              query.optString("provenance", "SIMULATED"),
+              query.optString("from", "0000-01-01"),
+              query.optString("to", "9999-12-31"));
+      java.util.Collections.reverse(series);
+      int page = query.optInt("page", 0), size = query.optInt("size", 20);
+      if (page < 0 || size < 1 || size > 100) throw new NativeFailure(400, "Invalid page");
+      int start = (int) Math.min(series.size(), (long) page * size);
+      return new ArrayList<>(series.subList(start, Math.min(series.size(), start + size)));
+    }
     for (var raw : store.all(kind)) {
       if (!actor.canRead(raw.getString("id"))) continue;
       JSONObject row = enrich(raw);
@@ -196,6 +226,8 @@ final class NativeReports {
         Json.string(expense),
         "recordedCashOperatingResultBdt",
         Json.string(new BigDecimal(money.getString("collectedBdt")).subtract(expense)),
+        "recordedConditionConcerns",
+        recordedConditionConcerns(warehouse),
         "expenses",
         expenses,
         "units",
@@ -204,6 +236,22 @@ final class NativeReports {
         "CASH_RECEIPTS_MINUS_RECORDED_PAID_OPERATING_EXPENSES",
         "expenseCompleteness",
         "NOT_CERTIFIED_COMPLETE");
+  }
+
+  private int recordedConditionConcerns(String warehouse) throws Exception {
+    Map<String, String> latestCondition = new HashMap<>();
+    // LocalStore returns newest records first, so retain the latest observation per batch.
+    for (var inspection : store.all("quality")) {
+      String batchId = inspection.optString("batchId", inspection.optString("batch_id"));
+      latestCondition.putIfAbsent(batchId, inspection.optString("condition"));
+    }
+    int concerns = 0;
+    for (var batch : store.all("batches")) {
+      if (!warehouse.equals(batch.optString("warehouseId")) || Json.kg(batch).signum() <= 0) continue;
+      String condition = latestCondition.get(batch.getString("id"));
+      if ("AT_RISK".equals(condition) || "SPOILED".equals(condition)) concerns++;
+    }
+    return concerns;
   }
 
   JSONObject salesSummary(Access actor) throws Exception {

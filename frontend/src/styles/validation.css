@@ -1,0 +1,51 @@
+.inline-validation {
+  display: block;
+  font-size: 0.85rem;
+  margin-block-start: 0.28rem;
+  color: #9c2d22;
+  font-weight: 600;
+}
+.inline-validation[hidden] {
+  display: none;
+}
+.dark .inline-validation {
+  color: #ffaaa1;
+}
+:is(input, select, textarea)[aria-invalid="true"] {
+  border-color: #b73a2d;
+}
+:is(input, select, textarea)[aria-invalid="true"]:focus {
+  outline: 2px solid #b73a2d;
+  outline-offset: 2px;
+}
+:is(input, select, textarea) {
+  scroll-margin-block: 1rem 6rem;
+}
+.cost-choice {
+  display: grid;
+  gap: 0.55rem;
+  margin: 0 0 0.9rem;
+  padding: 0;
+  border: 0;
+}
+.cost-choice legend {
+  font-weight: 700;
+  margin-bottom: 0.5rem;
+}
+.cost-choice label {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+.cost-choice input {
+  width: 1rem;
+  height: 1rem;
+  flex: 0 0 1rem;
+}
+.v4-registration .v7-wizard-actions {
+  position: static;
+}
+.error-panel .actions {
+  gap: 0.45rem;
+  margin-block-start: 0.45rem;
+}
