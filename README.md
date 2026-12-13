@@ -2,23 +2,28 @@
 
 **Smart Storage and Market Prediction System** is a university Java OOP project for farmers, traders, and warehouse operators. It will track product storage, inventory movements, charges, market prices, and advisory selling recommendations.
 
-**Phase12 partially verified (2026-12-11).** Personal Gemini configuration and encrypted persistence are implemented. All253 Java tests and3 Playwright scenarios pass; startup execution in Codex is blocked by its PowerShell policy. Detailed executed results and remaining limits are recorded in [development progress](documentation/DEVELOPMENT_PROGRESS.md). Phase13 is not started. Java21 remains the compiler/API target; tests execute on installed Microsoft OpenJDK25.
+## Quick Start — Run StockPilot AI
 
-## Start locally
-
-From the project root in PowerShell5.1 or newer:
+Open the project folder in VS Code and use its integrated **PowerShell** terminal. Run these commands from the project root, the folder containing `README.md` and `scripts/`.
 
 ```powershell
-.\scripts\Start-StockPilot.ps1
+Set-ExecutionPolicy -Scope Process -ExecutionPolicy RemoteSigned -Force
+.\scripts\Start-StockPilotDemo.ps1
 ```
 
-The script checks Java/Node/npm and free ports, builds missing artifacts, migrates the retained development SQLite database, requests secure initial administrator setup only for a new database, and opens the application. No default password or database reset is used. Press Ctrl+C to stop its two owned processes. Use `-NoBrowser`, `-BackendPort` and `-FrontendPort` if needed. An explicit absolute `-DatabasePath` selects another database; `-StopAfterSeconds` supports bounded isolated startup checks.
+The first command applies only to the current PowerShell session. You may need to repeat it in a new terminal. No permanent Windows execution policy change is required. Organization-managed Group Policy still takes precedence. [Microsoft PowerShell execution policy documentation](https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.core/about/about_execution_policies?view=powershell-5.1)
 
-In **Settings → AI Configuration**, create a key through the linked Google AI Studio page, save it and explicitly test the connection. The backend manages the model; users do not type a model name or server environment variables. Save, replacement and removal take effect without restart. Keys are write-only and encrypted with AES-GCM, bound to their owner. They never enter browser storage. A personal credential takes precedence over an explicitly enabled deployment fallback; otherwise the advisor uses labeled local rules. Recommendations cannot execute sales or withdrawals.
+**Prerequisites** include PowerShell 5.1 or later on Windows, a JDK 21 or later, and Node.js 22.12+ on the 22.x line or Node.js 24+ with npm. The launcher checks that `java`, `node`, and `npm.cmd` are on your PATH and that both ports are free. It uses the Maven Wrapper when the backend JAR is missing or older than the backend sources. It runs `npm ci` when Vite is missing. A first run may need internet access to download build dependencies.
 
-If PowerShell reports that scripts are disabled, preserve the policy. The Codex Windows PowerShell5.1 environment reports effective `Restricted`, so execution of the startup script there is blocked. Use an administrator-approved environment that already permits project scripts; do not use policy overrides or unblock commands. `Get-ExecutionPolicy` and `Get-ExecutionPolicy -List` are read-only diagnostics. Normal desktop policy has not been established by this sandbox result. See [Microsoft execution-policy documentation](https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.core/about/about_execution_policies?view=powershell-5.1).
+The launcher initializes or migrates `database/demo/stockpilot-demo.sqlite3` and retains existing demo records. It starts Spring Boot on `127.0.0.1:8080`, waits for its health check, then starts the Vite frontend on `127.0.0.1:5173`. Vite forwards `/api` requests to the backend.
 
-The encryption master key is separate from SQLite. By default Windows stores it with owner-only permissions at `%LOCALAPPDATA%\StockPilotAI\secrets\master.key`, outside the repository. Preserve it securely with database backups. Alternatively supply a base64-encoded32-byte `STOCKPILOT_CREDENTIAL_MASTER_KEY` externally. Missing, invalid or changed keys fail closed; never delete a key to resolve an error. `.env.example` documents optional process configuration and is not auto-loaded.
+**Open [http://127.0.0.1:5173](http://127.0.0.1:5173)** if your default browser does not open automatically. Choose **Quick Demo Access** on the login page. The [demo accounts](#university-demo-accounts-and-data) are available on first launch. Use `-NoBrowser` to skip opening the browser or `-BackendPort` and `-FrontendPort` to choose free ports.
+
+**Stop safely** by pressing **Ctrl+C** in the same terminal and waiting for the prompt to return. The launcher stops the frontend and backend processes it started. Startup logs are written to `logs/`.
+
+For the separate retained development database, use `.\scripts\Start-StockPilot.ps1` in the same terminal. It uses `database/development/accounts.sqlite3` and prompts for initial administrator setup if that database has no administrator.
+
+In **Settings → AI Configuration**, discover models, choose automatic or manual selection, and use **Test Connection** to verify generation. Saved personal credentials are encrypted and write-only. The encryption master key is separate from SQLite and is stored by default at `%LOCALAPPDATA%\StockPilotAI\secrets\master.key`. Preserve it securely with database backups. `.env.example` documents optional process configuration. The startup script does not load a root `.env` file.
 
 ## Automated system checks
 
@@ -50,7 +55,7 @@ Java 21 LTS, Spring Boot, Maven, SQLite, React with TypeScript, Tailwind CSS, sh
 | npm | 11.20.0 | Available and executable in PowerShell |
 | Git | Existing main checkpoint a0a0873 | v0.4.0/v0.5.0 preserved; no new commit/tag/push |
 
-`JAVA_HOME` points to `C:\Program Files\Microsoft\jdk-25.0.4.101-hotspot`. See [progress](documentation/DEVELOPMENT_PROGRESS.md) for inspection limits and [architecture decisions](documentation/ARCHITECTURE_DECISIONS.md) for compatibility sources.
+`JAVA_HOME` points to the installed JDK on the inspected machine. See [progress](documentation/DEVELOPMENT_PROGRESS.md) for inspection limits and [architecture decisions](documentation/ARCHITECTURE_DECISIONS.md) for compatibility sources.
 
 ## Repository structure
 
@@ -168,25 +173,7 @@ Run the full suite with scripts/Test-JavaCore.ps1 -Clean, academic verification 
 
 The React/TypeScript application lives entirely in `frontend/`. It includes customer, warehouse operations and administration workspaces, session authentication, configuration/catalogue management, storage requests/receiving/deposits, inventory and quality, billing/printable invoices/manual receipts, withdrawals/releases/sales, market imports/history, Java forecasting/projections, advisor history/context and notifications. Deep emerald branding, responsive navigation, persistent light/dark preference and English/Bangla primary navigation/workflow labels are included. Longer explanatory copy remains primarily English.
 
-Prerequisite: Node22.12+ from the22.x line, or Node24+; build performed with installed Node26.13.0/npm11.20.0. Dependencies are pinned in package-lock.json. Java/SQLite remain authoritative and must already be initialized with the current V009 schema and accounts. If initialization or an upgrade is needed, follow the existing backend development-database procedure; never reset an existing database. The original Phase11 implementation record remains historical; Phase12 results are in development progress.
-
-Start the existing backend from the project root (normal PowerShell, process-local origin configuration):
-
-```powershell
-Set-Location -LiteralPath 'D:\Academic curriculum\5th semester\OOP\Project'
-$env:STOCKPILOT_ALLOWED_ORIGINS = 'http://127.0.0.1:5173'
-.\scripts\Run-Backend.ps1
-```
-
-In a second terminal:
-
-```powershell
-Set-Location -LiteralPath 'D:\Academic curriculum\5th semester\OOP\Project\frontend'
-npm ci --cache .npm-cache
-npm run dev
-```
-
-Open `http://127.0.0.1:5173`. The exact allowed origin matters; `localhost` is a different origin. Backend startup uses the existing loopback dev profile and secure-session development rules; no global security setting is changed. The Vite proxy forwards `/api` to `http://127.0.0.1:8080`. For a different development backend, set `STOCKPILOT_DEV_PROXY_TARGET`. Public browser configuration `VITE_API_BASE_URL` defaults to `/api/v1`; the optional [frontend example](frontend/.env.example) documents these two values. Root `.env` is not automatically loaded. Never put provider keys or secrets in Vite-prefixed variables or frontend files.
+For local launch, follow [Quick Start](#quick-start--run-stockpilot-ai). For custom development wiring, see the [frontend environment example](frontend/.env.example). Never put provider credentials in Vite-prefixed variables or frontend files.
 
 Essential production bundle command (already passed during implementation):
 
@@ -217,11 +204,7 @@ To reset an **existing** administrator, stop StockPilot AI with Ctrl+C, then run
 The recovery script asks for the email and a hidden, confirmed new password. It uses the existing Argon2id encoder, updates only that administrator's password/session revision and appends an audit event. Old sessions are revoked; status and other records stay unchanged. Missing or non-administrator accounts are refused. Authorized local access to the computer and development database is required; there is no public recovery endpoint. An explicit absolute `-DatabasePath` can select an existing local database. Passwords travel only through stdin, never arguments, environment variables or logs. Recovery does not create, reset or migrate the database and never changes Windows policies.
 
 
-## Quick Start — University Demo
-
-```powershell
-.\scripts\Start-StockPilotDemo.ps1
-```
+## University demo accounts and data
 
 Use Quick Demo Access on the login page, or sign in normally. Demo-only password: **`Demo@123`**.
 
@@ -233,25 +216,24 @@ Use Quick Demo Access on the login page, or sign in normally. Demo-only password
 | Farmer | `farmer@stockpilot.demo` |
 | Trader | `trader@stockpilot.demo` |
 
-The explicitly enabled loopback demo uses `database/demo/stockpilot-demo.sqlite3`; normal development data stays separate. First launch initializes synthetic Bangladesh-oriented accounts, inventory, transactions and180 days of simulated prices. Later launches preserve edits. The Demo Mode banner identifies invented data; no prices are verified real-world observations. Only this guarded environment allows simulated inventory profit/advisor scenarios. Normal environments retain actual-data requirements and reject databases carrying the demo marker, including renamed copies.
+On first launch, demo mode initializes synthetic Bangladesh-oriented accounts, inventory, transactions and simulated prices. The Demo Mode badge identifies the synthetic dataset. Market observations in this dataset are simulated.
 
 Demonstrate Farmer/Trader inventory and sales dashboards → market history/Java forecasts → AI Advisor (demo context is preselected) → Staff receiving/deposits/quality → Manager approvals/billing/payments → Administrator catalog/accounts. Operations persist through the actual Java REST API. Choose explicit costs, including zero, when generating advice. Local rules work offline. For Gemini, save and explicitly test your personal key under Settings → AI Configuration; initialization makes no provider calls and seeds no real keys.
 
-For a fresh date-relative dataset, stop the demo app with Ctrl+C and run:
+To deliberately replace the demo dataset, stop the app as described in [Quick Start](#quick-start--run-stockpilot-ai) and run the reset script from the project root.
 
 ```powershell
 .\scripts\Reset-DemoData.ps1
-.\scripts\Start-StockPilotDemo.ps1
 ```
 
-Reset requires typing `RESET`, refuses active-backend/unsafe-path targets, builds a replacement first, and retains the previous demo SQLite file as an ignored recovery copy (including its encrypted personal settings). Active demo edits and personal AI settings are removed; external encryption keys and other databases remain untouched. A stale-date banner recommends explicit reset; startup never silently refreshes or resets data. Ports and `-NoBrowser` are optional startup parameters. No global Maven or security-policy change is required; scripts need an already approved PowerShell5.1+ environment. Codex script execution was blocked by its existing policy; Java/HTTP/browser checks ran successfully without changing it.
+Reset requires typing `RESET`, refuses active-backend/unsafe-path targets, builds a replacement first, and retains the previous demo SQLite file as an ignored recovery copy (including its encrypted personal settings). Active demo edits and personal AI settings are removed; external encryption keys and other databases remain untouched. After an intentional reset, relaunch using [Quick Start](#quick-start--run-stockpilot-ai).
 
 Focused checks: `frontend` → `npm run test:demo`; Java tests `DemoEnvironmentTest`, `MarketAlgorithmsTest`, `MarketAdvisorSystemTest`. These use isolated test databases.
 
 
 ## V3 — owned storage, care and business results
 
-Start the retained development database with `.\scripts\Start-StockPilot.ps1`, or the isolated university demo with `.\scripts\Start-StockPilotDemo.ps1` from the project directory. Both apply incremental migrations through V011; neither recreates existing data.
+Both modes in [Quick Start](#quick-start--run-stockpilot-ai) apply incremental migrations and retain existing data.
 
 - **Farmer/trader:** Add Products → choose personal storage, an authorized own commercial unit, or a registered third-party warehouse. Personal registration is immediate. Third-party requests retain inspection, approval, receiving, billing and release-linked sales. My Products includes directly managed stock and registered warehouse stock.
 - **Owned product:** open Care, markets & selling for condition history, optional care refresh, Java price/profit comparisons, market comparison, expenses and partial/full direct sales. Unknown costs remain unknown. New product expenses apply to remaining stock; earlier sale results are retained. Cost completeness requires explicit confirmation.
@@ -276,6 +258,6 @@ UI/UX V4 shares product cards, guided sale review, market price lists, product-s
 
 Quick Demo Access now includes **Market Representative** (`market@stockpilot.demo`, existing demo-only password `Demo@123`), initially assigned to Kawran Bazar and Shyambazar. Administrators manage accounts, assignments and reported-price reviews through Market Management. Representatives can save drafts, publish partial bulk entries and request reviewed corrections. Bilingual Catalog maintains persisted English/Bangla names without replacing IDs.
 
-Explicit demo startup adds missing data safely: 24 markets (16 public market names plus 8 retained generic demo markets), 30 products and 180 daily wholesale/retail windows. Generated prices remain SIMULATED; reports entered in a demo remain demo samples even after review. Source selection never silently combines generated and reported histories. Web and Android databases remain independent; there is no synchronization. Start with the existing scripts; **no reset is required**. See [API policy](documentation/API_DESIGN.md) and [schema/name references](documentation/DATABASE_DESIGN.md).
+Explicit demo startup adds missing data safely: 24 markets (16 public market names plus 8 retained generic demo markets), 30 products and 180 daily wholesale/retail windows. Generated prices remain SIMULATED; reports entered in a demo remain demo samples even after review. Source selection never silently combines generated and reported histories. Web and Android databases remain independent; there is no synchronization. Use [Quick Start](#quick-start--run-stockpilot-ai) with the existing demo database. See [API policy](documentation/API_DESIGN.md) and [schema/name references](documentation/DATABASE_DESIGN.md).
 
 V6 market management: `market@stockpilot.demo` is the Market Administrator (credentials retained). Manage representatives and market assignments from that workspace. Existing demo databases receive a one-time, backed-up cleanup of identifiable seed activity; ambiguous, modified or user-linked activity is retained. New demo databases create accounts/catalogs/history only. Recovery copies are in `database/demo/recovery/` (web) and the Android app-private `files/recovery/` directory. Never reset a database to apply this upgrade.
